@@ -67,7 +67,8 @@ A *plugin set* is the build output: `build/exe/Ragexe.exe` (+ `.pdb`), `build/Ro
 - `restore`: the backup becomes the exe again; plugin files stay (the original exe ignores them).
 - Both setup and update merge setting values like `install`, keep `disabled.txt`, and add every plugin new to the
   client to `disabled.txt`, except the essential ones and their dependencies: **ClientInfo** (clientinfo.xml server,
-  langtype, the login packet rAthena expects), **GrfsEmbedded** (loads `data.grf` then `new.grf`), **ServiceFixes**
+  langtype, the login packet rAthena expects), **GrfsEmbedded** (loads `data.grf` then `new.grf`),
+  **ReadDataFolderFirst** (loose files in `data\`, such as `data\clientinfo.xml`, before the GRFs), **ServiceFixes**
   (only the Korean ExternalSettings on, so kRO data works on any langtype) and **SystemTweaks** (settings in HKCU,
   starts without the launcher argument). These are what a private-server client needs to start
   and connect; everything else changes looks or gameplay and is the user's choice. A plugin new to the client gets
