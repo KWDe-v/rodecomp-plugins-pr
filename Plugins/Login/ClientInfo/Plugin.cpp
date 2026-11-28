@@ -18,6 +18,9 @@
 //   the list box after the original. LMM_SELECTSVR on that list applies the chosen connection and returns to the
 //   login window (state 3). While OnChangeState(4) runs, CConnection::Connect gets the clientinfo address, domain and
 //   port instead of kRO's.
+// - Agency: with a clientinfo address, LMM_SET_STATE_GET_EMAIL_ADDRESS to LOGIN_STATE_CONNECT_AGENCY (the login
+//   window's OK on service type 0: Gravity's original sends 0x2735 with 38, which connects to kro-agency) asks for
+//   LOGIN_STATE_CONNECT_ACCOUNT_SERVER instead, so the account login above goes to the clientinfo server.
 // - 0007 (LoginVersionFlag): Gravity only reads g_serviceFlag07 as the version of the login packets (0x64, 0x825,
 //   0xC0E and the ban notice), so it is set to 0x80000000 instead of the langtype.
 // - Y (AlwaysSendLogin): OnChangeState(4) skips the 0x64 packet for service types 0, 12 and 18 right after
@@ -352,6 +355,9 @@ namespace {
 
   struct LoginModeHook : CLoginMode {
     int SendMsgDetour(int event, int argument1, int argument2, int argument3, int argument4) {
+      if (event == LMM_SET_STATE_GET_EMAIL_ADDRESS && argument1 == LOGIN_STATE_CONNECT_AGENCY && g_hasAddress) {
+        argument1 = LOGIN_STATE_CONNECT_ACCOUNT_SERVER;
+      }
       if (g_serverList) {
         if (event == LMM_GOTOSELECTACCOUNT && argument2 != 201 && ConnectionCount() >= 2) {
           g_listRequested = true;
