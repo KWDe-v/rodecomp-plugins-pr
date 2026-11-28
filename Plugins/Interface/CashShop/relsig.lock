@@ -4,7 +4,7 @@
 ??0ITEM_INFO@@QAE@XZ 3c945a8aa953cc2c
 ?AddShopItem@CSession@@QAEXABURawItemBasic@@H@Z 79ee05945f2e814a
 ?ClearTradeItems@CSession@@QAEXXZ 8c5e65100d80c389
-?EnsureWindow@UIWindowMgr@@QAEPAVUIWindow@@H@Z 20589bd1072a953f
+?EnsureWindow@UIWindowMgr@@QAEPAVUIWindow@@H@Z ee839eedfd543118
 ?GetIdDisplayName@ITEM_INFO@@QBEHPADAAHE@Z 9ffc27aac3c0f516
 ?LookupWindow@UIWindowMgr@@QAEPAVUIWindow@@W4WindowId@@@Z 5aa58ca86c078d9a
 ?Paint@UICashShopWnd@@UAEXXZ 6e58d59563a0f76c
