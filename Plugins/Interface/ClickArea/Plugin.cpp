@@ -78,5 +78,5 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   return ro::Hook(host, &CActorPickNode::AddPickInfo, &PickNodeHook::AddPickInfoDetour, g_addPickInfo, kName) &&
          ro::HookVirtual(host, "?SetRenderInfo@CGameActor@@UAEXPBMMM@Z", &ActorHook::Detour, g_actorInfo, kName) &&
          ro::HookVirtual(host, "?SetRenderInfo@CItem@@UAEXPBMMM@Z", &ItemHook::Detour, g_itemInfo, kName) &&
-         ro::Hook(host, &CSkill::SetRenderInfo, &SkillHook::Detour, g_skillInfo, kName);
+         ro::HookVirtual(host, "?SetRenderInfo@CSkill@@UAEXPBMMM@Z", &SkillHook::Detour, g_skillInfo, kName);
 }

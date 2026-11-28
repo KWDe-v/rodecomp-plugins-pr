@@ -34,7 +34,10 @@ python scripts/build.py --no-exe --install <client> --exe-name Ragexe.exe --tool
 - **Detours are members of a derived struct**, so a signature change in rodecomp stops the build:
   `struct Hook : CGameMode { void InitializeCamera() { (this->*g_original)(); … } };`.
 - **Virtual functions** go through `ro::HookVirtual(host, "?Name@Class@@…", …)` by decorated name. Take the name
-  from `build/exe/Ragexe.map`; the build records it in `relsig.lock` like any other use.
+  from `build/exe/Ragexe.map`; the build records it in `relsig.lock` like any other use. **Never name the detour after
+  the virtual it hooks** (`SendMsg` in a struct derived from `CGameMode`): it then overrides the virtual,
+  `&Hook::SendMsg` is a vcall thunk, and the chain loops back to its head. Use `SendMsgDetour`; the build refuses a
+  plugin that defines a vcall thunk.
 - **The function must be in the plugin exe.** The host refuses functions that are:
   - **inlined** (no exported symbol): hook the caller instead;
   - **folded by `/OPT:ICF`** (shared with other functions): hook every caller, or one level up;

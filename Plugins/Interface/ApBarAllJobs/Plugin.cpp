@@ -71,14 +71,14 @@ namespace {
       Force force;
       (this->*g_refreshLayout)();
     }
-    void Paint() {
+    void PaintDetour() {
       Force force;
       (this->*g_paint)();
     }
   };
 
   struct GameModeHook : CGameMode {
-    int SendMsg(int event, int argument1, int argument2, int argument3, int argument4) {
+    int SendMsgDetour(int event, int argument1, int argument2, int argument3, int argument4) {
       if (event != MM_TOGGLE_PLAYERGAGE && event != MM_REFRESH_PLAYERGAGE) {
         return (this->*g_sendMsg)(event, argument1, argument2, argument3, argument4);
       }
@@ -95,6 +95,6 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          ro::Hook(host, &UIWindowMgr::EnsureWindow, &WindowMgrHook::EnsureWindow, g_ensureWindow, kName) &&
          ro::Hook(host, &UIBasicInfoWnd::SetHeight, &BasicInfoHook::SetHeight, g_setHeight, kName) &&
          ro::Hook(host, &UIBasicInfoWnd::RefreshLayout, &BasicInfoHook::RefreshLayout, g_refreshLayout, kName) &&
-         ro::HookVirtual(host, "?Paint@UIBasicInfoWnd@@UAEXXZ", &BasicInfoHook::Paint, g_paint, kName) &&
-         ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &GameModeHook::SendMsg, g_sendMsg, kName);
+         ro::HookVirtual(host, "?Paint@UIBasicInfoWnd@@UAEXXZ", &BasicInfoHook::PaintDetour, g_paint, kName) &&
+         ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &GameModeHook::SendMsgDetour, g_sendMsg, kName);
 }

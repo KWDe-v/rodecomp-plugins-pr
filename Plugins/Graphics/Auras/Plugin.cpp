@@ -38,7 +38,7 @@ namespace {
   void (CGameActor::*g_updateMaxLevelAura)();
 
   struct Level99Hook : CLevel99Effect {
-    void Open() {
+    void OpenDetour() {
       (this->*g_open)();
       for (CParticle* particle : this->sparkles) {
         particle->SetTexture("effect\\auraring.bmp");
@@ -112,7 +112,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
 
   bool ok = true;
   if (host->SettingBool(kName, "AuraSprites")) {
-    ok = ok && ro::HookVirtual(host, "?Open@CLevel99Effect@@UAEXXZ", &Level99Hook::Open, g_open, kName);
+    ok = ok && ro::HookVirtual(host, "?Open@CLevel99Effect@@UAEXXZ", &Level99Hook::OpenDetour, g_open, kName);
   }
   if (!g_limits.empty()) {
     ok = ok && ro::Hook(host, &CGameActor::UpdateMaxLevelAura, &ActorHook::UpdateMaxLevelAura, g_updateMaxLevelAura, kName);
