@@ -14,6 +14,7 @@
 #include "ClientInfoApi.h"
 
 #include "Client/Application/Launcher.h"
+#include "Client/Mode/CLoginMode.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/ExecutableDigestPacket.h"
 #include "Network/Packets/PacketId.h"
@@ -35,7 +36,7 @@ namespace {
   in_addr g_firstAddress;  // S_addr 0 until the first successful connection
 
   bool (CConnection::*g_connect)(const ConnectionEndpoint&);
-  decltype(&SendExecutableDigest) g_sendExecutableDigest;
+  void (CLoginMode::*g_sendExecutableDigest)();
 
   int EndpointPort(const ConnectionEndpoint& endpoint) {
     if (const char* colon = std::strrchr(endpoint.overrideAddress, ':')) {
@@ -80,7 +81,11 @@ namespace {
 #pragma pack(pop)
   static_assert(sizeof(ExecutableDigestPacket) == 18);
 
-  void SendExecutableDigestDetour() {
+  struct LoginModeHook : CLoginMode {
+    void SendExecutableDigestDetour();
+  };
+
+  void LoginModeHook::SendExecutableDigestDetour() {
     char filename[MAX_PATH];
     GetModuleFileNameA(g_instance, filename, MAX_PATH);
     FILE* file = std::fopen(filename, "rb");
@@ -116,5 +121,5 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   return (!(g_noNagle || g_proxy) ||
           ro::HookVirtual(host, "?Connect@CConnection@@UAE_NABUConnectionEndpoint@@@Z", &ConnectionHook::ConnectDetour, g_connect, kName)) &&
-         (!sendMd5Hash || ro::Hook(host, &SendExecutableDigest, &SendExecutableDigestDetour, g_sendExecutableDigest, kName));
+         (!sendMd5Hash || ro::Hook(host, &CLoginMode::SendExecutableDigest, &LoginModeHook::SendExecutableDigestDetour, g_sendExecutableDigest, kName));
 }

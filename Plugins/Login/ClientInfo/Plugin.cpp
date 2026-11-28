@@ -96,8 +96,8 @@ namespace {
   int (CLoginMode::*g_loginSendMsg)(int, int, int, int, int);
   void (CLoginMode::*g_onChangeState)(int);
   bool (CConnection::*g_connect)(const ConnectionEndpoint&);
-  void (CConnection::*g_send)(int, const void*);
-  decltype(&SendExecutableDigest) g_sendExecutableDigest;
+  bool (CConnection::*g_send)(int, const void*);
+  void (CLoginMode::*g_sendExecutableDigest)();
   void (UIButton::*g_buttonUp)(int, int);
   void (UIStylingShopButton::*g_stylingButtonUp)(int, int);
 
@@ -389,6 +389,14 @@ namespace {
         window->m_serverList->balloonTexts.assign(g_balloons.begin(), g_balloons.end());
       }
     }
+
+    void SendExecutableDigestDetour() {
+      (this->*g_sendExecutableDigest)();
+      if (g_accountLogin && (g_serviceType == ServiceKorea || g_serviceType == ServiceBrazil || g_serviceType == ServiceFrance)) {
+        g_hiddenServiceType = g_serviceType;
+        g_serviceType = kNoServiceType;
+      }
+    }
   };
 
   struct ConnectionHook : CConnection {
@@ -408,26 +416,17 @@ namespace {
       return (this->*g_connect)(redirected);
     }
 
-    void SendDetour(int bytes, const void* data) {
+    bool SendDetour(int bytes, const void* data) {
       if (g_hiddenServiceType == kNoServiceType || bytes < 0x37 || *static_cast<const std::int16_t*>(data) != ID_CA_LOGIN) {
-        (this->*g_send)(bytes, data);
-        return;
+        return (this->*g_send)(bytes, data);
       }
       unsigned char packet[0x37];
       std::memcpy(packet, data, sizeof(packet));
       packet[0x36] = static_cast<unsigned char>(ClientType(g_hiddenServiceType));
       RestoreServiceType();
-      (this->*g_send)(sizeof(packet), packet);
+      return (this->*g_send)(sizeof(packet), packet);
     }
   };
-
-  void SendExecutableDigestDetour() {
-    g_sendExecutableDigest();
-    if (g_accountLogin && (g_serviceType == ServiceKorea || g_serviceType == ServiceBrazil || g_serviceType == ServiceFrance)) {
-      g_hiddenServiceType = g_serviceType;
-      g_serviceType = kNoServiceType;
-    }
-  }
 
   // The kit's quit prompt; true when it handled the click (the caller then skips the original).
   bool QuitPrompt(UIWindow* button, int x, int y) {
@@ -494,7 +493,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     return false;
   }
   if (alwaysSendLogin &&
-      (!ro::Hook(host, &SendExecutableDigest, &SendExecutableDigestDetour, g_sendExecutableDigest, kName) ||
+      (!ro::Hook(host, &CLoginMode::SendExecutableDigest, &LoginModeHook::SendExecutableDigestDetour, g_sendExecutableDigest, kName) ||
        !ro::Hook(host, &CConnection::Send, &ConnectionHook::SendDetour, g_send, kName))) {
     return false;
   }
