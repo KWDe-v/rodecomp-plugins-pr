@@ -148,6 +148,8 @@ namespace ro {
   // Typed Hook of a virtual function. &Class::Virtual is a vcall thunk in the plugin, not the exe function, so the
   // target is found by its decorated name (Ragexe.map), e.g. "?SendMsg@CGameMode@@UAEHHHHHH@Z". `Target` still
   // checks the detour's signature at compile time; a wrong or renamed name fails at run time (logged, false).
+  // The detour must not share the virtual's name (SendMsgDetour, not SendMsg): an override's address is a vcall
+  // thunk too, which would loop back to the chain's head; build.py refuses a plugin that defines one.
   template <class Target, class Detour>
   bool HookVirtual(const RoHostApi* host, const char* decorated, Detour detour, Target& original, const char* plugin) {
     static_assert(sizeof(Target) == sizeof(void*), "only single-inheritance member functions");

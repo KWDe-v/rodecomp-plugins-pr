@@ -78,13 +78,22 @@ IMAGE_SYM_ABSOLUTE = 0xFFFF
 IMAGE_SYM_CLASS_EXTERNAL = 2
 
 
-def undefined_symbols(tc, objects):
-    """Names the objects reference without defining (dumpbin /symbols: UNDEF External)."""
+def object_symbols(tc, objects):
+    """(undefined, vcall thunks) of the objects, from dumpbin /symbols: names referenced without a definition
+    (UNDEF External), and the `??_9` vcall thunks they define."""
     result = tc.run("dumpbin.exe", ["/nologo", "/symbols", *map(tc.path, objects)])
     if result.returncode != 0:
         sys.exit(result.stdout)
-    return {line.split("| ", 1)[1].split(" ", 1)[0] for line in result.stdout.splitlines()
-            if " UNDEF " in line and " External " in line and "| " in line}
+    undefined, thunks = set(), set()
+    for line in result.stdout.splitlines():
+        if "| " not in line:
+            continue
+        name = line.split("| ", 1)[1].split(" ", 1)[0]
+        if " UNDEF " in line and " External " in line:
+            undefined.add(name)
+        elif name.startswith("??_9"):
+            thunks.add(line.split("| ", 1)[1])
+    return undefined, thunks
 
 
 def globals_object(globals_: dict, out: Path):
@@ -530,7 +539,12 @@ def main():
         sources = [*sorted(directory.glob("*.cpp")), SDK_DIR / "RoPluginDelayLoad.cpp"]
         objects = compile_sources(tc, env, plugin_flags, sources, out / "obj" / plugin.name)
         dll = out / "plugins" / f"{plugin.name}.dll"
-        undefined = undefined_symbols(tc, objects)
+        undefined, thunks = object_symbols(tc, objects)
+        # A detour named after the virtual it hooks overrides it: its address is a vcall thunk, which jumps back
+        # through the vtable to the head of the hook chain, recursing until the stack overflows.
+        if thunks:
+            sys.exit(f"{plugin.name}: vcall thunk (a detour named after the virtual it hooks? name it e.g. "
+                     f"SendMsgDetour):\n  " + "\n  ".join(sorted(thunks)))
         referenced = undefined & exe_globals.keys()
         # A private/protected member is referenced by its public-form alias; its relsig is the real symbol's.
         used = {public_aliases.get(name, name) for name in undefined | relsig.decorated_literals(sources)}

@@ -21,7 +21,7 @@ namespace {
                                  std::int64_t, std::int64_t);
 
   struct ActorHook : CGameActor {
-    void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e,
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e,
                  std::int64_t f, std::int64_t g) {
       if (message == AM_WILL_BE_ATTACKED && sender != nullptr && sender != this) {
         const ActorDamageMessage* damage = reinterpret_cast<const ActorDamageMessage*>(static_cast<std::intptr_t>(b));
@@ -48,5 +48,5 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     host->Log("%s: no skill chosen", kName);
     return true;
   }
-  return ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &ActorHook::SendMsg, g_original, kName);
+  return ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &ActorHook::SendMsgDetour, g_original, kName);
 }

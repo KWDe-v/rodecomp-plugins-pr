@@ -53,7 +53,7 @@
 ?SetWindowOffset@CEffect@@UAEXUvector3d@@HH@Z 9e0c71f839a27b14
 ?SetYaw@CEffect@@UAEXM@Z 6d2a7422bc832ab4
 ?UpdateMaxLevelAura@CGameActor@@QAEXXZ c0a675bef048fc90
-# source 95b87a05ba59d27a
+# source 8038e15ee142d381
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@PAVCParticle@@@std@@V?$_Vector_val@U?$_Simple_types@PAVCParticle@@@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z f6455ede031ef759
 @ ??$?0V?$allocator@D@std@@$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_One_then_variadic_args_t@1@$$QAV?$allocator@D@1@@Z 489ac091883789ae
@@ -224,7 +224,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init fc7350c08a81ed7e
+@ _RoPlugin_Init 3e76831daa0c6de4
 @ ___local_stdio_scanf_options 96ac3e58925efd67
 @ __vsscanf_s_l dc1fe026e63a3ffe
 @ _sscanf_s 2d9bccf86c09af51
@@ -266,7 +266,6 @@
 @ static:??1CostumeAura160@?A@@UAE@XZ 9f4586be681d92cc
 @ static:??1CostumeAura99@?A@@UAE@XZ f951ca2aa01ecef4
 @ static:??R<lambda_1>@?1??ParseLimit@?A@@YA_NPBDAAULimit@2@@Z@QBE@0AAH2@Z 5a24f5435a4d5ec5
-@ static:??_9Level99Hook@?A@@$B3AE e86ea328000a11f1
 @ static:??_G?$CostumeAuraAllocator@VCostumeAura160@?A@@@?A@@UAEPAXI@Z ed25eea22d9aee30
 @ static:??_G?$CostumeAuraAllocator@VCostumeAura99@?A@@@?A@@UAEPAXI@Z ed25eea22d9aee30
 @ static:??_GCostumeAura160@?A@@UAEPAXI@Z a235afdbc196f4ec
@@ -291,6 +290,7 @@
 @ static:?OnProcess@CostumeAura99@?A@@UAEXXZ 3305c7dcd5930a30
 @ static:?Open@CostumeAura160@?A@@UAEXXZ b09e5a7450d8b301
 @ static:?Open@CostumeAura99@?A@@UAEXXZ c9acb0ff46edbca0
+@ static:?OpenDetour@Level99Hook@?A@@QAEXXZ d466761d8ef4698e
 @ static:?ParseLimit@?A@@YA_NPBDAAULimit@1@@Z 905e246637f51ab2
 @ static:?RegisterAllocatorsDetour@EffectListsHook@?A@@QAE_NXZ 194df9d5a8e152a9
 @ static:?Render@CostumeAura160@?A@@UAEXXZ 27fbf772b8360851

@@ -133,7 +133,7 @@ namespace {
   }
 
   struct IntravisionPcHook : CPc {
-    void Render(int argument) {
+    void RenderDetour(int argument) {
       WithIntravision([&] { (this->*g_pcRender)(argument); });
     }
     void ApplyLayerEffects(SpriteQuad* quad, const SpriteFrameCell* cell, int layer, const tagRECT* box, float shiftX, float distance,
@@ -147,7 +147,7 @@ namespace {
   };
 
   struct IntravisionNpcHook : CNpc {
-    void Render(int argument) {
+    void RenderDetour(int argument) {
       WithIntravision([&] { (this->*g_npcRender)(argument); });
     }
   };
@@ -190,10 +190,10 @@ namespace {
   };
 
   struct EmblemWndHook : UIEmblemWnd {
-    void Paint();
+    void PaintDetour();
   };
   void (UIEmblemWnd::*g_emblemPaint)();
-  void EmblemWndHook::Paint() {
+  void EmblemWndHook::PaintDetour() {
     ++g_emblemScope;
     ++g_emblemPaintScope;
     struct Leave { ~Leave() { --g_emblemScope; --g_emblemPaintScope; } } leave;
@@ -213,7 +213,7 @@ namespace {
            HookEmblemCaller<&CGameMode::SpawnStandingActor>(host) && HookEmblemCaller<&CGameMode::SpawnStateActor>(host) &&
            HookEmblemCaller<&CGameActor::RefreshGuildEmblemWindow>(host) && HookEmblemCaller<&CGameActor::ClearSiegeNameWindow>(host) &&
            HookEmblemCaller<&CGameActor::ReleaseAttachments>(host) &&
-           ro::HookVirtual(host, "?Paint@UIEmblemWnd@@UAEXXZ", &EmblemWndHook::Paint, g_emblemPaint, kName) &&
+           ro::HookVirtual(host, "?Paint@UIEmblemWnd@@UAEXXZ", &EmblemWndHook::PaintDetour, g_emblemPaint, kName) &&
            ro::Hook(host, &CSession::GetSiegeMode, &EmblemSessionHook::GetSiegeMode, g_getSiegeMode, kName) &&
            ro::Hook(host, &CSession::GetBattleFieldMode, &EmblemSessionHook::GetBattleFieldMode, g_getBattleFieldMode, kName);
   }
@@ -225,19 +225,19 @@ namespace {
     void LoadEquipSprite(int slot, const char* name) {
       With(this->render.accountId, 0u, [&] { (this->*g_loadEquipSprite)(slot, name); });
     }
-    void SetSprWeapon(int first, int second) {
+    void SetSprWeaponDetour(int first, int second) {
       With(this->render.accountId, 0u, [&] { (this->*g_setSprWeapon)(first, second); });
     }
-    void SetSprWeapon2(int first, int second) {
+    void SetSprWeapon2Detour(int first, int second) {
       With(this->render.accountId, 0u, [&] { (this->*g_setSprWeapon2)(first, second); });
     }
-    void SetSprShield(int value) {
+    void SetSprShieldDetour(int value) {
       With(this->render.accountId, 0u, [&] { (this->*g_setSprShield)(value); });
     }
   };
 
   struct ActorHook : CGameActor {
-    void SendMsg(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
       CGameMode* mode = g_modeMgr.GetGameMode();
       if (message != AM_MAKE_NUMBER || mode == nullptr || mode->scene == nullptr) {
         (this->*g_actorSendMsg)(sender, message, b, c, d, e, f, g);
@@ -299,7 +299,7 @@ namespace {
       });
     }
 
-    int SendMsg(int event, int a1, int a2, int a3, int a4) {
+    int SendMsgDetour(int event, int a1, int a2, int a3, int a4) {
       auto original = [&] { return (this->*g_modeSendMsg)(event, a1, a2, a3, a4); };
       switch (event) {
       case MM_SWAP_EQUIPMENT:
@@ -333,7 +333,7 @@ namespace {
       g_hoverActorGid = saved;
     }
 
-    void Update() {
+    void UpdateDetour() {
       Shifted(g_followUpdateTick, g_followShift, [&] {
         if (g_followLostTick == 0) {
           (this->*g_update)();
@@ -345,7 +345,7 @@ namespace {
   };
 
   struct SwapButtonHook : UISwapBitmapButton {
-    void Paint() {
+    void PaintDetour() {
       Shifted(g_session.m_swapEquipmentTick, g_swapShift, [&] { (this->*g_swapPaint)(); });
     }
   };
@@ -359,7 +359,7 @@ namespace {
   };
 
   struct ModelHook : C3dActor {
-    void MarkOccluded(const float* ray) {
+    void MarkOccludedDetour(const float* ray) {
       this->occlusionEnabled = 1;
       (this->*g_markOccluded)(ray);
     }
@@ -396,21 +396,21 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          ro::Hook(host, &CPc::LoadEquipSprite, &PcHook::LoadEquipSprite, g_loadEquipSprite, kName);
   }
   if (g_gmWeaponTrail) {
-    ok = ok && ro::HookVirtual(host, "?SetSprWeapon@CPc@@UAEXHH@Z", &PcHook::SetSprWeapon, g_setSprWeapon, kName) &&
-         ro::HookVirtual(host, "?SetSprWeapon2@CPc@@UAEXHH@Z", &PcHook::SetSprWeapon2, g_setSprWeapon2, kName) &&
-         ro::HookVirtual(host, "?SetSprShield@CPc@@UAEXH@Z", &PcHook::SetSprShield, g_setSprShield, kName);
+    ok = ok && ro::HookVirtual(host, "?SetSprWeapon@CPc@@UAEXHH@Z", &PcHook::SetSprWeaponDetour, g_setSprWeapon, kName) &&
+         ro::HookVirtual(host, "?SetSprWeapon2@CPc@@UAEXHH@Z", &PcHook::SetSprWeapon2Detour, g_setSprWeapon2, kName) &&
+         ro::HookVirtual(host, "?SetSprShield@CPc@@UAEXH@Z", &PcHook::SetSprShieldDetour, g_setSprShield, kName);
   }
   if (g_gvgDamage) {
-    ok = ok && ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &ActorHook::SendMsg, g_actorSendMsg, kName);
+    ok = ok && ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &ActorHook::SendMsgDetour, g_actorSendMsg, kName);
   }
   if (g_resMode != 0) {
     ok = ok && ro::Hook(host, &CGameMode::HasResurrectionItem, &ModeHook::HasResurrectionItem, g_hasResurrectionItem, kName);
   }
   if (g_swapShift || g_leaderLeave || g_guildInClan) {
-    ok = ok && ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &ModeHook::SendMsg, g_modeSendMsg, kName);
+    ok = ok && ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &ModeHook::SendMsgDetour, g_modeSendMsg, kName);
   }
   if (g_swapShift) {
-    ok = ok && ro::HookVirtual(host, "?Paint@UISwapBitmapButton@@UAEXXZ", &SwapButtonHook::Paint, g_swapPaint, kName);
+    ok = ok && ro::HookVirtual(host, "?Paint@UISwapBitmapButton@@UAEXXZ", &SwapButtonHook::PaintDetour, g_swapPaint, kName);
   }
   if (g_walkShift) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessGroundClick, &ModeHook::ProcessGroundClick, g_processGroundClick, kName);
@@ -419,7 +419,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessActorPick, &ModeHook::ProcessActorPick, g_processActorPick, kName);
   }
   if (g_followShift || g_lostShift) {
-    ok = ok && ro::HookVirtual(host, "?Update@CGameMode@@UAEXXZ", &ModeHook::Update, g_update, kName);
+    ok = ok && ro::HookVirtual(host, "?Update@CGameMode@@UAEXXZ", &ModeHook::UpdateDetour, g_update, kName);
   }
   if (skipFriend) {
     ok = ok && ro::Hook(host, &CSession::IsFriendNameDifferent, &SessionHook::FriendDifferent, g_friendDifferent, kName);
@@ -428,14 +428,14 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     ok = ok && ro::Hook(host, &CSession::IsGuildMemberNameDifferent, &SessionHook::GuildDifferent, g_guildDifferent, kName);
   }
   if (culling) {
-    ok = ok && ro::HookVirtual(host, "?MarkOccluded@C3dActor@@UAEXPBM@Z", &ModelHook::MarkOccluded, g_markOccluded, kName);
+    ok = ok && ro::HookVirtual(host, "?MarkOccluded@C3dActor@@UAEXPBM@Z", &ModelHook::MarkOccludedDetour, g_markOccluded, kName);
   }
   if (g_officialPal) {
     ok = ok && ro::Hook(host, &CSession::InitResourceNameTables, &SessionHook::InitResourceNameTables, g_initResourceNameTables, kName);
   }
   if (intravision) {
-    ok = ok && ro::HookVirtual(host, "?Render@CPc@@UAEXH@Z", &IntravisionPcHook::Render, g_pcRender, kName) &&
-         ro::HookVirtual(host, "?Render@CNpc@@UAEXH@Z", &IntravisionNpcHook::Render, g_npcRender, kName) &&
+    ok = ok && ro::HookVirtual(host, "?Render@CPc@@UAEXH@Z", &IntravisionPcHook::RenderDetour, g_pcRender, kName) &&
+         ro::HookVirtual(host, "?Render@CNpc@@UAEXH@Z", &IntravisionNpcHook::RenderDetour, g_npcRender, kName) &&
          ro::Hook(host, &CPc::ApplyLayerEffects, &IntravisionPcHook::ApplyLayerEffects, g_applyLayerEffects, kName) &&
          ro::Hook(host, &CRenderObject::DrawSpriteEffects, &IntravisionObjectHook::DrawSpriteEffects, g_drawSpriteEffects, kName);
   }
