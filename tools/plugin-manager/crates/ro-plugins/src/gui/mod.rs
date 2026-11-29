@@ -256,6 +256,9 @@ struct App {
     uninstall: Option<UninstallDialog>,
     setup: Option<SetupDialog>,
     translation_dialog: bool,
+    /// Whether the game's folder needs administrator rights, probed once when a setup or translation dialog opens:
+    /// the probe writes a file in plugins\, which the watcher sees, so probing per frame reloaded the list every frame.
+    needs_elevation: bool,
     translation: TranslationInfo,
     exe_info: ExeInfo,
     actions: Vec<Action>,
@@ -353,6 +356,7 @@ impl App {
             uninstall: None,
             setup: None,
             translation_dialog: false,
+            needs_elevation: false,
             translation: TranslationInfo::default(),
             exe_info: ExeInfo::default(),
             actions: Vec::new(),
@@ -749,9 +753,15 @@ impl App {
                 }
             }
             Action::Reload => self.reload(),
-            Action::AskSetup(op) => self.setup = Some(SetupDialog { op }),
+            Action::AskSetup(op) => {
+                self.needs_elevation = exe_setup::needs_elevation(&self.exe);
+                self.setup = Some(SetupDialog { op });
+            }
             Action::RunSetup(op) => self.run_setup(op),
-            Action::AskTranslation => self.translation_dialog = true,
+            Action::AskTranslation => {
+                self.needs_elevation = exe_setup::needs_elevation(&self.exe);
+                self.translation_dialog = true;
+            }
             Action::RunTranslation(mode) => self.run_translation(mode),
             Action::SetValue(name, key, value) => self.set_value(name, key, value),
             Action::PickPath(name, key, index) => self.pick_path(name, key, index),
@@ -1722,7 +1732,7 @@ impl App {
                     });
                 }
             });
-            if exe_setup::needs_elevation(&self.exe) {
+            if self.needs_elevation {
                 ui.add_space(6.0);
                 ui.label(RichText::new(format!("{}  This folder needs administrator rights: Windows will ask.", icon::SHIELD_CHECK)).size(12.5).color(theme::AMBER));
             }
@@ -1933,7 +1943,7 @@ impl App {
                         .color(theme::MUTED),
                 );
             }
-            if exe_setup::needs_elevation(&self.exe) {
+            if self.needs_elevation {
                 ui.add_space(6.0);
                 ui.label(RichText::new(format!("{}  This folder is not writable: run RO Plugins as administrator.", icon::WARNING)).size(12.5).color(theme::AMBER));
             }
