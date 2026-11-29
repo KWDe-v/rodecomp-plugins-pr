@@ -220,9 +220,12 @@ impl TranslationInfo {
                     *wanted.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(commit);
                 }
             }
-            match translation::recent_commits(&repository, 30) {
-                Ok(list) => *commits.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(list),
-                Err(why) => *error.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(why),
+            // A folder has no versions: only its fingerprint, for the update check.
+            if !repository.is_folder() {
+                match translation::recent_commits(&repository, 30) {
+                    Ok(list) => *commits.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(list),
+                    Err(why) => *error.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(why),
+                }
             }
             ctx.request_repaint();
         });
@@ -1964,7 +1967,9 @@ impl App {
                 .default_open(custom)
                 .show(ui, |ui| {
                     self.repository_field(ui, ctx);
-                    self.version_picker(ui);
+                    if !self.translation.repository().is_ok_and(|repository| repository.is_folder()) {
+                        self.version_picker(ui);
+                    }
                 });
             if self.needs_elevation {
                 ui.add_space(8.0);
@@ -2029,7 +2034,7 @@ impl App {
             }
             Ok(_) => {}
             Err(_) => {
-                ui.label(RichText::new("Use a GitHub git URL: https://github.com/owner/name.git").size(12.0).color(theme::AMBER));
+                ui.label(RichText::new("Use a GitHub git URL or a folder on this PC").size(12.0).color(theme::AMBER));
             }
         }
         ui.add_space(8.0);

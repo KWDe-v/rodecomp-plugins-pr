@@ -37,29 +37,33 @@ use crate::settings::Value;
 use crate::setup::{Staging, io_refused};
 use crate::status::Processes;
 
-/// A GitHub repository laid out like ROenglishRE (`Translation/Renewal/`, `Translation/Compatibility/<date>/`,
-/// `Additions/`, `Addons/Custom Lua Support/`): llchrisll's, or a fork or another translation in the same format.
+/// Where the translation comes from, laid out like ROenglishRE (`Translation/Renewal/`,
+/// `Translation/Compatibility/<date>/`, `Additions/`, `Addons/Custom Lua Support/`): a GitHub repository
+/// (llchrisll's, a fork or another translation) or a local folder (a clone or an unzipped copy, read as it is).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Repository {
-    pub owner: String,
-    pub name: String,
+pub enum Repository {
+    GitHub { owner: String, name: String },
+    Folder(PathBuf),
 }
 
 impl Default for Repository {
     fn default() -> Repository {
-        Repository { owner: "llchrisll".to_owned(), name: "ROenglishRE".to_owned() }
+        Repository::GitHub { owner: "llchrisll".to_owned(), name: "ROenglishRE".to_owned() }
     }
 }
 
 impl Repository {
-    /// A GitHub git URL: `https://github.com/owner/name.git` (`.git`, a trailing `/` and `http://` are accepted too).
+    /// A GitHub git URL (`https://github.com/owner/name.git`; `.git`, a trailing `/` and `http://` accepted), or the
+    /// path of an existing local folder.
     pub fn parse(text: &str) -> Result<Repository, String> {
-        let text = text.trim();
-        let invalid = || format!("'{text}' is not a GitHub git URL (like {})", Repository::default().git_url());
-        let path = ["https://github.com/", "http://github.com/"]
-            .iter()
-            .find_map(|prefix| text.strip_prefix(prefix))
-            .ok_or_else(invalid)?;
+        let text = text.trim().trim_matches('"');
+        let invalid = || {
+            format!("'{text}' is neither a GitHub git URL (like {}) nor an existing folder", Repository::default().git_url())
+        };
+        let Some(path) = ["https://github.com/", "http://github.com/"].iter().find_map(|prefix| text.strip_prefix(prefix)) else {
+            let folder = Path::new(text);
+            return if !text.is_empty() && folder.is_dir() { Ok(Repository::Folder(folder.to_owned())) } else { Err(invalid()) };
+        };
         let path = path.trim_end_matches('/');
         let path = path.strip_suffix(".git").unwrap_or(path);
         let (owner, name) = path.split_once('/').ok_or_else(invalid)?;
@@ -70,31 +74,48 @@ impl Repository {
         if !valid(owner) || !valid(name) {
             return Err(invalid());
         }
-        Ok(Repository { owner: owner.to_owned(), name: name.to_owned() })
+        Ok(Repository::GitHub { owner: owner.to_owned(), name: name.to_owned() })
     }
 
-    /// `owner/name`, for messages.
+    /// `owner/name` or the folder, for messages.
     pub fn slug(&self) -> String {
-        format!("{}/{}", self.owner, self.name)
+        match self {
+            Repository::GitHub { owner, name } => format!("{owner}/{name}"),
+            Repository::Folder(path) => path.display().to_string(),
+        }
     }
 
-    /// `https://github.com/owner/name.git`: what the user types and [`Repository::parse`] reads back.
+    /// What the user types and [`Repository::parse`] reads back: `https://github.com/owner/name.git` or the folder.
     pub fn git_url(&self) -> String {
-        format!("https://github.com/{}.git", self.slug())
+        match self {
+            Repository::GitHub { .. } => format!("https://github.com/{}.git", self.slug()),
+            Repository::Folder(path) => path.display().to_string(),
+        }
     }
 
-    /// The repository's web page.
+    /// The repository's web page, or the folder.
     pub fn url(&self) -> String {
-        format!("https://github.com/{}", self.slug())
+        match self {
+            Repository::GitHub { .. } => format!("https://github.com/{}", self.slug()),
+            Repository::Folder(path) => path.display().to_string(),
+        }
     }
 
-    fn api(&self) -> String {
-        format!("https://api.github.com/repos/{}", self.slug())
+    /// The GitHub API root; a folder has none.
+    fn api(&self) -> Result<String, String> {
+        match self {
+            Repository::GitHub { .. } => Ok(format!("https://api.github.com/repos/{}", self.slug())),
+            Repository::Folder(path) => Err(format!("{} is a local folder: it has no versions", path.display())),
+        }
     }
 
     /// Whether [`RECOMMENDED`] applies: it is a commit of llchrisll's repository.
     pub fn is_default(&self) -> bool {
         *self == Repository::default()
+    }
+
+    pub fn is_folder(&self) -> bool {
+        matches!(self, Repository::Folder(_))
     }
 }
 
@@ -260,9 +281,13 @@ impl Installed {
         let string = |key: &str| document.get(key).and_then(Item::as_str).map(str::to_owned).ok_or_else(|| format!("no {key}"));
         let mut installed = Installed {
             repository: match document.get("repository").and_then(Item::as_str) {
+                Some(text) if text.contains("://") => Repository::parse(text)?,
                 // `owner/name`: how the first version with repositories stored it.
-                Some(text) if !text.contains("://") => Repository::parse(&format!("https://github.com/{text}"))?,
-                Some(text) => Repository::parse(text)?,
+                Some(text) if text.matches('/').count() == 1 && !text.contains(['\\', ':']) && !text.starts_with(['/', '.']) => {
+                    Repository::parse(&format!("https://github.com/{text}"))?
+                }
+                // A local folder, kept even if it is gone since (the next update then says so).
+                Some(text) => Repository::Folder(PathBuf::from(text)),
                 None => Repository::default(),
             },
             commit: string("commit")?,
@@ -615,7 +640,7 @@ fn api_get(url: &str, accept: &str, what: &str) -> Result<String, String> {
 /// The full sha of `reference` (`HEAD` for the default branch, a branch, or a sha prefix): one GitHub API call.
 pub fn resolve(repository: &Repository, reference: &str) -> Result<String, String> {
     let what = format!("{} commit {reference}", repository.slug());
-    let text = api_get(&format!("{}/commits/{reference}", repository.api()), "application/vnd.github.sha", &what)?;
+    let text = api_get(&format!("{}/commits/{reference}", repository.api()?), "application/vnd.github.sha", &what)?;
     let sha = text.trim();
     if sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         Ok(sha.to_owned())
@@ -625,21 +650,60 @@ pub fn resolve(repository: &Repository, reference: &str) -> Result<String, Strin
 }
 
 /// The commit `version` stands for in `repository`; `latest` is its default branch's newest. `recommended` is
-/// llchrisll's tested commit, so only that repository has it.
+/// llchrisll's tested commit, so only that repository has it. A folder's "commit" is a fingerprint of its files
+/// (paths, sizes, modification times), so an update notices when it changed.
 pub fn commit_for(repository: &Repository, version: &Version) -> Result<String, String> {
-    match version {
-        Version::Latest => resolve(repository, "HEAD"),
-        Version::Pinned(sha) if sha == RECOMMENDED && !repository.is_default() => {
+    match (repository, version) {
+        (Repository::Folder(path), _) => folder_fingerprint(path),
+        (_, Version::Latest) => resolve(repository, "HEAD"),
+        (_, Version::Pinned(sha)) if sha == RECOMMENDED && !repository.is_default() => {
             Err(format!("'recommended' is a commit of {}; for {} choose latest or a commit", Repository::default().slug(), repository.slug()))
         }
-        Version::Pinned(sha) if sha.len() == 40 => Ok(sha.clone()),
-        Version::Pinned(prefix) => resolve(repository, prefix),
+        (_, Version::Pinned(sha)) if sha.len() == 40 => Ok(sha.clone()),
+        (_, Version::Pinned(prefix)) => resolve(repository, prefix),
     }
+}
+
+/// SHA-256 (hex, 40 characters like a commit) of every file's path, size and modification time under `root`.
+fn folder_fingerprint(root: &Path) -> Result<String, String> {
+    let mut files = folder_files(root)?;
+    files.sort();
+    let mut hash = Sha256::new();
+    for path in &files {
+        let meta = fs::metadata(root.join(path)).map_err(|error| format!("{}: {error}", root.join(path).display()))?;
+        let modified = meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |time| time.as_nanos());
+        hash.update(format!("{path}\0{}\0{modified}\n", meta.len()).as_bytes());
+    }
+    Ok(hex(&hash.finalize())[..40].to_owned())
+}
+
+/// The files under `root`, as `/`-separated relative paths, skipping `.git`.
+fn folder_files(root: &Path) -> Result<Vec<String>, String> {
+    if !root.is_dir() {
+        return Err(format!("{} is not a folder", root.display()));
+    }
+    let mut files = Vec::new();
+    let mut pending = vec![root.to_owned()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(&dir).map_err(|error| format!("{}: {error}", dir.display()))? {
+            let entry = entry.map_err(|error| format!("{}: {error}", dir.display()))?;
+            let path = entry.path();
+            let kind = entry.file_type().map_err(|error| format!("{}: {error}", path.display()))?;
+            if kind.is_dir() && entry.file_name() != ".git" {
+                pending.push(path);
+            } else if kind.is_file() {
+                let relative = path.strip_prefix(root).map_err(|error| error.to_string())?;
+                let parts: Vec<String> = relative.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect();
+                files.push(parts.join("/"));
+            }
+        }
+    }
+    Ok(files)
 }
 
 /// The newest `count` commits of `repository`'s default branch (at most 100): one GitHub API call.
 pub fn recent_commits(repository: &Repository, count: u32) -> Result<Vec<Commit>, String> {
-    let url = format!("{}/commits?per_page={}", repository.api(), count.min(100));
+    let url = format!("{}/commits?per_page={}", repository.api()?, count.min(100));
     let text = api_get(&url, "application/vnd.github+json", &format!("the versions of {}", repository.slug()))?;
     let commits = parse_commits(&text);
     if commits.is_empty() { Err(format!("GitHub returned no commits for {}", repository.slug())) } else { Ok(commits) }
@@ -754,6 +818,11 @@ pub fn sync(
         {
             out.push(format!("translation already up to date: {} {} ({})", repository.slug(), installed.short_commit(), installed.compatibility));
         }
+        _ if repository.is_folder() => {
+            let Repository::Folder(folder) = &repository else { unreachable!() };
+            out.push(format!("reading {}", folder.display()));
+            apply_zip(client, folder, &repository, &commit, &version, previous.as_ref(), processes, progress, out)?;
+        }
         _ => {
             fs::create_dir_all(&client.plugins).map_err(|error| io_refused("creating", &client.plugins, error))?;
             let zip = client.plugins.join(format!("translation-{}.zip.part", &commit[..7]));
@@ -790,13 +859,53 @@ fn entries(archive: &mut zip::ZipArchive<fs::File>) -> Result<Vec<(String, usize
     Ok(paths)
 }
 
-/// Applies the repository zip at `zip`: stages every new or changed file next to its target, backs up the user's
-/// files it replaces, renames everything into place, deletes what the old overlay had and the new one doesn't, and
-/// writes translation.state.
+/// The repository's files: a downloaded zip (paths without its top folder, with their entry index) or a local folder.
+enum Files {
+    Zip(zip::ZipArchive<fs::File>, HashMap<String, usize>),
+    Folder(PathBuf, Vec<String>),
+}
+
+impl Files {
+    fn open(source: &Path) -> Result<Files, Refused> {
+        if source.is_dir() {
+            let files = folder_files(source).map_err(Refused::new)?;
+            return Ok(Files::Folder(source.to_owned(), files));
+        }
+        let file = fs::File::open(source).map_err(|error| io_refused("opening", source, error))?;
+        let mut archive = zip::ZipArchive::new(file).map_err(|error| Refused::new(format!("{}: {error}", source.display())))?;
+        let paths = entries(&mut archive).map_err(Refused::new)?;
+        Ok(Files::Zip(archive, paths.into_iter().collect()))
+    }
+
+    fn paths(&self) -> Vec<String> {
+        match self {
+            Files::Zip(_, paths) => paths.keys().cloned().collect(),
+            Files::Folder(_, paths) => paths.clone(),
+        }
+    }
+
+    fn read(&mut self, path: &str) -> Result<Vec<u8>, Refused> {
+        let failed = |error: &dyn std::fmt::Display| Refused::new(format!("{path}: {error}"));
+        match self {
+            Files::Zip(archive, paths) => {
+                let index = *paths.get(path).ok_or_else(|| failed(&"missing"))?;
+                let mut entry = archive.by_index(index).map_err(|error| failed(&error))?;
+                let mut bytes = Vec::with_capacity(entry.size() as usize);
+                entry.read_to_end(&mut bytes).map_err(|error| failed(&error))?;
+                Ok(bytes)
+            }
+            Files::Folder(root, _) => fs::read(root.join(path)).map_err(|error| failed(&error)),
+        }
+    }
+}
+
+/// Applies the repository at `source` (its downloaded zip, or a local folder): stages every new or changed file next
+/// to its target, backs up the user's files it replaces, renames everything into place, deletes what the old overlay
+/// had and the new one doesn't, and writes translation.state.
 #[allow(clippy::too_many_arguments)]
 pub fn apply_zip(
     client: &Client,
-    zip: &Path,
+    source: &Path,
     repository: &Repository,
     commit: &str,
     version: &Version,
@@ -805,18 +914,16 @@ pub fn apply_zip(
     progress: &mut dyn FnMut(Progress),
     out: &mut Vec<String>,
 ) -> Result<(), Refused> {
-    let file = fs::File::open(zip).map_err(|error| io_refused("opening", zip, error))?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|error| Refused::new(format!("{}: {error}", zip.display())))?;
-    let paths = entries(&mut archive).map_err(Refused::new)?;
-    if !paths.iter().any(|(path, _)| path.starts_with("Translation/Renewal/")) {
+    let mut files = Files::open(source)?;
+    let paths = files.paths();
+    if !paths.iter().any(|path| path.starts_with("Translation/Renewal/")) {
         return Err(Refused::new(format!(
             "refused: {} has no Translation/Renewal/ folder: it is not laid out like {} (nothing was changed)",
             repository.slug(),
             Repository::default().slug()
         )));
     }
-    let index: HashMap<&str, usize> = paths.iter().map(|(path, index)| (path.as_str(), *index)).collect();
-    let names = paths.iter().map(|(path, _)| path.as_str());
+    let names = paths.iter().map(String::as_str);
     let dates = compatibility_dates(names.clone());
     let compatibility = compatibility_for(&dates, EXE_DATE)
         .ok_or_else(|| Refused::new(format!("{} has no compatibility folder for a {EXE_DATE} client", repository.slug())))?;
@@ -847,9 +954,7 @@ pub fn apply_zip(
     let mut to_back_up: Vec<String> = Vec::new();
     let (mut new, mut changed, mut kept) = (0, 0, 0);
     for (disk, source) in planned.values() {
-        let mut entry = archive.by_index(index[source.repo.as_str()]).map_err(|error| Refused::new(format!("{}: {error}", source.repo)))?;
-        let mut bytes = Vec::with_capacity(entry.size() as usize);
-        entry.read_to_end(&mut bytes).map_err(|error| Refused::new(format!("{}: {error}", source.repo)))?;
+        let bytes = files.read(&source.repo)?;
         let record = FileRecord { size: bytes.len() as u64, sha256: hex(&Sha256::digest(&bytes)) };
         let target = client_path(&client.dir, disk);
         let disk_size = fs::metadata(&target).ok().filter(|meta| meta.is_file()).map(|meta| meta.len());
@@ -1233,7 +1338,7 @@ mod tests {
 
     #[test]
     fn repository_parse() {
-        let fork = Repository { owner: "someone".into(), name: "RO-fr.trans".into() };
+        let fork = Repository::GitHub { owner: "someone".into(), name: "RO-fr.trans".into() };
         for text in ["https://github.com/someone/RO-fr.trans.git", "https://github.com/someone/RO-fr.trans", " http://github.com/someone/RO-fr.trans/ "] {
             assert_eq!(Repository::parse(text), Ok(fork.clone()), "{text}");
         }
@@ -1248,9 +1353,35 @@ mod tests {
     }
 
     #[test]
+    fn folder_source() {
+        let dir = TempDir::new();
+        dir.write("client/data/clientinfo.xml", "server");
+        dir.write("client/plugins/disabled.txt", "");
+        dir.write("repo/Translation/Renewal/data/a.txt", "a1");
+        dir.write("repo/Translation/Compatibility/2025-12-17/SystemEN/spopup.lub", "s");
+        dir.write("repo/.git/HEAD", "ref");
+        let client = Client::new(dir.path().join("client"));
+        let folder = dir.path().join("repo");
+        let repository = Repository::parse(&folder.display().to_string()).unwrap();
+        assert_eq!(repository, Repository::Folder(folder.clone()));
+        assert!(Repository::parse(&dir.path().join("missing").display().to_string()).is_err());
+        let first = commit_for(&repository, &Version::Latest).unwrap();
+        assert_eq!(first.len(), 40);
+        let mut out = Vec::new();
+        apply_zip(&client, &folder, &repository, &first, &Version::Latest, None, &Processes::new(), &mut |_| {}, &mut out).unwrap();
+        assert_eq!(fs::read_to_string(dir.path().join("client/data/a.txt")).unwrap(), "a1");
+        let installed = Installed::read(&client.plugins).unwrap().unwrap();
+        assert_eq!(installed.repository, repository);
+        assert!(!dir.path().join("client/HEAD").exists() && !dir.path().join("client/.git").exists());
+        // Editing a file changes the fingerprint, so an update re-reads the folder.
+        dir.write("repo/Translation/Renewal/data/a.txt", "a22");
+        assert_ne!(commit_for(&repository, &Version::Latest).unwrap(), first);
+    }
+
+    #[test]
     fn manifest_round_trip() {
         let installed = Installed {
-            repository: Repository { owner: "someone".into(), name: "fork".into() },
+            repository: Repository::GitHub { owner: "someone".into(), name: "fork".into() },
             commit: "0684eddba47f87f6c77a14c25416e86a35d30461".into(),
             version: Version::Pinned(RECOMMENDED.to_owned()),
             rules: RULES,
