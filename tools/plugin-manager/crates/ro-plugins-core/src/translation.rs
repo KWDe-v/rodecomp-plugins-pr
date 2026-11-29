@@ -38,8 +38,57 @@ use crate::setup::{Staging, io_refused};
 use crate::status::Processes;
 
 pub const REPOSITORY: &str = "https://github.com/llchrisll/ROenglishRE";
-const COMMIT_API: &str = "https://api.github.com/repos/llchrisll/ROenglishRE/commits/master";
+const API: &str = "https://api.github.com/repos/llchrisll/ROenglishRE";
 const ZIP_URL: &str = "https://codeload.github.com/llchrisll/ROenglishRE/zip/";
+
+/// The commit tested with this client: it starts with no Lua error (2026-11-07, "Quick fix - 7th November 2026").
+/// Older ones break it: the client's own GRF tables are from 2026-02 and older commits lack the ids they use (957b0f2
+/// and 3411b37 fail on SkillInfoList, StateIconImgInfo, PetInfo). It names one world map image the client lacks
+/// (Muspelheim), a harmless line in the chat.
+pub const RECOMMENDED: &str = "0684eddba47f87f6c77a14c25416e86a35d30461";
+
+/// Which commit `install`/`update` use: the newest one on master, or a fixed one.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Version {
+    #[default]
+    Latest,
+    Pinned(String),
+}
+
+impl Version {
+    /// `latest`, `recommended`, or a commit sha (7 to 40 hex digits).
+    pub fn parse(text: &str) -> Result<Version, String> {
+        let text = text.trim();
+        match text {
+            "latest" => Ok(Version::Latest),
+            "recommended" => Ok(Version::Pinned(RECOMMENDED.to_owned())),
+            _ if (7..=40).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_hexdigit()) => {
+                Ok(Version::Pinned(text.to_ascii_lowercase()))
+            }
+            _ => Err(format!("'{text}' is not latest, recommended or a commit sha")),
+        }
+    }
+
+    /// What [`Version::parse`] reads back: `latest`, `recommended` or the sha.
+    pub fn as_setting(&self) -> &str {
+        match self {
+            Version::Latest => "latest",
+            Version::Pinned(sha) if sha == RECOMMENDED => "recommended",
+            Version::Pinned(sha) => sha,
+        }
+    }
+}
+
+/// One commit of the repository, for the version list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Commit {
+    pub sha: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// The first line of the message.
+    pub title: String,
+}
+
 /// The size of the repository zip in 2026, for the confirmation; the download reports the real size.
 pub const APPROXIMATE_DOWNLOAD_MB: u64 = 75;
 
@@ -118,6 +167,8 @@ pub struct FileRecord {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Installed {
     pub commit: String,
+    /// The version asked for; `update` follows it.
+    pub version: Version,
     /// [`RULES`] when it was applied: a newer one re-applies the same commit.
     pub rules: u32,
     pub compatibility: String,
@@ -145,6 +196,10 @@ impl Installed {
         let string = |key: &str| document.get(key).and_then(Item::as_str).map(str::to_owned).ok_or_else(|| format!("no {key}"));
         let mut installed = Installed {
             commit: string("commit")?,
+            version: match document.get("version").and_then(Item::as_str) {
+                Some(text) => Version::parse(text)?,
+                None => Version::Latest,
+            },
             rules: document.get("rules").and_then(Item::as_integer).unwrap_or(0) as u32,
             compatibility: string("compatibility")?,
             installed: string("installed")?,
@@ -167,6 +222,7 @@ impl Installed {
     fn to_toml(&self) -> String {
         let mut document = DocumentMut::new();
         document["commit"] = toml_edit::value(&self.commit);
+        document["version"] = toml_edit::value(self.version.as_setting());
         document["rules"] = toml_edit::value(i64::from(self.rules));
         document["compatibility"] = toml_edit::value(&self.compatibility);
         document["installed"] = toml_edit::value(&self.installed);
@@ -265,10 +321,52 @@ pub fn overlay<'a>(paths: impl IntoIterator<Item = &'a str> + Clone, compatibili
             files.retain(|key, _| if deleted.ends_with('/') { !key.starts_with(deleted) } else { key != deleted });
         }
     }
-    add(&mut files, "Additions/SystemEN/", "SystemEN/", None, &|rest| !is_dated_variant(rest));
-    add(&mut files, "Additions/data/luafiles514/", "data/luafiles514/", None, &|rest| {
-        !is_dated_variant(rest) && !ADDITIONS_SKIPPED.contains(&rest.to_lowercase().as_str())
-    });
+    // Additions: the undated folders, then the dated ones (`Rune 20250802/`, `lua files 20250802/`) not after the
+    // client, oldest first, each over its undated folder, as AdditionsGenerator.bat does. Newer commits merged them.
+    let is_day = |text: &str| text.len() == 8 && text.bytes().all(|b| b.is_ascii_digit());
+    let exe_day = EXE_DATE.replace('-', "");
+    let mut dated: Vec<(String, String, String)> = Vec::new();
+    for path in paths.clone() {
+        if !path.starts_with("Additions/") {
+            continue;
+        }
+        // The first folder named `<name> <yyyymmdd>`: e.g. `Additions/data/luafiles514/lua files 20250802/`.
+        let mut prefix = String::new();
+        for part in path.split('/').collect::<Vec<_>>().split_last().map_or(&[][..], |(_, folders)| folders) {
+            if let Some((name, day)) = part.rsplit_once(' ').filter(|(_, day)| is_day(day)) {
+                if day <= exe_day.as_str() {
+                    dated.push((day.to_owned(), format!("{prefix}{part}/"), format!("{prefix}{name}/")));
+                }
+                break;
+            }
+            prefix.push_str(part);
+            prefix.push('/');
+        }
+    }
+    dated.sort();
+    dated.dedup();
+    let in_dated_folder =
+        |path: &str| path.split('/').rev().skip(1).any(|part| part.rsplit_once(' ').is_some_and(|(_, day)| is_day(day)));
+    let additions = |files: &mut BTreeMap<String, Source>, from: &str, undated: &str| {
+        let nested = from == undated;
+        if let Some(rest) = undated.strip_prefix("Additions/SystemEN/") {
+            add(files, from, &format!("SystemEN/{rest}"), None, &|path| {
+                !is_dated_variant(path) && !(nested && in_dated_folder(path))
+            });
+        } else if let Some(rest) = undated.strip_prefix("Additions/data/luafiles514/") {
+            let rest = rest.to_owned();
+            add(files, from, &format!("data/luafiles514/{rest}"), None, &|path| {
+                !is_dated_variant(path)
+                    && !(nested && in_dated_folder(path))
+                    && !ADDITIONS_SKIPPED.contains(&format!("{rest}{path}").to_lowercase().as_str())
+            });
+        }
+    };
+    additions(&mut files, "Additions/SystemEN/", "Additions/SystemEN/");
+    additions(&mut files, "Additions/data/luafiles514/", "Additions/data/luafiles514/");
+    for (_, from, undated) in &dated {
+        additions(&mut files, from, undated);
+    }
     add(&mut files, "Addons/Custom Lua Support/", "", None, &|_| true);
     files
 }
@@ -281,7 +379,7 @@ pub fn overlay<'a>(paths: impl IntoIterator<Item = &'a str> + Clone, compatibili
 const ADDITIONS_SKIPPED: &[&str] = &["lua files/skillinfoz/jobinheritlist.lub", "lua files/stateicon/stateiconimginfo.lub"];
 
 /// Version of the overlay rules above: bump it when they change what a commit installs, so `update` re-applies.
-pub const RULES: u32 = 7;
+pub const RULES: u32 = 9;
 
 /// `PrivateAirplane 20260520.lub`: a variant AdditionsGenerator.bat copies over the undated file for other client
 /// dates (2026-05-20 on, 2017-06-14 and before, 2026-07-15 on); the undated files are the ones for this client.
@@ -436,20 +534,85 @@ fn agent() -> ureq::Agent {
     ureq::Agent::new_with_config(config)
 }
 
-/// The sha of the repository's newest commit on master: one GitHub API call.
-pub fn latest_commit() -> Result<String, String> {
-    let mut response = agent()
-        .get(COMMIT_API)
-        .header("Accept", "application/vnd.github.sha")
-        .call()
-        .map_err(|error| format!("asking GitHub for the latest translation: {error}"))?;
-    let text = response.body_mut().read_to_string().map_err(|error| format!("reading GitHub's answer: {error}"))?;
+/// GET `url` from GitHub's API as text.
+fn api_get(url: &str, accept: &str, what: &str) -> Result<String, String> {
+    let mut response =
+        agent().get(url).header("Accept", accept).call().map_err(|error| format!("asking GitHub for {what}: {error}"))?;
+    response.body_mut().read_to_string().map_err(|error| format!("reading GitHub's answer: {error}"))
+}
+
+/// The full sha of `reference` (a branch or a sha prefix): one GitHub API call.
+pub fn resolve(reference: &str) -> Result<String, String> {
+    let text = api_get(&format!("{API}/commits/{reference}"), "application/vnd.github.sha", "the translation commit")?;
     let sha = text.trim();
     if sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         Ok(sha.to_owned())
     } else {
-        Err(format!("GitHub answered {sha:?}, not a commit"))
+        Err(format!("GitHub has no translation commit {reference}"))
     }
+}
+
+/// The sha of the repository's newest commit on master.
+pub fn latest_commit() -> Result<String, String> {
+    resolve("master")
+}
+
+/// The commit `version` stands for.
+pub fn commit_for(version: &Version) -> Result<String, String> {
+    match version {
+        Version::Latest => latest_commit(),
+        Version::Pinned(sha) if sha.len() == 40 => Ok(sha.clone()),
+        Version::Pinned(prefix) => resolve(prefix),
+    }
+}
+
+/// The newest `count` commits on master (at most 100): one GitHub API call.
+pub fn recent_commits(count: u32) -> Result<Vec<Commit>, String> {
+    let url = format!("{API}/commits?sha=master&per_page={}", count.min(100));
+    let text = api_get(&url, "application/vnd.github+json", "the translation's versions")?;
+    let commits = parse_commits(&text);
+    if commits.is_empty() { Err("GitHub returned no translation commits".to_owned()) } else { Ok(commits) }
+}
+
+/// The commits of GitHub's `/commits` answer. Each entry starts with its `"sha"`; the first `"date"` after it is the
+/// author's and the first `"message"` the commit's (both nested in `"commit"`, before any parent or file).
+fn parse_commits(json: &str) -> Vec<Commit> {
+    let string_after = |text: &str, key: &str| -> Option<String> {
+        let start = text.find(&format!("\"{key}\":"))? + key.len() + 3;
+        let rest = text[start..].trim_start().strip_prefix('"')?;
+        let mut value = String::new();
+        let mut chars = rest.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => return Some(value),
+                '\\' => match chars.next()? {
+                    'n' => value.push('\n'),
+                    't' => value.push('\t'),
+                    'u' => {
+                        let code: String = chars.by_ref().take(4).collect();
+                        value.push(u32::from_str_radix(&code, 16).ok().and_then(char::from_u32).unwrap_or('?'));
+                    }
+                    other => value.push(other),
+                },
+                c => value.push(c),
+            }
+        }
+        None
+    };
+    json.split("{\"sha\":")
+        .skip(1)
+        .filter_map(|entry| {
+            let entry = format!("\"sha\":{entry}");
+            let sha = string_after(&entry, "sha")?;
+            let date = string_after(&entry, "date")?;
+            let message = string_after(&entry, "message")?;
+            (sha.len() == 40).then(|| Commit {
+                sha,
+                date: date.chars().take(10).collect(),
+                title: message.lines().next().unwrap_or_default().to_owned(),
+            })
+        })
+        .collect()
 }
 
 /// Streams the zip of `commit` to `to`; returns its size.
@@ -487,17 +650,26 @@ pub enum Mode {
     Update,
 }
 
-/// Downloads the latest commit when it differs from the installed one, applies it, then turns on and configures the
-/// plugins. `out` gets the report: what was downloaded and written, and every setting changed.
-pub fn sync(client: &Client, mode: Mode, processes: &Processes, progress: &mut dyn FnMut(Progress), out: &mut Vec<String>) -> Outcome {
+/// Downloads the commit of `version` (or, when `None`, of the version the installed translation follows; `latest`
+/// for a new install) when it differs from the installed one, applies it, then turns on and configures the plugins.
+/// `out` gets the report: what was downloaded and written, and every setting changed.
+pub fn sync(
+    client: &Client,
+    mode: Mode,
+    version: Option<Version>,
+    processes: &Processes,
+    progress: &mut dyn FnMut(Progress),
+    out: &mut Vec<String>,
+) -> Outcome {
     client.refuse_while_running(processes, "change the translation")?;
     let previous = Installed::read(&client.plugins).map_err(Refused::new)?;
     if mode == Mode::Update && previous.is_none() {
         return Err(Refused::new("refused: the translation is not installed; use translation install"));
     }
-    let commit = latest_commit().map_err(Refused::new)?;
+    let version = version.or_else(|| previous.as_ref().map(|installed| installed.version.clone())).unwrap_or_default();
+    let commit = commit_for(&version).map_err(Refused::new)?;
     match &previous {
-        Some(installed) if installed.commit == commit && installed.rules == RULES => {
+        Some(installed) if installed.commit == commit && installed.rules == RULES && installed.version == version => {
             out.push(format!("translation already up to date: commit {} ({})", installed.short_commit(), installed.compatibility));
         }
         _ => {
@@ -506,7 +678,7 @@ pub fn sync(client: &Client, mode: Mode, processes: &Processes, progress: &mut d
             let downloaded = download(&commit, &zip, progress);
             let applied = downloaded.map_err(Refused::new).and_then(|bytes| {
                 out.push(format!("downloaded {} ({bytes} bytes) from {REPOSITORY}", mb(bytes)));
-                apply_zip(client, &zip, &commit, previous.as_ref(), processes, progress, out)
+                apply_zip(client, &zip, &commit, &version, previous.as_ref(), processes, progress, out)
             });
             let _ = fs::remove_file(&zip);
             applied?;
@@ -543,6 +715,7 @@ pub fn apply_zip(
     client: &Client,
     zip: &Path,
     commit: &str,
+    version: &Version,
     previous: Option<&Installed>,
     processes: &Processes,
     progress: &mut dyn FnMut(Progress),
@@ -635,7 +808,15 @@ pub fn apply_zip(
         restore_backup(client, &mut backups, path)?;
         remove_empty_parents(&client.dir, &target);
     }
-    let installed = Installed { commit: commit.to_owned(), rules: RULES, compatibility: compatibility.clone(), installed: utc_now(), files: records, backups };
+    let installed = Installed {
+        commit: commit.to_owned(),
+        version: version.clone(),
+        rules: RULES,
+        compatibility: compatibility.clone(),
+        installed: utc_now(),
+        files: records,
+        backups,
+    };
     let manifest = client.plugins.join(MANIFEST_FILE);
     write_atomically(&manifest, &installed.to_toml())?;
 
@@ -805,8 +986,12 @@ mod tests {
             "Additions/SystemEN/PrivateAirplane.lub",
             "Additions/SystemEN/PrivateAirplane 20260520.lub",
             "Additions/SystemEN/Rune/info.lub",
+            "Additions/SystemEN/Rune/desc.lub",
+            "Additions/SystemEN/Rune 20250802/desc.lub",
+            "Additions/SystemEN/Rune 20260520/desc.lub",
             "Additions/data/texture/x.bmp",
             "Additions/data/luafiles514/lua files/datainfo/NPCIdentity.lub",
+            "Additions/data/luafiles514/lua files 20250802/datainfo/petinfo.lub",
             "Addons/Custom Lua Support/data/luafiles514/lua files/cls/accname.lub",
             "Addons/Official Fonts/System/Font/a.eot",
         ]
@@ -839,8 +1024,12 @@ mod tests {
             ("data/luafiles514/lua files/datainfo/pcjobname.lub", "Translation/Compatibility/2025-12-17/Renewal/data/luafiles514/lua files/datainfo/pcjobname.lub"),
             ("SystemEN/PrivateAirplane.lub", "Additions/SystemEN/PrivateAirplane.lub"),
             ("SystemEN/Rune/info.lub", "Additions/SystemEN/Rune/info.lub"),
+            // A dated Additions folder not after the client replaces its undated one; a later one is ignored.
+            ("SystemEN/Rune/desc.lub", "Additions/SystemEN/Rune 20250802/desc.lub"),
             ("data/luafiles514/lua files/cls/accname.lub", "Addons/Custom Lua Support/data/luafiles514/lua files/cls/accname.lub"),
             ("data/luafiles514/lua files/datainfo/NPCIdentity.lub", "Additions/data/luafiles514/lua files/datainfo/NPCIdentity.lub"),
+            // Also for a dated folder deeper down.
+            ("data/luafiles514/lua files/datainfo/petinfo.lub", "Additions/data/luafiles514/lua files 20250802/datainfo/petinfo.lub"),
         ];
         for (target, repo) in expected_repo {
             assert_eq!(targets.get(target), Some(&repo), "{target}: {targets:#?}");
@@ -925,9 +1114,36 @@ mod tests {
     }
 
     #[test]
+    fn version_parse_and_setting() {
+        assert_eq!(Version::parse("latest"), Ok(Version::Latest));
+        assert_eq!(Version::parse("recommended"), Ok(Version::Pinned(RECOMMENDED.to_owned())));
+        assert_eq!(Version::parse("957B0F2"), Ok(Version::Pinned("957b0f2".to_owned())));
+        assert!(Version::parse("master").is_err());
+        assert!(Version::parse("957b0").is_err());
+        for text in ["latest", "recommended", "957b0f2c57ca36cf7780d8b36da7af75d476aa32"] {
+            assert_eq!(Version::parse(text).unwrap().as_setting(), text);
+        }
+    }
+
+    #[test]
+    fn commit_list_from_github_json() {
+        // The shape of GitHub's /commits answer: the author date comes before the committer's, a parent has a sha too.
+        let json = r#"[{"sha":"957b0f2c57ca36cf7780d8b36da7af75d476aa32","node_id":"C_1","commit":{"author":{"name":"a","date":"2026-02-16T20:42:27Z"},"committer":{"date":"2026-02-17T01:00:00Z"},"message":"Follow up to ee3a1e8\n\n- \"quoted\" \u00e9"},"parents":[{"sha":"ee3a1e8"}]},{"sha":"0684eddba47f87f6c77a14c25416e86a35d30461","commit":{"author":{"date":"2026-11-07T15:04:41Z"},"message":"Minor Update"}}]"#;
+        let commits = parse_commits(json);
+        assert_eq!(
+            commits,
+            [
+                Commit { sha: "957b0f2c57ca36cf7780d8b36da7af75d476aa32".into(), date: "2026-02-16".into(), title: "Follow up to ee3a1e8".into() },
+                Commit { sha: RECOMMENDED.to_owned(), date: "2026-11-07".into(), title: "Minor Update".into() },
+            ]
+        );
+    }
+
+    #[test]
     fn manifest_round_trip() {
         let installed = Installed {
             commit: "0684eddba47f87f6c77a14c25416e86a35d30461".into(),
+            version: Version::Pinned(RECOMMENDED.to_owned()),
             rules: RULES,
             compatibility: "2025-12-17".into(),
             installed: utc_now(),
@@ -971,7 +1187,7 @@ mod tests {
             ],
         );
         let mut out = Vec::new();
-        apply_zip(&client, &first, "c1", None, &processes, &mut |_| {}, &mut out).unwrap();
+        apply_zip(&client, &first, "c1", &Version::Latest, None, &processes, &mut |_| {}, &mut out).unwrap();
         let read = |path: &str| fs::read_to_string(dir.path().join("client").join(path)).unwrap();
         assert_eq!(read("tipOfTheDay.txt"), "tips");
         assert_eq!(read("data/clientinfo.xml"), "server", "never copied");
@@ -992,7 +1208,7 @@ mod tests {
             ],
         );
         out.clear();
-        apply_zip(&client, &second, "c2", Some(&installed), &processes, &mut |_| {}, &mut out).unwrap();
+        apply_zip(&client, &second, "c2", &Version::Latest, Some(&installed), &processes, &mut |_| {}, &mut out).unwrap();
         assert_eq!(read("data/a.txt"), "a2");
         assert!(!dir.path().join("client/data/old.txt").exists());
         assert!(out.iter().any(|line| line.contains("2 files written (1 new, 1 changed), 2 unchanged, 1 removed")), "{out:#?}");
