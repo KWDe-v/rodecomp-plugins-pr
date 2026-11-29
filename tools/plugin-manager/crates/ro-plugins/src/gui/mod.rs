@@ -177,7 +177,7 @@ enum JobKind {
     Translation(Option<Mode>, Arc<Mutex<Progress>>, Arc<Mutex<Vec<String>>>),
 }
 
-/// The translation of the open client: what translation.toml says, the commit its version stands for on GitHub, and
+/// The translation of the open client: what translation.state says, the commit its version stands for on GitHub, and
 /// the repository's recent commits for the version picker, asked once per opened client on worker threads (None until
 /// they answer, and on a network failure).
 #[derive(Default)]
@@ -407,7 +407,7 @@ impl App {
         self.read_translation();
     }
 
-    /// Reads translation.toml; the first time a client is seen, asks GitHub in the background for the commit the
+    /// Reads translation.state; the first time a client is seen, asks GitHub in the background for the commit the
     /// installed version stands for and the recent commits (silent on failure: the chip then just shows what is
     /// installed, the picker only Recommended and Latest).
     fn read_translation(&mut self) {
@@ -813,10 +813,12 @@ impl App {
             ui.add_space(12.0);
 
             self.exe_selector(ui);
-
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 self.settings_menu(ui);
+                if matches!(self.page, Page::Plugins) && self.snapshot.is_some() && self.translation_button(ui) {
+                    self.actions.push(Action::AskTranslation);
+                }
                 self.run_button(ui);
                 let Some(snapshot) = &self.snapshot else { return };
                 // Changes made while the game runs reach it only at the next start.
@@ -835,14 +837,12 @@ impl App {
                     if ui.add(button).on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Add or update plugins in this game").clicked() {
                         self.actions.push(Action::OpenInstall(None));
                     }
-                    if self.translation_chip(ui) {
-                        self.actions.push(Action::AskTranslation);
-                    }
                 }
-                // Only the lock needs saying: it explains why the switches are disabled.
+                // Only the lock needs saying: it explains why the switches are disabled. Short, so the right side fits
+                // beside the game and English chips at the window's default width.
                 if let Some(process) = self.game.running.first() {
-                    theme::chip(ui, &format!("{}  Game running · changes locked", icon::LOCK_SIMPLE), theme::AMBER).on_hover_ui(|ui| {
-                        ui.label(format!("{} is running (pid {})", process.name(), process.pid));
+                    theme::chip(ui, &format!("{}  Locked", icon::LOCK_SIMPLE), theme::AMBER).on_hover_ui(|ui| {
+                        ui.label(format!("{} is running (pid {}): changes are locked until it closes", process.name(), process.pid));
                         for note in &snapshot.freshness.notes {
                             ui.label(RichText::new(note).size(12.0).color(theme::MUTED));
                         }
@@ -1856,22 +1856,28 @@ impl App {
         });
     }
 
-    /// The translation's state as a chip button: not installed, installed (short commit and date), update available.
-    /// True when clicked.
-    fn translation_chip(&self, ui: &mut Ui) -> bool {
-        let (text, color, hint) = match &self.translation.installed {
-            None => ("English: not installed".to_owned(), theme::MUTED, "Install the English fan translation".to_owned()),
-            Some(_) if self.translation.update_available() => {
-                ("English: update available".to_owned(), theme::AMBER, "A newer English translation is on GitHub".to_owned())
+    /// The translation as a compact `<icon> EN` button beside the gear, tinted by its state (muted: not installed,
+    /// green: installed, amber: an update is available); the tooltip says which. True when clicked.
+    fn translation_button(&self, ui: &mut Ui) -> bool {
+        let (color, hint) = match &self.translation.installed {
+            None => (theme::MUTED, "English translation: not installed. Click to install it".to_owned()),
+            Some(installed) if self.translation.update_available() => {
+                (theme::AMBER, format!("English translation {}: a newer one is on GitHub. Click to update", installed.short_commit()))
             }
             Some(installed) => (
-                format!("English: {} ({})", installed.short_commit(), installed.date()),
                 theme::GREEN,
-                format!("English translation, compatibility {}; click to update or remove", installed.compatibility),
+                format!(
+                    "English translation {} ({}), installed {}. Click to change the version or remove it",
+                    installed.short_commit(),
+                    installed.version.as_setting(),
+                    installed.date()
+                ),
             ),
         };
-        let response = ui.add_enabled(!self.running(), theme::chip_button(&format!("{}  {text}", icon::TRANSLATE), color));
-        response.on_hover_text(hint).on_disabled_hover_text("Close the game first").clicked()
+        let label = RichText::new(format!("{} EN", icon::TRANSLATE)).size(13.5).color(color);
+        let button = egui::Button::new(label).fill(theme::SURFACE).corner_radius(CornerRadius::same(8));
+        let response = ui.add_enabled(!self.running(), button);
+        response.on_hover_cursor(CursorIcon::PointingHand).on_hover_text(hint).on_disabled_hover_text("Close the game first").clicked()
     }
 
     /// What installing, updating or removing the translation does, with Install/Update, Remove and Cancel.

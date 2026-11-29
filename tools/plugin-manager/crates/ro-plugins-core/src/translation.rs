@@ -11,7 +11,7 @@
 //!    one" for this client, dated variants left out), minus [`ADDITIONS_SKIPPED`];
 //! 5. `Addons/Custom Lua Support/**`: the `cls\` files LuaOverrides' default settings load;
 //!
-//! never the files of [`EXCLUDED`]. `plugins/translation.toml` records what was written (size and SHA-256 of each
+//! never the files of [`EXCLUDED`]. `plugins/translation.state` records what was written (size and SHA-256 of each
 //! file) and which of the user's files were backed up before being overwritten, so an update writes only what changed
 //! and deletes only what it wrote, and `remove` puts everything back.
 //!
@@ -97,8 +97,10 @@ pub const EXE_DATE: &str = "2026-02-19";
 /// A Compatibility folder with Pre-Renewal files only.
 const PRE_RENEWAL_ONLY: &str = "2012-04-10";
 
-/// `<client>/plugins/translation.toml`.
-pub const MANIFEST_FILE: &str = "translation.toml";
+/// `<client>/plugins/translation.state`: TOML, but not named `*.toml`, which `plugins\` keeps for plugin manifests.
+pub const MANIFEST_FILE: &str = "translation.state";
+/// Where the manifest was first written; read once and renamed to [`MANIFEST_FILE`].
+const OLD_MANIFEST_FILE: &str = "translation.toml";
 /// `<client>/plugins/translation-backup/<path>`: the user's files the translation replaced.
 pub const BACKUP_DIR: &str = "translation-backup";
 
@@ -163,7 +165,7 @@ pub struct FileRecord {
     pub sha256: String,
 }
 
-/// `plugins/translation.toml`: what is installed. File paths are client-relative with `/`, as written on disk.
+/// `plugins/translation.state`: what is installed. File paths are client-relative with `/`, as written on disk.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Installed {
     pub commit: String,
@@ -183,6 +185,10 @@ impl Installed {
     /// None when the translation is not installed.
     pub fn read(plugins: &Path) -> Result<Option<Installed>, String> {
         let path = plugins.join(MANIFEST_FILE);
+        let old = plugins.join(OLD_MANIFEST_FILE);
+        if !path.exists() && old.is_file() {
+            fs::rename(&old, &path).map_err(|error| format!("renaming {} to {MANIFEST_FILE}: {error}", old.display()))?;
+        }
         let text = match fs::read_to_string(&path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -710,7 +716,7 @@ fn entries(archive: &mut zip::ZipArchive<fs::File>) -> Result<Vec<(String, usize
 
 /// Applies the repository zip at `zip`: stages every new or changed file next to its target, backs up the user's
 /// files it replaces, renames everything into place, deletes what the old overlay had and the new one doesn't, and
-/// writes translation.toml.
+/// writes translation.state.
 pub fn apply_zip(
     client: &Client,
     zip: &Path,
@@ -869,7 +875,7 @@ fn write_atomically(path: &Path, text: &str) -> Result<(), Refused> {
     fs::rename(&temporary, path).map_err(|error| io_refused("writing", path, error))
 }
 
-/// Deletes the translation's files, puts the user's backed-up files back and removes translation.toml. Plugin
+/// Deletes the translation's files, puts the user's backed-up files back and removes translation.state. Plugin
 /// settings stay.
 pub fn remove(client: &Client, processes: &Processes, out: &mut Vec<String>) -> Outcome {
     client.refuse_while_running(processes, "change the translation")?;
@@ -1153,6 +1159,13 @@ mod tests {
         assert_eq!(Installed::parse(&installed.to_toml()).unwrap(), installed);
         assert_eq!(installed.short_commit(), "0684edd");
         assert!(is_date(installed.date()), "{}", installed.installed);
+
+        // A manifest written as translation.toml (which the plugin list read as a broken plugin) is moved.
+        let dir = TempDir::new();
+        dir.write(&format!("plugins/{OLD_MANIFEST_FILE}"), &installed.to_toml());
+        let plugins = dir.path().join("plugins");
+        assert_eq!(Installed::read(&plugins).unwrap(), Some(installed));
+        assert!(plugins.join(MANIFEST_FILE).is_file() && !plugins.join(OLD_MANIFEST_FILE).exists());
     }
 
     /// A repository zip like GitHub's: a `ROenglishRE-<sha>/` folder, UTF-8 names.

@@ -101,31 +101,21 @@ While it runs, a progress modal shows (the work is off the UI thread).
 
 ## English translation
 
-The **English** button in the top bar (or `ro-plugins translation install|update|remove|status|versions`) installs
-llchrisll's fan translation [ROenglishRE](https://github.com/llchrisll/ROenglishRE) (Renewal) into the game folder,
-downloaded from GitHub on your machine (about 70 MB, no git needed).
+Click **EN** in the top bar to install llchrisll's fan translation
+[ROenglishRE](https://github.com/llchrisll/ROenglishRE). It downloads about 70 MB from GitHub; close the game first.
 
-- **Version:** *Recommended* (the default) is the commit tested with this client (2026-11-07). Older commits don't
-  load on it: the client's own data is newer than they are. *Latest* follows the project, or pick any commit from the
-  list (`translation versions`, then `--version <sha>`). The choice is kept.
+- **Version:** keep *Recommended*, the one tested with this client. *Latest* or an older commit may not load.
+- **Update** replaces only what changed. **Remove** deletes it and puts back any of your files it replaced.
+- Your server settings (`clientinfo.xml`, `DATA.INI`) are never touched.
 
-- **Install** copies the files the project's own `Tools/ClientGenerator.bat` would pick for this client, plus the
-  `cls\` files LuaOverrides loads. It never touches `DATA.ini` or `data\clientinfo.xml`.
-- It turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the English `SystemEN\`
-  files (items, maps, quests, achievements…).
-- **Update** downloads only when the chosen version points to a new commit and writes only what changed. Your own files are
-  backed up to `plugins\translation-backup\` before the first overwrite; **Remove** puts them back.
-- What was installed is listed in `plugins\translation.toml`. The game must be closed.
-
-Korean-named textures are written under the name Windows gives them with your system code page, so a client moved
-to a PC with another code page needs **Install** again.
+Command line: `ro-plugins translation install|update|remove|status|versions [--version recommended|latest|<sha>]`.
 
 ## GUI
 
-- **Top bar:** the game button (`Ragexe.exe — fullclient`, full path in its tooltip) with the game's state chip, one
-  state chip that appears only when it matters (`Game running · changes locked`, or `Changes apply at the next game
-  start`), Install (secondary), the restart badge, Run (the one filled accent button, far right) and a gear menu with
-  the game, where new plugins come from (the build output) and Reload.
+- **Top bar:** the game button (`Ragexe.exe — fullclient`, full path in its tooltip) with the game's state chip, then
+  on the right `Locked` while the game runs, Install (secondary), the restart badge, Run (the one filled accent button),
+  **EN** (the translation: grey not installed, green installed, amber update available) and the gear menu with the
+  game, where new plugins come from (the build output) and Reload.
 - **Restart badge:** while the game runs and switches, settings or installed files changed since it started,
   `2 changes · restart to apply` sits next to Run; its tooltip lists them (`Zoom turned off`, `Fps settings changed`).
   Counted by `status::pending_changes` from the live status.txt, disabled.txt and the files newer than status.txt.
