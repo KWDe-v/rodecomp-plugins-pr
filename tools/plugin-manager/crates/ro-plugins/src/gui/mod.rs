@@ -24,7 +24,7 @@ use ro_plugins_core::ops::{Change, Client, EXIT_RUNNING, Outcome};
 use ro_plugins_core::setup::{self as exe_setup, PluginSet};
 use ro_plugins_core::resolve::{self, State};
 use ro_plugins_core::status::{self, Processes};
-use ro_plugins_core::translation::{self, Commit, Installed, Mode, Progress, Version};
+use ro_plugins_core::translation::{self, Commit, Installed, Mode, Progress, Repository, Version};
 
 use crate::elevate::{self, Op};
 use crate::paths;
@@ -178,13 +178,17 @@ enum JobKind {
 }
 
 /// The translation of the open client: what translation.state says, the commit its version stands for on GitHub, and
-/// the repository's recent commits for the version picker, asked once per opened client on worker threads (None until
-/// they answer, and on a network failure).
+/// the chosen repository's recent commits for the version picker, asked on worker threads (None until they answer,
+/// and on a network failure, which `fetch_error` then says).
 #[derive(Default)]
 struct TranslationInfo {
     installed: Option<Installed>,
     wanted: Arc<Mutex<Option<String>>>,
     commits: Arc<Mutex<Option<Vec<Commit>>>>,
+    fetch_error: Arc<Mutex<Option<String>>>,
+    /// The repository field of the dialog, as typed, and the repository the commit list was asked for.
+    repository_text: String,
+    fetched_for: Option<Repository>,
     /// The version picked in the dialog.
     choice: Version,
     /// The client the check was started for.
@@ -195,6 +199,33 @@ impl TranslationInfo {
     fn update_available(&self) -> bool {
         let wanted = self.wanted.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         matches!((&self.installed, wanted.as_deref()), (Some(installed), Some(wanted)) if installed.commit != wanted)
+    }
+
+    /// The repository the dialog's field names, if it is one.
+    fn repository(&self) -> Result<Repository, String> {
+        Repository::parse(&self.repository_text)
+    }
+
+    /// Asks GitHub in the background for `repository`'s recent commits (replacing the list), and with `version`, the
+    /// commit it stands for (the chip's update check).
+    fn fetch(&mut self, ctx: &egui::Context, repository: Repository, version: Option<Version>) {
+        self.fetched_for = Some(repository.clone());
+        let (wanted, commits, error) = (self.wanted.clone(), Arc::new(Mutex::new(None)), Arc::new(Mutex::new(None)));
+        self.commits = commits.clone();
+        self.fetch_error = error.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            if let Some(version) = version {
+                if let Ok(commit) = translation::commit_for(&repository, &version) {
+                    *wanted.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(commit);
+                }
+            }
+            match translation::recent_commits(&repository, 30) {
+                Ok(list) => *commits.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(list),
+                Err(why) => *error.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(why),
+            }
+            ctx.request_repaint();
+        });
     }
 }
 
@@ -215,8 +246,8 @@ enum Action {
     AskSetup(Op),
     RunSetup(Op),
     AskTranslation,
-    /// Install/update (Some, with the version) or remove (None) the translation.
-    RunTranslation(Option<(Mode, Version)>),
+    /// Install/update (Some, with the repository and version) or remove (None) the translation.
+    RunTranslation(Option<(Mode, Repository, Version)>),
     /// Writes a setting's value (`None`: back to the default).
     SetValue(String, String, Option<Value>),
     /// Picks a path for a setting; with an index, for that list element (one past the end adds one).
@@ -412,30 +443,23 @@ impl App {
     }
 
     /// Reads translation.state; the first time a client is seen, asks GitHub in the background for the commit the
-    /// installed version stands for and the recent commits (silent on failure: the chip then just shows what is
-    /// installed, the picker only Recommended and Latest).
+    /// installed version stands for and the recent commits of its repository (silent on failure: the chip then just
+    /// shows what is installed).
     fn read_translation(&mut self) {
         self.translation.installed = self.snapshot.as_ref().and_then(|s| Installed::read(&s.client.plugins).ok().flatten());
         if !self.client_ok() || self.translation.checked == self.client {
             return;
         }
         self.translation.checked = self.client.clone();
-        let version = self.translation.installed.as_ref().map_or_else(|| Version::Pinned(translation::RECOMMENDED.to_owned()), |i| i.version.clone());
+        let (repository, version) = match &self.translation.installed {
+            Some(installed) => (installed.repository.clone(), installed.version.clone()),
+            None => (Repository::default(), Version::Pinned(translation::RECOMMENDED.to_owned())),
+        };
+        self.translation.repository_text = repository.slug();
         self.translation.choice = version.clone();
-        let (wanted, commits) = (Arc::new(Mutex::new(None)), Arc::new(Mutex::new(None)));
-        self.translation.wanted = wanted.clone();
-        self.translation.commits = commits.clone();
+        self.translation.wanted = Arc::new(Mutex::new(None));
         let ctx = self.ctx.clone();
-        std::thread::spawn(move || {
-            if let Ok(commit) = translation::commit_for(&version) {
-                *wanted.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(commit);
-                ctx.request_repaint();
-            }
-            if let Ok(list) = translation::recent_commits(30) {
-                *commits.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(list);
-                ctx.request_repaint();
-            }
-        });
+        self.translation.fetch(&ctx, repository, Some(version));
     }
 
     /// Selects a plugin and expands its category, so the selection is always visible.
@@ -612,7 +636,7 @@ impl App {
     }
 
     /// Install, update or remove the translation on a worker thread, with download and extraction progress.
-    fn run_translation(&mut self, request: Option<(Mode, Version)>) {
+    fn run_translation(&mut self, request: Option<(Mode, Repository, Version)>) {
         if self.running() {
             return self.notify(Tone::Bad, "Close the game first: plugins can't change while it runs.", None);
         }
@@ -620,11 +644,11 @@ impl App {
         let client = snapshot.client.clone();
         let (progress, report) = (Arc::new(Mutex::new(Progress::default())), Arc::new(Mutex::new(Vec::new())));
         let (shared, lines, ctx) = (progress.clone(), report.clone(), self.ctx.clone());
-        let mode = request.as_ref().map(|(mode, _)| *mode);
+        let mode = request.as_ref().map(|(mode, _, _)| *mode);
         let title = match mode {
-            Some(_) if self.translation.installed.is_some() => "Updating the English translation…",
-            Some(_) => "Installing the English translation…",
-            None => "Removing the English translation…",
+            Some(_) if self.translation.installed.is_some() => "Updating the translation…",
+            Some(_) => "Installing the translation…",
+            None => "Removing the translation…",
         };
         self.start_job(title.to_owned(), JobKind::Translation(mode, progress, report), move || {
             let processes = Processes::new();
@@ -634,7 +658,9 @@ impl App {
                 ctx.request_repaint();
             };
             let outcome = match request {
-                Some((mode, version)) => translation::sync(&client, mode, Some(version), &processes, &mut on_progress, &mut out),
+                Some((mode, repository, version)) => {
+                    translation::sync(&client, mode, Some(repository), Some(version), &processes, &mut on_progress, &mut out)
+                }
                 None => translation::remove(&client, &processes, &mut out),
             };
             *lines.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = out;
@@ -1908,31 +1934,33 @@ impl App {
         let modal = egui::Modal::new(Id::new("translation")).frame(frame).show(ctx, |ui| {
             ui.set_width(460.0);
             let title = match installed {
-                None => "Install the English translation?",
-                Some(_) if update => "Update the English translation?",
-                Some(_) => "English translation",
+                None => "Install a translation?",
+                Some(_) if update => "Update the translation?",
+                Some(_) => "Translation",
             };
             ui.label(RichText::new(title).font(FontId::new(17.0, theme::semibold())).color(theme::TEXT));
             ui.add_space(10.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label(RichText::new("ROenglishRE is a fan translation by llchrisll: ").size(13.5).color(theme::SOFT));
-                ui.hyperlink_to(RichText::new("github.com/llchrisll/ROenglishRE").size(13.5), translation::REPOSITORY);
+                ui.label(RichText::new("A fan translation from GitHub, by default llchrisll's ").size(13.5).color(theme::SOFT));
+                ui.hyperlink_to(RichText::new("ROenglishRE").size(13.5), Repository::default().url());
+                ui.label(RichText::new(".").size(13.5).color(theme::SOFT));
             });
             ui.add_space(8.0);
             let download = match installed {
-                None => format!("Downloads about {} MB from GitHub and copies the Renewal translation into data\\ and SystemEN\\.", translation::APPROXIMATE_DOWNLOAD_MB),
-                Some(_) => format!("Downloads about {} MB when the version changed, and replaces only the files that changed.", translation::APPROXIMATE_DOWNLOAD_MB),
+                None => "Downloads it from GitHub and copies it into data\\ and SystemEN\\.".to_owned(),
+                Some(_) => "Downloads it again only when the version changed, and replaces only the files that changed.".to_owned(),
             };
             let points = [
                 download,
-                "Turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the English SystemEN\\ files.".to_owned(),
+                "Turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the SystemEN\\ files.".to_owned(),
                 "Your files it replaces are backed up and come back if you remove it. clientinfo.xml and DATA.INI are never touched.".to_owned(),
             ];
             for point in points {
                 ui.add(egui::Label::new(RichText::new(format!("•  {point}")).size(13.0).color(theme::SOFT)).wrap());
             }
             ui.add_space(10.0);
+            self.repository_field(ui, ctx);
             self.version_picker(ui);
             if let Some(installed) = installed {
                 ui.add_space(8.0);
@@ -1950,8 +1978,10 @@ impl App {
             ui.add_space(16.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let label = if installed.is_some() { "Update" } else { "Install" };
-                if ui.add(theme::primary(label)).on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                    run = Some(Some((Mode::Install, self.translation.choice.clone())));
+                let repository = self.translation.repository();
+                let button = ui.add_enabled(repository.is_ok(), theme::primary(label)).on_hover_cursor(CursorIcon::PointingHand);
+                if let (true, Ok(repository)) = (button.clicked(), repository) {
+                    run = Some(Some((Mode::Install, repository, self.translation.choice.clone())));
                 }
                 if installed.is_some() && ui.add(theme::destructive("Remove")).on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Delete its files and restore yours; plugin settings stay").clicked() {
                     run = Some(None);
@@ -1969,9 +1999,43 @@ impl App {
         }
     }
 
-    /// The version to install: Recommended (made for this client), Latest, or one of the recent commits by date.
+    /// The repository: llchrisll's by default, or any GitHub repository laid out the same way (owner/name or its URL).
+    /// A new valid name reloads the version list for it.
+    fn repository_field(&mut self, ui: &mut Ui, ctx: &egui::Context) {
+        let mut done = false;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Repository").size(13.0).color(theme::SOFT));
+            let field = ui.add(egui::TextEdit::singleline(&mut self.translation.repository_text).desired_width(300.0).hint_text("owner/name"));
+            done = field.lost_focus();
+            if theme::quiet_button(ui, "Default", theme::MUTED, theme::TEXT).on_hover_text(Repository::default().slug()).clicked() {
+                self.translation.repository_text = Repository::default().slug();
+                done = true;
+            }
+        });
+        // Asked when the field is left (Enter or a click elsewhere), not per keystroke: GitHub allows 60 anonymous
+        // calls an hour.
+        match self.translation.repository() {
+            Ok(repository) if done && self.translation.fetched_for.as_ref() != Some(&repository) => {
+                // `recommended` is ROenglishRE's commit: elsewhere, start from the newest.
+                if !repository.is_default() && matches!(&self.translation.choice, Version::Pinned(sha) if sha == translation::RECOMMENDED) {
+                    self.translation.choice = Version::Latest;
+                }
+                self.translation.fetch(ctx, repository, None);
+            }
+            Ok(_) => {}
+            Err(_) => {
+                ui.label(RichText::new("Type owner/name or https://github.com/owner/name").size(12.0).color(theme::AMBER));
+            }
+        }
+        ui.add_space(4.0);
+    }
+
+    /// The version to install: Recommended (ROenglishRE's, tested with this client), Latest, or one of the recent
+    /// commits of the chosen repository by date.
     fn version_picker(&mut self, ui: &mut Ui) {
         let commits = self.translation.commits.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone().unwrap_or_default();
+        let error = self.translation.fetch_error.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
+        let default = self.translation.repository().is_ok_and(|repository| repository.is_default());
         let describe = |version: &Version| match version {
             Version::Latest => "Latest (newest on GitHub)".to_owned(),
             Version::Pinned(sha) if sha == translation::RECOMMENDED => "Recommended for this client (2026-11-07)".to_owned(),
@@ -1988,9 +2052,11 @@ impl App {
                 .selected_text(describe(&self.translation.choice))
                 .show_ui(ui, |ui| {
                     let choice = &mut self.translation.choice;
-                    ui.selectable_value(choice, recommended.clone(), describe(&recommended));
+                    if default {
+                        ui.selectable_value(choice, recommended.clone(), describe(&recommended));
+                    }
                     ui.selectable_value(choice, Version::Latest, describe(&Version::Latest));
-                    if commits.is_empty() {
+                    if commits.is_empty() && error.is_none() {
                         ui.label(RichText::new("Loading the list from GitHub…").size(12.5).color(theme::MUTED));
                     }
                     ui.separator();
@@ -2001,11 +2067,12 @@ impl App {
                     }
                 });
         });
-        ui.label(
-            RichText::new("Recommended matches this client's data; newer versions translate more but may name content it lacks.")
-                .size(12.0)
-                .color(theme::MUTED),
-        );
+        let note = match error {
+            Some(why) => (why, theme::AMBER),
+            None if default => ("Recommended is tested with this client; other versions may not load.".to_owned(), theme::MUTED),
+            None => ("Another repository: it must be laid out like ROenglishRE, which is checked before anything is copied.".to_owned(), theme::MUTED),
+        };
+        ui.add(egui::Label::new(RichText::new(note.0).size(12.0).color(note.1)).wrap());
     }
 }
 
