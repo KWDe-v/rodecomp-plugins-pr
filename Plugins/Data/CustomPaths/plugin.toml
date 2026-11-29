@@ -1,6 +1,6 @@
 name = "CustomPaths"
 category = "Data"
-version = "1.1.0"
+version = "1.2.0"
 description = "Loads your own files in place of the client's Lua tables, clientinfo.xml, licence and default BGM; every empty setting keeps the client's file."
 
 [dependencies]
@@ -15,7 +15,7 @@ default = ""
 [settings.ItemInfo]
 type = "string"
 label = "ItemInfo Lua"
-description = "Replaces SystemEN\\iteminfo.lua. Empty keeps the client's file."
+description = "Replaces the item names and descriptions table (System\\iteminfo_true.lub, and SystemEN\\iteminfo.lua when DataTweaks loads item info per server). Empty keeps the client's file."
 default = ""
 
 [settings.AchievementList]
