@@ -1,13 +1,15 @@
 //! The command line: the same commands, output and exit codes as the former scripts/plugins.py.
 
 use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use ro_plugins_core::manifest::{self, is_disabled};
-use ro_plugins_core::ops::{Client, EXIT_OK, EXIT_USAGE, Outcome, parenthesised};
+use ro_plugins_core::ops::{Client, EXIT_OK, EXIT_USAGE, Outcome, Refused, parenthesised};
 use ro_plugins_core::resolve;
 use ro_plugins_core::status::{Processes, freshness};
+use ro_plugins_core::translation::{self, Installed, Mode, Progress};
 
 use crate::{elevate, paths};
 
@@ -74,6 +76,13 @@ pub enum Command {
     Update,
     /// Put <stem>.original.exe back as the game exe (the plugin files stay, unused)
     Restore,
+    /// The English fan translation by llchrisll (github.com/llchrisll/ROenglishRE, Renewal): install or update downloads
+    /// it from GitHub into data\ and SystemEN\ and turns on ReadDataFolderFirst, CustomPaths and LuaOverrides; remove
+    /// deletes its files and restores yours (plugin settings stay)
+    Translation {
+        #[arg(value_enum)]
+        action: TranslationAction,
+    },
     /// Internal: setup/update/restore in the elevated copy started by setup/update/restore
     #[command(hide = true)]
     Elevated {
@@ -86,6 +95,14 @@ pub enum Command {
         #[arg(long)]
         result: PathBuf,
     },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum TranslationAction {
+    Install,
+    Update,
+    Remove,
+    Status,
 }
 
 /// Paths as plugins.py printed them (pathlib uses backslashes on Windows).
@@ -168,6 +185,7 @@ pub fn run(args: Args, command: Command) -> i32 {
                 return EXIT_USAGE;
             }
         },
+        Command::Translation { action } => translation_command(&client, action, &processes(), &mut out),
     };
     for line in &out {
         println!("{line}");
@@ -190,6 +208,57 @@ fn exe_line(exe: Option<&Path>, out: &mut Vec<String>) {
     if backup.is_file() {
         out.push(format!("original exe kept as {}", backup.file_name().unwrap_or_default().to_string_lossy()));
     }
+}
+
+/// `translation install|update|remove|status`; downloads show their progress on stderr.
+fn translation_command(client: &Client, action: TranslationAction, processes: &Processes, out: &mut Vec<String>) -> Outcome {
+    let mut progress = |state: Progress| {
+        let line = if state.to_extract > 0 {
+            format!("extracting {}/{} files", state.extracted, state.to_extract)
+        } else {
+            match state.total {
+                Some(total) => format!("downloading {:.1}/{:.1} MB", mb(state.downloaded), mb(total)),
+                None => format!("downloading {:.1} MB", mb(state.downloaded)),
+            }
+        };
+        let mut stderr = std::io::stderr();
+        let _ = write!(stderr, "\r{line:<40}");
+        let _ = stderr.flush();
+    };
+    let outcome = match action {
+        TranslationAction::Install => translation::sync(client, Mode::Install, processes, &mut progress, out),
+        TranslationAction::Update => translation::sync(client, Mode::Update, processes, &mut progress, out),
+        TranslationAction::Remove => translation::remove(client, processes, out),
+        TranslationAction::Status => {
+            match Installed::read(&client.plugins).map_err(Refused::new)? {
+                None => out.push("translation: not installed".to_owned()),
+                Some(installed) => {
+                    out.push(format!(
+                        "translation: commit {} (compatibility {}), installed {}, {} files, {} of your files backed up",
+                        installed.commit,
+                        installed.compatibility,
+                        installed.installed,
+                        installed.files.len(),
+                        installed.backups.len()
+                    ));
+                    match translation::latest_commit() {
+                        Ok(latest) if latest == installed.commit => out.push("up to date with GitHub".to_owned()),
+                        Ok(latest) => out.push(format!("update available: commit {latest}")),
+                        Err(why) => out.push(format!("could not check for updates: {why}")),
+                    }
+                }
+            }
+            Ok(EXIT_OK)
+        }
+    };
+    if matches!(action, TranslationAction::Install | TranslationAction::Update) {
+        eprintln!();
+    }
+    outcome
+}
+
+fn mb(bytes: u64) -> f64 {
+    bytes as f64 / (1024.0 * 1024.0)
 }
 
 /// Prints an elevated or local setup/update/restore reply.

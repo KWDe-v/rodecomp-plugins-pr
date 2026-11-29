@@ -106,13 +106,13 @@ fn with_suffix(path: &Path, tag: &str, extension: &str) -> PathBuf {
     path.with_file_name(format!("{stem}.{tag}.{extension}"))
 }
 
-fn staged(path: &Path) -> PathBuf {
+pub(crate) fn staged(path: &Path) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_owned();
     name.push(format!(".{STAGED}"));
     path.with_file_name(name)
 }
 
-fn io_refused(action: &str, path: &Path, error: std::io::Error) -> Refused {
+pub(crate) fn io_refused(action: &str, path: &Path, error: std::io::Error) -> Refused {
     Refused::new(format!("{action} {}: {error}", path.display()))
 }
 
@@ -147,7 +147,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 
 /// Files copied next to their targets, renamed into place by `commit`; whatever is not committed is deleted on drop.
 #[derive(Default)]
-struct Staging {
+pub(crate) struct Staging {
     files: Vec<(PathBuf, PathBuf)>,
 }
 
@@ -158,10 +158,14 @@ impl Staging {
         copy_preserving_mtime(from, &temporary).map_err(|error| io_refused("copying", from, error))
     }
 
-    fn write(&mut self, to: &Path, text: &str) -> Result<(), Refused> {
+    pub(crate) fn write(&mut self, to: &Path, contents: impl AsRef<[u8]>) -> Result<(), Refused> {
         let temporary = staged(to);
         self.files.push((temporary.clone(), to.to_owned()));
-        fs::write(&temporary, text).map_err(|error| io_refused("writing", &temporary, error))
+        fs::write(&temporary, contents).map_err(|error| io_refused("writing", &temporary, error))
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.files.is_empty()
     }
 
     /// Renames the next staged file whose target is `to` into place.
@@ -174,7 +178,7 @@ impl Staging {
         })
     }
 
-    fn commit_all(&mut self) -> Result<(), Refused> {
+    pub(crate) fn commit_all(&mut self) -> Result<(), Refused> {
         while let Some((_, target)) = self.files.first().cloned() {
             self.commit_one(&target)?;
         }
