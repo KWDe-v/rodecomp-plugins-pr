@@ -11,5 +11,7 @@
 
 // The smallest HEIGHT the client keeps at startup; anything lower becomes the minimum size (MinWidth x MinHeight).
 MINRESOLUTION_API int MinResolution_SmallestHeight();
+// The MinWidth setting: the width of that minimum size, which a window resizer can use as its smallest width.
+MINRESOLUTION_API int MinResolution_MinWidth();
 
 #endif
