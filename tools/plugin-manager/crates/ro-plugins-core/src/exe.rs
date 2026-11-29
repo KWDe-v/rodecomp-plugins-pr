@@ -200,13 +200,13 @@ pub(crate) mod tests {
     use super::*;
     use crate::testutil::TempDir;
 
+    /// Built by `scripts/build.py`, relative to the repository root (this crate is tools/plugin-manager/crates/…).
     pub const PLUGIN_EXE: &str = "build/exe/Ragexe.exe";
     pub const PLAIN_EXE: &str = "rodecomp/build/exe/Ragexe.exe";
-    const GRAVITY_EXE: &str = "rodecomp/.td/target.exe";
 
-    /// The real file, or None (and a note) when this machine does not have it.
-    pub fn real(path: &str) -> Option<&Path> {
-        let path = Path::new(path);
+    /// The real file under the repository root, or None (and a note) when this checkout has not built it.
+    pub fn real(relative: &str) -> Option<std::path::PathBuf> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..").join(relative);
         if path.is_file() {
             Some(path)
         } else {
@@ -256,10 +256,14 @@ pub(crate) mod tests {
     #[test]
     fn real_files() {
         if let Some(path) = real(PLUGIN_EXE) {
-            assert_eq!(exe_kind(path), ExeKind::PluginBuild);
+            assert_eq!(exe_kind(&path), ExeKind::PluginBuild);
         }
-        for path in [PLAIN_EXE, GRAVITY_EXE].into_iter().filter_map(real) {
-            assert_eq!(exe_kind(path), ExeKind::NoLoader, "{}", path.display());
+        if let Some(path) = real(PLAIN_EXE) {
+            assert_eq!(exe_kind(&path), ExeKind::NoLoader, "{}", path.display());
+        }
+        // Gravity's own exe is not in the repository: point RO_GRAVITY_EXE at a copy to check it too.
+        if let Some(gravity) = std::env::var("RO_GRAVITY_EXE").ok().filter(|path| Path::new(path).is_file()) {
+            assert_eq!(exe_kind(Path::new(&gravity)), ExeKind::NoLoader, "{gravity}");
         }
     }
 

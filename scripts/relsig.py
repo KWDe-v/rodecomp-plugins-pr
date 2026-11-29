@@ -254,9 +254,9 @@ def decorated_literals(sources) -> set:
     return names
 
 
-def self_check():
-    """The PoC's value of CLoginMode::OnChangeState in its LoginMode object."""
-    obj = Path("comdat-poc/obj/base_LoginMode.obj")
+def self_check(obj):
+    """The PoC's value of CLoginMode::OnChangeState in its LoginMode object (`obj`: the PoC's base_LoginMode.obj)."""
+    obj = Path(obj)
     if not obj.exists():
         sys.exit(f"self-check: {obj} not found")
     got = object_relsigs(obj)["?OnChangeState@CLoginMode@@UAEXH@Z"]
@@ -266,8 +266,8 @@ def self_check():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--self-check"]:
-        self_check()
+    if sys.argv[1:2] == ["--self-check"] and len(sys.argv) == 3:
+        self_check(sys.argv[2])
     for argument in sys.argv[1:]:
         for name, sig in sorted(object_relsigs(argument).items()):
             print(f"{sig} {name}")
