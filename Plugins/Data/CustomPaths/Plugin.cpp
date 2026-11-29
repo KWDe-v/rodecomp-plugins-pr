@@ -1,7 +1,8 @@
 // Each setting names a file the client loads; a non-empty value replaces that file's path. The client opens them through
 // these functions, each hooked only when one of its files is overridden (LuaScript::Load names go to LuaFiles instead):
-// - luaL_loadfile: AchievementList, CheckAttendance, ChangeMaterial, ItemInfo, MapInfo, MonsterSizeEffect,
-//   PetEvolutionCln, PrivateAirplane, Tipbox (both the .lua and the .lub attempt), Towninfo.
+// - luaL_loadfile: AchievementList, CheckAttendance, ChangeMaterial, ItemInfo (System\iteminfo_true.lub, which
+//   CItemInfoMgr::Load reads, and SystemEN\iteminfo.lua, which DataTweaks' ItemInfoPerServer reads), MapInfo,
+//   MonsterSizeEffect, PetEvolutionCln, PrivateAirplane, Tipbox (both the .lua and the .lub attempt), Towninfo.
 // - LoadLuaResource: spopup and the Rune\ files loaded by CRuneSystemMgr::LoadScripts.
 // - LuaScript::Load (name without extension, through LuaFiles_Replace): OngoingQuestInfoList and RecommendedQuestInfoList
 //   (both the _Sakray and _True names), Rune\runesystemInfo.
@@ -41,7 +42,7 @@ namespace {
 
   Path g_paths[] = {
     {"DefaultBgm", kStream, {"bgm\\01.mp3"}},
-    {"ItemInfo", kLoadFile, {"SystemEN\\iteminfo.lua"}},
+    {"ItemInfo", kLoadFile, {"System\\iteminfo_true.lub", "SystemEN\\iteminfo.lua"}},
     {"AchievementList", kLoadFile, {"system\\Achievement_list.lub"}},
     {"MonsterSizeEffect", kLoadFile, {"System\\monster_size_effect_new.lub"}},
     {"TownInfo", kLoadFile, {"System\\Towninfo.lub"}},
