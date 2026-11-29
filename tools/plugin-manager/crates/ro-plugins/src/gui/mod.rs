@@ -21,6 +21,7 @@ use ro_plugins_core::manifest;
 use ro_plugins_core::settings::{self, Choice, Element, Kind, PathKind, Setting, Value, display_order};
 use ro_plugins_core::exe::{ExeKind, exe_kind};
 use ro_plugins_core::ops::{Change, Client, EXIT_RUNNING, Outcome};
+use ro_plugins_core::profile::{self, ImportPlan};
 use ro_plugins_core::setup::{self as exe_setup, PluginSet};
 use ro_plugins_core::resolve::{self, State};
 use ro_plugins_core::status::{self, Processes};
@@ -130,6 +131,12 @@ impl Show {
 struct UninstallDialog {
     name: String,
     dependents: Vec<String>,
+}
+
+/// The preview of an import: what the file changes here, applied with one click.
+struct ImportDialog {
+    file: PathBuf,
+    plan: ImportPlan,
 }
 
 /// The confirmation of setup, update or restore.
@@ -255,6 +262,11 @@ enum Action {
     SetValue(String, String, Option<Value>),
     /// Picks a path for a setting; with an index, for that list element (one past the end adds one).
     PickPath(String, String, Option<usize>),
+    /// Saves the settings file (a save dialog first).
+    ExportSettings,
+    /// Reads a settings file (an open dialog first) and shows what importing it changes.
+    AskImport,
+    ImportSettings,
 }
 
 struct App {
@@ -290,6 +302,7 @@ struct App {
     uninstall: Option<UninstallDialog>,
     setup: Option<SetupDialog>,
     translation_dialog: bool,
+    import: Option<ImportDialog>,
     /// Whether the game's folder needs administrator rights, probed once when a setup or translation dialog opens:
     /// the probe writes a file in plugins\, which the watcher sees, so probing per frame reloaded the list every frame.
     needs_elevation: bool,
@@ -388,6 +401,7 @@ impl App {
             job: None,
             page: Page::Plugins,
             uninstall: None,
+            import: None,
             setup: None,
             translation_dialog: false,
             needs_elevation: false,
@@ -794,6 +808,9 @@ impl App {
             Action::RunTranslation(mode) => self.run_translation(mode),
             Action::SetValue(name, key, value) => self.set_value(name, key, value),
             Action::PickPath(name, key, index) => self.pick_path(name, key, index),
+            Action::ExportSettings => self.export_settings(),
+            Action::AskImport => self.ask_import(),
+            Action::ImportSettings => self.import_settings(),
         }
     }
 
@@ -1000,6 +1017,23 @@ impl App {
             ui.add_space(3.0);
             if item(ui, icon::ARROWS_CLOCKWISE, "Reload from disk", theme::SOFT, true).on_hover_text("Read the plugin files and the game folder again").clicked() {
                 reload = true;
+            }
+            ui.add_space(3.0);
+            ui.separator();
+            ui.add_space(3.0);
+            if item(ui, icon::EXPORT, "Export settings…", theme::SOFT, true)
+                .on_hover_text("Save which plugins are on and your changed settings to a file, to back them up or share them")
+                .clicked()
+            {
+                picked = Some(Action::ExportSettings);
+            }
+            let response = item(ui, icon::DOWNLOAD_SIMPLE, "Import settings…", theme::SOFT, !running);
+            if response
+                .on_hover_text("Apply a settings file: its plugins turn on or off and its settings change; everything else stays as it is")
+                .on_disabled_hover_text("Close the game first")
+                .clicked()
+            {
+                picked = Some(Action::AskImport);
             }
             if can_go_back {
                 ui.add_space(3.0);
@@ -1832,6 +1866,107 @@ impl App {
         }
     }
 
+    fn export_settings(&mut self) {
+        let Some(snapshot) = &self.snapshot else { return };
+        let client = snapshot.client.clone();
+        let Some(file) = rfd::FileDialog::new()
+            .set_title("Export settings")
+            .add_filter("RO Plugins settings", &["toml"])
+            .set_file_name("ro-plugins-settings.toml")
+            .save_file()
+        else {
+            return;
+        };
+        match profile::export_to(&client, &file) {
+            Ok(()) => self.notify(Tone::Good, format!("Settings saved to {}", file.display()), None),
+            Err(error) => self.notify(Tone::Bad, refusal(&error), None),
+        }
+    }
+
+    fn ask_import(&mut self) {
+        let Some(snapshot) = &self.snapshot else { return };
+        let client = snapshot.client.clone();
+        let Some(file) = rfd::FileDialog::new().set_title("Import settings").add_filter("RO Plugins settings", &["toml"]).pick_file() else {
+            return;
+        };
+        match profile::plan_import_from(&client, &file) {
+            Ok(plan) => self.import = Some(ImportDialog { file, plan }),
+            Err(error) => self.notify(Tone::Bad, refusal(&error), None),
+        }
+    }
+
+    fn import_settings(&mut self) {
+        let Some(dialog) = self.import.take() else { return };
+        let plan = dialog.plan;
+        let count = plan.turn_on.len() + plan.turn_off.len() + plan.changes.len();
+        match self.run_op(|client, processes, out| profile::apply_import(client, &plan, processes, out)) {
+            Ok(()) => self.notify(Tone::Good, format!("Imported: {count} change{}", if count == 1 { "" } else { "s" }), None),
+            Err(error) => self.notify(Tone::Bad, error, None),
+        }
+    }
+
+    /// What an import changes, before it is applied.
+    fn import_dialog(&mut self, ctx: &egui::Context) {
+        let Some(dialog) = &self.import else { return };
+        let plan = &dialog.plan;
+        let mut close = false;
+        let mut confirm = false;
+        let frame = egui::Frame::new()
+            .fill(theme::SURFACE)
+            .corner_radius(CornerRadius::same(14))
+            .inner_margin(Margin::same(24))
+            .shadow(Shadow { offset: [0, 16], blur: 40, spread: 0, color: Color32::from_black_alpha(160) });
+        let modal = egui::Modal::new(Id::new("import")).frame(frame).show(ctx, |ui| {
+            ui.set_width(460.0);
+            ui.label(RichText::new("Import settings?").font(FontId::new(17.0, theme::semibold())).color(theme::TEXT));
+            ui.add_space(2.0);
+            let file = dialog.file.file_name().map_or_else(|| dialog.file.display().to_string(), |name| name.to_string_lossy().into_owned());
+            ui.label(RichText::new(format!("From {file}. Plugins and settings it doesn't mention stay as they are.")).color(theme::MUTED));
+            ui.add_space(10.0);
+            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                let line = |ui: &mut Ui, text: String, color: Color32| {
+                    ui.add(egui::Label::new(RichText::new(text).color(color)).wrap());
+                };
+                if plan.is_empty() {
+                    line(ui, "Nothing to change: this game already has these settings.".to_owned(), theme::SOFT);
+                }
+                for name in &plan.turn_on {
+                    line(ui, format!("•  Turn on {name}"), theme::TEXT);
+                }
+                for name in &plan.turn_off {
+                    line(ui, format!("•  Turn off {name}"), theme::TEXT);
+                }
+                for change in &plan.changes {
+                    line(ui, format!("•  {} › {}: {} → {}", change.plugin, change.label, change.from, change.to), theme::TEXT);
+                    if change.missing_path {
+                        line(ui, "    This file or folder doesn't exist on this PC.".to_owned(), theme::AMBER);
+                    }
+                }
+                if !plan.skipped.is_empty() {
+                    ui.add_space(8.0);
+                    line(ui, "Left out:".to_owned(), theme::SOFT);
+                    for skipped in &plan.skipped {
+                        line(ui, format!("•  {skipped}"), theme::MUTED);
+                    }
+                }
+            });
+            ui.add_space(16.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if !plan.is_empty() && ui.add(theme::primary("Import")).on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    confirm = true;
+                }
+                if theme::quiet_button(ui, if plan.is_empty() { "Close" } else { "Cancel" }, theme::MUTED, theme::TEXT).clicked() {
+                    close = true;
+                }
+            });
+        });
+        if confirm {
+            self.actions.push(Action::ImportSettings);
+        } else if close || modal.should_close() {
+            self.import = None;
+        }
+    }
+
     fn show_toast(&mut self, ctx: &egui::Context) {
         let Some(toast) = &self.toast else { return };
         let now = Instant::now();
@@ -2149,6 +2284,7 @@ impl eframe::App for App {
         });
 
         self.uninstall_dialog(&ctx);
+        self.import_dialog(&ctx);
         self.setup_dialog(&ctx);
         self.translation_dialog(&ctx);
         self.show_toast(&ctx);

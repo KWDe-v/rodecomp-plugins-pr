@@ -61,6 +61,10 @@ pub enum Command {
     Set { name: String, key: String, value: String },
     /// Reset a plugin setting to its default (removes its value)
     Reset { name: String, key: String },
+    /// Write which plugins are on and every changed setting to FILE (a TOML file to back up or share)
+    Export { file: std::path::PathBuf },
+    /// Apply a file from `export`: listed plugins turn on/off, listed settings change; the rest stays as it is
+    Import { file: std::path::PathBuf },
     /// Remove a plugin's .dll, .pdb and .toml
     Uninstall {
         name: String,
@@ -188,6 +192,19 @@ pub fn run(args: Args, command: Command) -> i32 {
             }
         },
         Command::Reset { name, key } => client.set_value(&name, &key, None, &processes(), &mut out),
+        Command::Export { file } => ro_plugins_core::profile::export_to(&client, &file).map(|()| {
+            out.push(format!("settings written to {}", file.display()));
+            ro_plugins_core::ops::EXIT_OK
+        }),
+        Command::Import { file } => ro_plugins_core::profile::plan_import_from(&client, &file).and_then(|plan| {
+            for skipped in &plan.skipped {
+                out.push(format!("skipped: {skipped}"));
+            }
+            for change in plan.changes.iter().filter(|change| change.missing_path) {
+                out.push(format!("warning: {} {} = {} does not exist on this PC", change.plugin, change.key, change.to));
+            }
+            ro_plugins_core::profile::apply_import(&client, &plan, &processes(), &mut out)
+        }),
         Command::Uninstall { name, force } => client.uninstall(&name, force, &processes(), &mut out),
         Command::Install { names, force } => match build {
             Some(build) => client.install(&paths::build_plugins(&build), &names, force, &processes(), &mut out),

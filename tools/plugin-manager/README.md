@@ -44,11 +44,17 @@ Click **EN** in the top bar to install a fan translation, by default llchrisll's
   - a folder on your PC (e.g. `D:\ROenglishRE`), handy to test your own edits. Edit the files, then click
     **Update**. Game messages come from `Tools/msgstringtable/msgstringtable.txt`.
 
+## Backing up and sharing your setup
+
+In the settings menu, **Export settings…** saves which plugins are on and the settings you changed to a small text
+file. **Import settings…** applies such a file: it shows what will change first, and leaves plugins and settings the
+file doesn't mention as they are. Plugins not installed here and settings that no longer exist are skipped.
+
 ## Command line
 
 ```
 ro-plugins list | info NAME | enable NAME | disable NAME
-           install [NAME...] | uninstall NAME | set NAME KEY VALUE | reset NAME KEY
+           install [NAME...] | uninstall NAME | set NAME KEY VALUE | reset NAME KEY | export FILE | import FILE
            setup | update | restore
            translation install|update|remove|status|versions [--repo URL_OR_FOLDER] [--version recommended|latest|SHA]
            [--exe FILE | --client DIR] [--build DIR] [--force]

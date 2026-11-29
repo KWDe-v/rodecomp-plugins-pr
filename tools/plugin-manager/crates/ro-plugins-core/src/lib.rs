@@ -5,6 +5,7 @@
 pub mod exe;
 pub mod manifest;
 pub mod ops;
+pub mod profile;
 pub mod resolve;
 pub mod semver;
 pub mod settings;
