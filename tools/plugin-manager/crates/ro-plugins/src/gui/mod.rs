@@ -1916,7 +1916,8 @@ impl App {
         response.on_hover_cursor(CursorIcon::PointingHand).on_hover_text(hint).on_disabled_hover_text("Close the game first").clicked()
     }
 
-    /// What installing, updating or removing the translation does, with Install/Update, Remove and Cancel.
+    /// Install, update or remove the translation. One sentence and the status up front; the repository and version
+    /// wait under Advanced (closed unless they differ from the default), and only the main action is coloured.
     fn translation_dialog(&mut self, ctx: &egui::Context) {
         if !self.translation_dialog {
             return;
@@ -1932,62 +1933,64 @@ impl App {
             .inner_margin(Margin::same(24))
             .shadow(Shadow { offset: [0, 16], blur: 40, spread: 0, color: Color32::from_black_alpha(160) });
         let modal = egui::Modal::new(Id::new("translation")).frame(frame).show(ctx, |ui| {
-            ui.set_width(460.0);
+            ui.set_width(400.0);
             let title = match installed {
-                None => "Install a translation?",
-                Some(_) if update => "Update the translation?",
+                None => "Translate the game",
                 Some(_) => "Translation",
             };
             ui.label(RichText::new(title).font(FontId::new(17.0, theme::semibold())).color(theme::TEXT));
-            ui.add_space(10.0);
+            ui.add_space(6.0);
+            let (status, color) = match installed {
+                None => ("Not installed".to_owned(), theme::MUTED),
+                Some(_) if update => (format!("{}  Update available", icon::ARROW_CIRCLE_UP), theme::AMBER),
+                Some(installed) => (format!("{}  Installed · up to date · {}", icon::CHECK_CIRCLE, installed.short_commit()), theme::GREEN),
+            };
+            ui.label(RichText::new(status).size(13.0).color(color));
+            ui.add_space(12.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label(RichText::new("A fan translation from GitHub, by default llchrisll's ").size(13.5).color(theme::SOFT));
+                ui.label(RichText::new("Fan translation by llchrisll (").size(13.5).color(theme::SOFT));
                 ui.hyperlink_to(RichText::new("ROenglishRE").size(13.5), Repository::default().url());
-                ui.label(RichText::new(".").size(13.5).color(theme::SOFT));
-            });
-            ui.add_space(8.0);
-            let download = match installed {
-                None => "Downloads it from GitHub and copies it into data\\ and SystemEN\\.".to_owned(),
-                Some(_) => "Downloads it again only when the version changed, and replaces only the files that changed.".to_owned(),
-            };
-            let points = [
-                download,
-                "Turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the SystemEN\\ files.".to_owned(),
-                "Your files it replaces are backed up and come back if you remove it. clientinfo.xml and DATA.INI are never touched.".to_owned(),
-            ];
-            for point in points {
-                ui.add(egui::Label::new(RichText::new(format!("•  {point}")).size(13.0).color(theme::SOFT)).wrap());
-            }
-            ui.add_space(10.0);
-            self.repository_field(ui, ctx);
-            self.version_picker(ui);
-            if let Some(installed) = installed {
-                ui.add_space(8.0);
-                let state = if update { "a newer commit of this version is on GitHub" } else { "up to date" };
-                ui.label(
-                    RichText::new(format!("Installed: {} on {}, {} files ({state}).", installed.short_commit(), installed.date(), installed.files.len()))
-                        .size(12.5)
-                        .color(theme::MUTED),
+                ui.label(RichText::new("), downloaded from GitHub.").size(13.5).color(theme::SOFT));
+                ui.label(RichText::new(format!("  {}", icon::INFO)).size(13.5).color(theme::MUTED)).on_hover_text(
+                    "Turns on ReadDataFolderFirst, CustomPaths and LuaOverrides.\nYour files it replaces are backed up and restored on Remove.\nclientinfo.xml and DATA.INI are never touched.",
                 );
-            }
+            });
+            ui.add_space(12.0);
+            let custom = self.translation.repository().map_or(true, |repository| !repository.is_default())
+                || !matches!(&self.translation.choice, Version::Pinned(sha) if sha == translation::RECOMMENDED);
+            egui::CollapsingHeader::new(RichText::new("Advanced").size(12.5).color(theme::MUTED))
+                .id_salt("translation-advanced")
+                .default_open(custom)
+                .show(ui, |ui| {
+                    self.repository_field(ui, ctx);
+                    self.version_picker(ui);
+                });
             if self.needs_elevation {
-                ui.add_space(6.0);
-                ui.label(RichText::new(format!("{}  This folder is not writable: run RO Plugins as administrator.", icon::WARNING)).size(12.5).color(theme::AMBER));
+                ui.add_space(8.0);
+                ui.label(RichText::new(format!("{}  Run RO Plugins as administrator: this folder is not writable.", icon::WARNING)).size(12.5).color(theme::AMBER));
             }
-            ui.add_space(16.0);
+            ui.add_space(18.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let label = if installed.is_some() { "Update" } else { "Install" };
+                let label = match installed {
+                    None => "Install",
+                    Some(_) => "Update",
+                };
                 let repository = self.translation.repository();
                 let button = ui.add_enabled(repository.is_ok(), theme::primary(label)).on_hover_cursor(CursorIcon::PointingHand);
                 if let (true, Ok(repository)) = (button.clicked(), repository) {
                     run = Some(Some((Mode::Install, repository, self.translation.choice.clone())));
                 }
-                if installed.is_some() && ui.add(theme::destructive("Remove")).on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Delete its files and restore yours; plugin settings stay").clicked() {
-                    run = Some(None);
-                }
                 if theme::quiet_button(ui, "Cancel", theme::MUTED, theme::TEXT).clicked() {
                     close = true;
+                }
+                if installed.is_some() {
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        let remove = theme::quiet_button(ui, "Remove", theme::MUTED, theme::RED);
+                        if remove.on_hover_text("Delete its files and put yours back").clicked() {
+                            run = Some(None);
+                        }
+                    });
                 }
             });
         });
@@ -2003,12 +2006,13 @@ impl App {
     /// valid URL reloads the version list for it.
     fn repository_field(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         let mut done = false;
+        ui.label(RichText::new("Repository").size(12.5).color(theme::MUTED));
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Repository").size(13.0).color(theme::SOFT));
             let hint = "https://github.com/owner/name.git";
-            let field = ui.add(egui::TextEdit::singleline(&mut self.translation.repository_text).desired_width(300.0).hint_text(hint));
+            let width = ui.available_width() - 64.0;
+            let field = ui.add(egui::TextEdit::singleline(&mut self.translation.repository_text).desired_width(width).hint_text(hint));
             done = field.lost_focus();
-            if theme::quiet_button(ui, "Default", theme::MUTED, theme::TEXT).on_hover_text(Repository::default().git_url()).clicked() {
+            if theme::quiet_button(ui, "Reset", theme::MUTED, theme::TEXT).on_hover_text(Repository::default().git_url()).clicked() {
                 self.translation.repository_text = Repository::default().git_url();
                 done = true;
             }
@@ -2025,10 +2029,10 @@ impl App {
             }
             Ok(_) => {}
             Err(_) => {
-                ui.label(RichText::new("Type a GitHub git URL, like https://github.com/owner/name.git").size(12.0).color(theme::AMBER));
+                ui.label(RichText::new("Use a GitHub git URL: https://github.com/owner/name.git").size(12.0).color(theme::AMBER));
             }
         }
-        ui.add_space(4.0);
+        ui.add_space(8.0);
     }
 
     /// The version to install: Recommended (ROenglishRE's, tested with this client), Latest, or one of the recent
@@ -2038,18 +2042,18 @@ impl App {
         let error = self.translation.fetch_error.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
         let default = self.translation.repository().is_ok_and(|repository| repository.is_default());
         let describe = |version: &Version| match version {
-            Version::Latest => "Latest (newest on GitHub)".to_owned(),
-            Version::Pinned(sha) if sha == translation::RECOMMENDED => "Recommended for this client (2026-11-07)".to_owned(),
+            Version::Latest => "Latest".to_owned(),
+            Version::Pinned(sha) if sha == translation::RECOMMENDED => "Recommended".to_owned(),
             Version::Pinned(sha) => match commits.iter().find(|commit| commit.sha.starts_with(sha.as_str())) {
                 Some(commit) => format!("{} · {}", commit.date, commit.title),
                 None => sha[..sha.len().min(7)].to_owned(),
             },
         };
         let recommended = Version::Pinned(translation::RECOMMENDED.to_owned());
+        ui.label(RichText::new("Version").size(12.5).color(theme::MUTED));
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Version").size(13.0).color(theme::SOFT));
             egui::ComboBox::from_id_salt("translation_version")
-                .width(330.0)
+                .width(ui.available_width())
                 .selected_text(describe(&self.translation.choice))
                 .show_ui(ui, |ui| {
                     let choice = &mut self.translation.choice;
@@ -2068,12 +2072,17 @@ impl App {
                     }
                 });
         });
+        // Only what needs attention: a GitHub error, or the risk of leaving the tested version.
         let note = match error {
-            Some(why) => (why, theme::AMBER),
-            None if default => ("Recommended is tested with this client; other versions may not load.".to_owned(), theme::MUTED),
-            None => ("Another repository: it must be laid out like ROenglishRE, which is checked before anything is copied.".to_owned(), theme::MUTED),
+            Some(why) => Some(why),
+            None if default && !matches!(&self.translation.choice, Version::Pinned(sha) if sha == translation::RECOMMENDED) => {
+                Some("Only Recommended is tested with this client.".to_owned())
+            }
+            None => None,
         };
-        ui.add(egui::Label::new(RichText::new(note.0).size(12.0).color(note.1)).wrap());
+        if let Some(note) = note {
+            ui.add(egui::Label::new(RichText::new(note).size(12.0).color(theme::AMBER)).wrap());
+        }
     }
 }
 
