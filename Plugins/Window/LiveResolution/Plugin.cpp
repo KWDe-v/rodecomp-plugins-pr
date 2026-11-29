@@ -174,7 +174,22 @@ namespace {
     return resize(system, mode.width, mode.height, mode.fullscreen);
   }
 
-  // Everything sized from the screen once rather than each frame.
+  // A position on one axis after a resize: a window centred on the screen stays centred, one in the far half keeps its
+  // distance to that edge (the minimap's zoom bar, the cash shop button and the chat box are placed from the right or
+  // bottom when created and never again), one in the near half stays put; then it is kept on the screen.
+  int Anchored(int position, int size, int oldExtent, int newExtent) {
+    const int before = position;
+    const int after = oldExtent - (position + size);
+    int next = position;
+    if (std::abs(before - after) <= 2) {
+      next = (newExtent - size) / 2;
+    } else if (after < before) {
+      next = newExtent - size - after;
+    }
+    return std::clamp(next, 0, std::max(0, newExtent - size));
+  }
+
+  // Everything sized or placed from the screen once rather than each frame.
   void FitInterface(int oldWidth, int oldHeight, const Mode& mode) {
     g_windowMgr.screenWidth = mode.width;
     g_windowMgr.screenHeight = mode.height;
@@ -188,11 +203,8 @@ namespace {
         window->SetSize(mode.width, mode.height);
         continue;
       }
-      // Anything now outside the screen is moved back in, keeping its distance to the right and bottom edges.
-      const int x = std::clamp(geometry.x + geometry.width > oldWidth - 1 ? geometry.x + (mode.width - oldWidth) : geometry.x, 0,
-                               std::max(0, mode.width - geometry.width));
-      const int y = std::clamp(geometry.y + geometry.height > oldHeight - 1 ? geometry.y + (mode.height - oldHeight) : geometry.y, 0,
-                               std::max(0, mode.height - geometry.height));
+      const int x = Anchored(geometry.x, geometry.width, oldWidth, mode.width);
+      const int y = Anchored(geometry.y, geometry.height, oldHeight, mode.height);
       if (x != geometry.x || y != geometry.y) {
         window->Move(x, y);
       }
