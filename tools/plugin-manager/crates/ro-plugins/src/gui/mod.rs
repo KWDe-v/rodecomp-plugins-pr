@@ -24,6 +24,7 @@ use ro_plugins_core::ops::{Change, Client, EXIT_RUNNING, Outcome};
 use ro_plugins_core::setup::{self as exe_setup, PluginSet};
 use ro_plugins_core::resolve::{self, State};
 use ro_plugins_core::status::{self, Processes};
+use ro_plugins_core::translation::{self, Installed, Mode, Progress};
 
 use crate::elevate::{self, Op};
 use crate::paths;
@@ -172,6 +173,25 @@ enum JobKind {
     /// The plugins asked for and how many the plan installs.
     Install(Vec<String>, usize),
     Setup(Op),
+    /// Install/update (Some) or remove (None) of the translation: its progress and report, filled by the worker.
+    Translation(Option<Mode>, Arc<Mutex<Progress>>, Arc<Mutex<Vec<String>>>),
+}
+
+/// The translation of the open client: what translation.toml says, and the newest commit on GitHub, asked once per
+/// opened client on a worker thread (None until it answers, and on a network failure).
+#[derive(Default)]
+struct TranslationInfo {
+    installed: Option<Installed>,
+    latest: Arc<Mutex<Option<String>>>,
+    /// The client the check was started for.
+    checked: PathBuf,
+}
+
+impl TranslationInfo {
+    fn update_available(&self) -> bool {
+        let latest = self.latest.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        matches!((&self.installed, latest.as_deref()), (Some(installed), Some(latest)) if installed.commit != latest)
+    }
 }
 
 enum Action {
@@ -190,6 +210,9 @@ enum Action {
     Reload,
     AskSetup(Op),
     RunSetup(Op),
+    AskTranslation,
+    /// Install/update (Some) or remove (None) the translation.
+    RunTranslation(Option<Mode>),
     /// Writes a setting's value (`None`: back to the default).
     SetValue(String, String, Option<Value>),
     /// Picks a path for a setting; with an index, for that list element (one past the end adds one).
@@ -228,6 +251,8 @@ struct App {
     page: Page,
     uninstall: Option<UninstallDialog>,
     setup: Option<SetupDialog>,
+    translation_dialog: bool,
+    translation: TranslationInfo,
     exe_info: ExeInfo,
     actions: Vec<Action>,
 }
@@ -323,6 +348,8 @@ impl App {
             page: Page::Plugins,
             uninstall: None,
             setup: None,
+            translation_dialog: false,
+            translation: TranslationInfo::default(),
             exe_info: ExeInfo::default(),
             actions: Vec::new(),
         };
@@ -373,6 +400,26 @@ impl App {
                 self.selected = None;
             }
         }
+        self.read_translation();
+    }
+
+    /// Reads translation.toml; the first time a client is seen, asks GitHub for the newest commit in the background
+    /// (silent on failure: the chip then just shows what is installed).
+    fn read_translation(&mut self) {
+        self.translation.installed = self.snapshot.as_ref().and_then(|s| Installed::read(&s.client.plugins).ok().flatten());
+        if !self.client_ok() || self.translation.checked == self.client {
+            return;
+        }
+        self.translation.checked = self.client.clone();
+        let latest = Arc::new(Mutex::new(None));
+        self.translation.latest = latest.clone();
+        let ctx = self.ctx.clone();
+        std::thread::spawn(move || {
+            if let Ok(commit) = translation::latest_commit() {
+                *latest.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(commit);
+                ctx.request_repaint();
+            }
+        });
     }
 
     /// Selects a plugin and expands its category, so the selection is always visible.
@@ -541,7 +588,41 @@ impl App {
                 self.notify(Tone::Good, text, None);
                 self.first_open();
             }
+            (JobKind::Translation(mode, _, report), Ok(())) => {
+                let report = report.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
+                self.notify(Tone::Good, translation_summary(mode, &report), None);
+            }
         }
+    }
+
+    /// Install, update or remove the translation on a worker thread, with download and extraction progress.
+    fn run_translation(&mut self, mode: Option<Mode>) {
+        if self.running() {
+            return self.notify(Tone::Bad, "Close the game first: plugins can't change while it runs.", None);
+        }
+        let Some(snapshot) = &self.snapshot else { return };
+        let client = snapshot.client.clone();
+        let (progress, report) = (Arc::new(Mutex::new(Progress::default())), Arc::new(Mutex::new(Vec::new())));
+        let (shared, lines, ctx) = (progress.clone(), report.clone(), self.ctx.clone());
+        let title = match mode {
+            Some(_) if self.translation.installed.is_some() => "Updating the English translation…",
+            Some(_) => "Installing the English translation…",
+            None => "Removing the English translation…",
+        };
+        self.start_job(title.to_owned(), JobKind::Translation(mode, progress, report), move || {
+            let processes = Processes::new();
+            let mut out = Vec::new();
+            let mut on_progress = |state: Progress| {
+                *shared.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = state;
+                ctx.request_repaint();
+            };
+            let outcome = match mode {
+                Some(mode) => translation::sync(&client, mode, &processes, &mut on_progress, &mut out),
+                None => translation::remove(&client, &processes, &mut out),
+            };
+            *lines.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = out;
+            outcome.map(drop).map_err(|refused| refusal(&refused))
+        });
     }
 
     fn pick_path(&mut self, name: String, key: String, element: Option<usize>) {
@@ -657,6 +738,8 @@ impl App {
             Action::Reload => self.reload(),
             Action::AskSetup(op) => self.setup = Some(SetupDialog { op }),
             Action::RunSetup(op) => self.run_setup(op),
+            Action::AskTranslation => self.translation_dialog = true,
+            Action::RunTranslation(mode) => self.run_translation(mode),
             Action::SetValue(name, key, value) => self.set_value(name, key, value),
             Action::PickPath(name, key, index) => self.pick_path(name, key, index),
         }
@@ -664,7 +747,7 @@ impl App {
 
     /// Up/Down move through the list, Space toggles, Ctrl+F searches, Esc backs out.
     fn keyboard(&mut self, ctx: &egui::Context) {
-        if self.uninstall.is_some() || self.setup.is_some() {
+        if self.uninstall.is_some() || self.setup.is_some() || self.translation_dialog {
             return;
         }
         let typing = ctx.memory(|memory| memory.focused() == Some(search_id()));
@@ -738,6 +821,9 @@ impl App {
                     let button = theme::secondary(format!("{}  Install", icon::PLUS));
                     if ui.add(button).on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Add or update plugins in this game").clicked() {
                         self.actions.push(Action::OpenInstall(None));
+                    }
+                    if self.translation_chip(ui) {
+                        self.actions.push(Action::AskTranslation);
                     }
                 }
                 // Only the lock needs saying: it explains why the switches are disabled.
@@ -1746,11 +1832,109 @@ impl App {
                 ui.add_space(6.0);
                 ui.vertical(|ui| {
                     ui.label(RichText::new(&job.title).font(FontId::new(15.0, theme::semibold())).color(theme::TEXT));
-                    let hint = if matches!(job.kind, JobKind::Setup(_)) { "Windows may ask for administrator rights." } else { "Copying files…" };
+                    let hint = match &job.kind {
+                        JobKind::Setup(_) => "Windows may ask for administrator rights.".to_owned(),
+                        JobKind::Translation(_, progress, _) => progress_text(&progress.lock().unwrap_or_else(|poisoned| poisoned.into_inner())),
+                        JobKind::Install(..) => "Copying files…".to_owned(),
+                    };
                     ui.label(RichText::new(hint).size(12.5).color(theme::MUTED));
                 });
             });
         });
+    }
+
+    /// The translation's state as a chip button: not installed, installed (short commit and date), update available.
+    /// True when clicked.
+    fn translation_chip(&self, ui: &mut Ui) -> bool {
+        let (text, color, hint) = match &self.translation.installed {
+            None => ("English: not installed".to_owned(), theme::MUTED, "Install the English fan translation".to_owned()),
+            Some(_) if self.translation.update_available() => {
+                ("English: update available".to_owned(), theme::AMBER, "A newer English translation is on GitHub".to_owned())
+            }
+            Some(installed) => (
+                format!("English: {} ({})", installed.short_commit(), installed.date()),
+                theme::GREEN,
+                format!("English translation, compatibility {}; click to update or remove", installed.compatibility),
+            ),
+        };
+        let response = ui.add_enabled(!self.running(), theme::chip_button(&format!("{}  {text}", icon::TRANSLATE), color));
+        response.on_hover_text(hint).on_disabled_hover_text("Close the game first").clicked()
+    }
+
+    /// What installing, updating or removing the translation does, with Install/Update, Remove and Cancel.
+    fn translation_dialog(&mut self, ctx: &egui::Context) {
+        if !self.translation_dialog {
+            return;
+        }
+        let installed = self.translation.installed.as_ref();
+        let update = self.translation.update_available();
+        let mut close = false;
+        let mut run = None;
+        let frame = egui::Frame::new()
+            .fill(theme::SURFACE)
+            .corner_radius(CornerRadius::same(14))
+            .inner_margin(Margin::same(24))
+            .shadow(Shadow { offset: [0, 16], blur: 40, spread: 0, color: Color32::from_black_alpha(160) });
+        let modal = egui::Modal::new(Id::new("translation")).frame(frame).show(ctx, |ui| {
+            ui.set_width(460.0);
+            let title = match installed {
+                None => "Install the English translation?",
+                Some(_) if update => "Update the English translation?",
+                Some(_) => "English translation",
+            };
+            ui.label(RichText::new(title).font(FontId::new(17.0, theme::semibold())).color(theme::TEXT));
+            ui.add_space(10.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.label(RichText::new("ROenglishRE is a fan translation by llchrisll: ").size(13.5).color(theme::SOFT));
+                ui.hyperlink_to(RichText::new("github.com/llchrisll/ROenglishRE").size(13.5), translation::REPOSITORY);
+            });
+            ui.add_space(8.0);
+            let download = match installed {
+                None => format!("Downloads about {} MB from GitHub and copies the Renewal translation into data\\ and SystemEN\\.", translation::APPROXIMATE_DOWNLOAD_MB),
+                Some(_) => format!("Checks GitHub; when there is a newer version, downloads about {} MB and replaces only the files that changed.", translation::APPROXIMATE_DOWNLOAD_MB),
+            };
+            let points = [
+                download,
+                "Turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the English SystemEN\\ files.".to_owned(),
+                "Your files it replaces are backed up and come back if you remove it. clientinfo.xml and DATA.INI are never touched.".to_owned(),
+            ];
+            for point in points {
+                ui.add(egui::Label::new(RichText::new(format!("•  {point}")).size(13.0).color(theme::SOFT)).wrap());
+            }
+            if let Some(installed) = installed {
+                ui.add_space(8.0);
+                let state = if update { "a newer version is on GitHub" } else { "the latest one seen" };
+                ui.label(
+                    RichText::new(format!("Installed: {} on {}, {} files ({state}).", installed.short_commit(), installed.date(), installed.files.len()))
+                        .size(12.5)
+                        .color(theme::MUTED),
+                );
+            }
+            if exe_setup::needs_elevation(&self.exe) {
+                ui.add_space(6.0);
+                ui.label(RichText::new(format!("{}  This folder is not writable: run RO Plugins as administrator.", icon::WARNING)).size(12.5).color(theme::AMBER));
+            }
+            ui.add_space(16.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let label = if installed.is_some() { "Update" } else { "Install" };
+                if ui.add(theme::primary(label)).on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    run = Some(Some(Mode::Install));
+                }
+                if installed.is_some() && ui.add(theme::destructive("Remove")).on_hover_cursor(CursorIcon::PointingHand).on_hover_text("Delete its files and restore yours; plugin settings stay").clicked() {
+                    run = Some(None);
+                }
+                if theme::quiet_button(ui, "Cancel", theme::MUTED, theme::TEXT).clicked() {
+                    close = true;
+                }
+            });
+        });
+        if let Some(mode) = run {
+            self.actions.push(Action::RunTranslation(mode));
+        }
+        if run.is_some() || close || modal.should_close() {
+            self.translation_dialog = false;
+        }
     }
 }
 
@@ -1813,6 +1997,7 @@ impl eframe::App for App {
 
         self.uninstall_dialog(&ctx);
         self.setup_dialog(&ctx);
+        self.translation_dialog(&ctx);
         self.show_toast(&ctx);
         self.job_modal(&ctx);
 
@@ -2121,6 +2306,38 @@ fn empty_state(ui: &mut Ui, glyph: &str, title: &str, text: &str) {
         ui.label(RichText::new(text).color(theme::MUTED));
         ui.add_space(14.0);
     });
+}
+
+/// A translation sync's progress for the job modal.
+fn progress_text(progress: &Progress) -> String {
+    if progress.to_extract > 0 {
+        format!("Copying files: {} of {}", progress.extracted, progress.to_extract)
+    } else if progress.downloaded == 0 {
+        "Contacting GitHub…".to_owned()
+    } else {
+        match progress.total {
+            Some(total) => format!("Downloading: {} of {}", human_size(progress.downloaded), human_size(total)),
+            None => format!("Downloading: {}", human_size(progress.downloaded)),
+        }
+    }
+}
+
+/// The toast after a translation job: what happened and every setting it changed, from the core's report.
+fn translation_summary(mode: Option<Mode>, report: &[String]) -> String {
+    let changes: Vec<&str> = report
+        .iter()
+        .map(String::as_str)
+        .filter(|line| line.contains(" turned on") || line.starts_with("CustomPaths ") && line.contains(" set to "))
+        .map(|line| line.split(';').next().unwrap_or(line))
+        .collect();
+    let headline = match mode {
+        None => "English translation removed; plugin settings stay".to_owned(),
+        Some(_) => report
+            .iter()
+            .find(|line| line.starts_with("translation "))
+            .map_or_else(|| "English translation installed".to_owned(), |line| sentence(line)),
+    };
+    if changes.is_empty() { headline } else { format!("{headline}. Changed: {}", changes.join(", ")) }
 }
 
 fn human_size(bytes: u64) -> String {

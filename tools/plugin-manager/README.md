@@ -16,14 +16,14 @@ The release binary is `target/release/ro-plugins(.exe)`. Use the stable toolchai
 
 | Path | What |
 | --- | --- |
-| `crates/ro-plugins-core/` | Library with no UI. `semver` is a port of scripts/semver.py: versions, npm-style ranges, the `-0` floors. `manifest` parses and validates `<Name>.toml` plugin files (see `build/plugin-toml-spec.md`) and `disabled.txt`. `settings` holds the typed setting declarations, value validation, `toml_edit` edits of a `value` that keep comments and layout, and the install merge of the user's values. `resolve` predicts states the way Host.cpp RoHost_Start does: missing, version mismatch, cycle, cascade, off, refused. `status` reads status.txt, checks its staleness and detects the game process (via `sysinfo`). `ops` has enable, disable, install (with the value merge), uninstall and set/reset of setting values. |
+| `crates/ro-plugins-core/` | Library with no UI. `semver` is a port of scripts/semver.py: versions, npm-style ranges, the `-0` floors. `manifest` parses and validates `<Name>.toml` plugin files (see `build/plugin-toml-spec.md`) and `disabled.txt`. `settings` holds the typed setting declarations, value validation, `toml_edit` edits of a `value` that keep comments and layout, and the install merge of the user's values. `resolve` predicts states the way Host.cpp RoHost_Start does: missing, version mismatch, cycle, cascade, off, refused. `status` reads status.txt, checks its staleness and detects the game process (via `sysinfo`). `ops` has enable, disable, install (with the value merge), uninstall and set/reset of setting values. `translation` syncs the English fan translation (see below). |
 | `crates/ro-plugins/` | The binary. `cli.rs` uses clap. `gui/` uses eframe/egui. `assets/` holds Inter (SIL OFL 1.1, `Inter-LICENSE.txt`), embedded with `include_bytes!`. |
 
 ## CLI
 
 ```
 ro-plugins list|info NAME|enable NAME|disable NAME|install [NAME...]|uninstall NAME|set NAME KEY VALUE|reset NAME KEY
-           |setup|update|restore
+           |setup|update|restore|translation install|update|remove|status
            [--client DIR | --exe FILE] [--build DIR] [--force]
 ```
 
@@ -98,6 +98,23 @@ are locked and Run is disabled with the reason. Each action opens a short dialog
 Game with plugins, reversed for restore; none for update), one or two plain lines (how to undo, what's kept) and a
 folded **Details** section with the exact file steps and the build output (changeable; opened when it's missing).
 While it runs, a progress modal shows (the work is off the UI thread).
+
+## English translation
+
+The **English** button in the top bar (or `ro-plugins translation install|update|remove|status`) installs
+llchrisll's fan translation [ROenglishRE](https://github.com/llchrisll/ROenglishRE) (Renewal) into the game folder,
+downloaded from GitHub on your machine (about 70 MB, no git needed).
+
+- **Install** copies the files the project's own `Tools/ClientGenerator.bat` would pick for this client, plus the
+  `cls\` files LuaOverrides loads. It never touches `DATA.ini` or `data\clientinfo.xml`.
+- It turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the English `SystemEN\`
+  files (items, maps, quests, achievements…).
+- **Update** downloads only when the project has a new commit and writes only what changed. Your own files are
+  backed up to `plugins\translation-backup\` before the first overwrite; **Remove** puts them back.
+- What was installed is listed in `plugins\translation.toml`. The game must be closed.
+
+Korean-named textures are written under the name Windows gives them with your system code page, so a client moved
+to a PC with another code page needs **Install** again.
 
 ## GUI
 
