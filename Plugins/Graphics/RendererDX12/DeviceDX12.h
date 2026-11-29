@@ -71,6 +71,9 @@ public:
   // the DXGI adapter driving that output is used, the default adapter when none matches or it cannot run D3D12.
   HRESULT Initialize(HWND window, UINT width, UINT height, const char* displayDevice);
   void Close();
+  // Resizes the swap chain, the scene and the depth buffer to width x height (all GPU work is finished first). The
+  // window must already have its new size; render-target textures and every other resource are kept.
+  HRESULT Resize(UINT width, UINT height);
 
   // Copies the scene into the swap chain, presents, and starts recording the next frame.
   HRESULT Present();
@@ -143,6 +146,7 @@ private:
   };
   static_assert(sizeof(DrawConstants) == 24 * 4);
 
+  HRESULT CreateSizedResources();
   HRESULT CreatePipelineObjects();
   ID3D12PipelineState* Pipeline(std::uint32_t key);
   Allocation Allocate(UINT64 size, UINT64 alignment);

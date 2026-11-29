@@ -485,29 +485,8 @@ HRESULT DeviceDX12::Initialize(HWND windowHandle, UINT targetWidth, UINT targetH
   m_rtvSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
   m_srvSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-  for (UINT i = 0; i < FrameCount; ++i) {
-    GpuResource& buffer = m_backBuffers[i];
-    hr = m_swapChain->GetBuffer(i, IID_PPV_ARGS(&buffer.resource));
-    if (FAILED(hr)) return hr;
-    buffer.state = D3D12_RESOURCE_STATE_PRESENT;
-    buffer.width = width;
-    buffer.height = height;
-  }
-
-  if (!CreateTexture(width, height, true, m_scene)) return E_FAIL;
-
-  D3D12_HEAP_PROPERTIES defaultHeap = HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
-  D3D12_RESOURCE_DESC depthDesc = TextureDesc(width, height, depthFormat, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL | D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE);
-  D3D12_CLEAR_VALUE depthClear = {};
-  depthClear.Format = depthFormat;
-  depthClear.DepthStencil.Depth = 1.0f;
-  hr = m_device->CreateCommittedResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &depthDesc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &depthClear,
-                                         IID_PPV_ARGS(&m_depth.resource));
+  hr = CreateSizedResources();
   if (FAILED(hr)) return hr;
-  m_depth.state = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-  m_depth.width = width;
-  m_depth.height = height;
-  m_device->CreateDepthStencilView(m_depth.resource.Get(), nullptr, m_dsvHeap->GetCPUDescriptorHandleForHeapStart());
 
   if (!CreateTexture(1, 1, false, m_white)) return E_FAIL;
 
@@ -595,6 +574,67 @@ void DeviceDX12::Close() {
   m_device.Reset();
   m_factory.Reset();
   m_fenceValue = 0;
+}
+
+HRESULT DeviceDX12::CreateSizedResources() {
+  for (UINT i = 0; i < FrameCount; ++i) {
+    GpuResource& buffer = m_backBuffers[i];
+    const HRESULT hr = m_swapChain->GetBuffer(i, IID_PPV_ARGS(&buffer.resource));
+    if (FAILED(hr)) return hr;
+    buffer.state = D3D12_RESOURCE_STATE_PRESENT;
+    buffer.width = width;
+    buffer.height = height;
+  }
+
+  if (!CreateTexture(width, height, true, m_scene)) return E_FAIL;
+
+  D3D12_HEAP_PROPERTIES defaultHeap = HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
+  D3D12_RESOURCE_DESC depthDesc = TextureDesc(width, height, depthFormat, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL | D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE);
+  D3D12_CLEAR_VALUE depthClear = {};
+  depthClear.Format = depthFormat;
+  depthClear.DepthStencil.Depth = 1.0f;
+  const HRESULT hr = m_device->CreateCommittedResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &depthDesc, D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                                                       &depthClear, IID_PPV_ARGS(&m_depth.resource));
+  if (FAILED(hr)) return hr;
+  m_depth.state = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+  m_depth.width = width;
+  m_depth.height = height;
+  m_device->CreateDepthStencilView(m_depth.resource.Get(), nullptr, m_dsvHeap->GetCPUDescriptorHandleForHeapStart());
+  return S_OK;
+}
+
+HRESULT DeviceDX12::Resize(UINT targetWidth, UINT targetHeight) {
+  if (!m_swapChain || targetWidth == 0 || targetHeight == 0) {
+    return E_INVALIDARG;
+  }
+
+  // Everything recorded so far runs at the old size; then no command list references the old buffers.
+  Submit();
+  WaitForFence(m_fenceValue);
+  for (Frame& frame : m_frames) {
+    frame.retired.clear();
+  }
+
+  // The scene's old content is dropped: the next frame redraws everything.
+  if (m_target == &m_scene) {
+    m_target = nullptr;
+  }
+  ReleaseTexture(m_scene);
+  m_frames[m_frame].retired.clear();
+  m_depth = GpuResource();
+  for (GpuResource& buffer : m_backBuffers) {
+    buffer = GpuResource();
+  }
+
+  HRESULT hr = m_swapChain->ResizeBuffers(FrameCount, targetWidth, targetHeight, colorFormat, 0);
+  if (SUCCEEDED(hr)) {
+    width = targetWidth;
+    height = targetHeight;
+    hr = CreateSizedResources();
+  }
+  m_frame = m_swapChain->GetCurrentBackBufferIndex() % FrameCount;
+  BeginRecording();
+  return hr;
 }
 
 HRESULT DeviceDX12::CreatePipelineObjects() {

@@ -1,5 +1,7 @@
 #include "RendererDX12Api.h"
 
+#include "RenderSystemDX12.h"
+
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -27,6 +29,13 @@ void RendererDX12_RemoveFrameCallback(RendererDX12FrameCallback callback, void* 
   if (found != g_frameCallbacks.end()) {
     g_frameCallbacks.erase(found);
   }
+}
+
+long RendererDX12_Resize(CRenderSystemBase* renderSystem, unsigned width, unsigned height, bool fullscreen) {
+  if (!renderSystem || renderSystem->Backend() != 3) {
+    return E_INVALIDARG;
+  }
+  return static_cast<RenderSystemDX12*>(renderSystem)->Resize(width, height, fullscreen);
 }
 
 void SetActiveDeviceDX12(DeviceDX12* device) {

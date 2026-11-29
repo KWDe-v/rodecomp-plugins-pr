@@ -41,6 +41,18 @@ HRESULT RenderSystemDX12::Initialize(HWND window) {
   return S_OK;
 }
 
+HRESULT RenderSystemDX12::Resize(UINT width, UINT height, bool fullscreen) {
+  const HRESULT result = this->m_device.Resize(width, height);
+  if (FAILED(result)) {
+    return result;
+  }
+  this->m_fullscreen = fullscreen;
+  // The game's back-buffer surface was sized at creation; the next BackBufferSurface() makes one of the new size.
+  this->m_backBuffer = nullptr;
+  this->TestDevice();
+  return S_OK;
+}
+
 HRESULT RenderSystemDX12::Close() {
   SetActiveDeviceDX12(nullptr);
   this->m_defaultTexture.reset();

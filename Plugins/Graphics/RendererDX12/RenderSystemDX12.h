@@ -32,6 +32,8 @@ public:
   void RestoreDisplayMode() override;
   HRESULT TestDevice() override;
   HRESULT Present(bool option) override;
+  // Resizes the swap chain and its targets to the window's new size, in full screen or not (RendererDX12_Resize).
+  HRESULT Resize(UINT width, UINT height, bool fullscreen);
 
 private:
   DeviceDX12 m_device;
