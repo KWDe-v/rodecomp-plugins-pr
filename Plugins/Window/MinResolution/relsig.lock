@@ -2,7 +2,7 @@
 # relsig-id v1-msvc14.29.30133-2bdb3db7d732
 ?GetOptionInteger@CSession@@QAEHPBDH@Z 90ac9828f0a588c5
 ?LoadOptionInfo@CSession@@QAEXXZ 8cad37f3a8f2980c
-# source b33d1c760e6d971a
+# source da14795d847cc536
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$Address@P8CSession@@AEXXZ@ro@@YAPAXP8CSession@@AEXXZ@Z 93e56a5b52f24625
 @ ??$_Allocate@$07U_Default_allocate_traits@std@@$0A@@std@@YAPAXI@Z 792ccef319c22ac1
@@ -106,6 +106,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
+@ _MinResolution_SmallestHeight f0edc72b9c4f517d
 @ _RoPlugin_Init 43b735ab9bec3e89
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??$Hook@P8CSession@@AEXXZP8SessionHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@P8CSession@@AEXXZP8SessionHook@?A@@AEXXZAAP82@AEXXZPBD@Z bf1e15ab2fb76d08

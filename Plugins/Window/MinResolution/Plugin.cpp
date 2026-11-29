@@ -2,7 +2,10 @@
 // then copies them to the viewport. That check is inline, so after the original the size is recomputed from the same
 // options with WARP's patched limits: the fallback becomes MinWidth x MinHeight and the HEIGHT threshold keeps the
 // same 104-pixel margin below it (MinHeight - 104). With the defaults this is exactly the game's behaviour.
+// MinResolution_SmallestHeight (MinResolutionApi.h) tells other plugins that threshold, e.g. a window resizer that must
+// not let the user pick a height the next start would reject.
 #include "RoPlugin.h"
+#include "MinResolutionApi.h"
 
 #include "Client/Session/Session.h"
 #include "Render/DX7/RenderSystemDX7.h"
@@ -31,6 +34,10 @@ namespace {
       g_viewportHeight = height;
     }
   };
+}
+
+MINRESOLUTION_API int MinResolution_SmallestHeight() {
+  return g_minHeight - kHeightMargin;
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {

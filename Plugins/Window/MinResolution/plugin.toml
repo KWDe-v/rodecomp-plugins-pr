@@ -1,6 +1,6 @@
 name = "MinResolution"
 category = "Window"
-version = "1.0.0"
+version = "1.1.0"
 description = "Changes the client's minimum screen resolution: a HEIGHT more than 104 pixels below the minimum is replaced by the minimum size, 1024x768 by default."
 
 [settings.MinWidth]

@@ -13,9 +13,12 @@
 //   game's plain "apply these settings?" message, MSI_GRAPHIC_SETTING_APPLY.
 // - DragResize (setting, off by default): WindowFrame owns the game window's WindowProc hook and its resizable frame,
 //   so this uses WindowFrame's API (a required dependency) and only when that frame is on. While an edge is dragged
-//   (WM_SIZING) the window keeps the game's current width / height ratio, at least 640 wide; when the drag ends the
-//   game is resized to the window's client size, as Apply does. Maximize makes the largest window of that ratio on its
-//   monitor's work area, centred, instead of filling the screen at another ratio.
+//   (WM_SIZING) DragShape decides the proportions: the game's current width / height ratio kept, kept only from the
+//   corners, or free. The size stays at least 640 wide and as tall as the game keeps at its next start
+//   (CSession::LoadOptionInfo rejects a HEIGHT below 664; MinResolution, when it runs, tells its own threshold through
+//   MinResolution_SmallestHeight, looked up at run time so that plugin stays optional). When the drag ends the game is
+//   resized to the window's client size, as Apply does. Maximize makes the largest window of that ratio on its
+//   monitor's work area, centred, or fills the work area when the shape is free.
 // Render systems (RenderSystemHolder::system->Backend()):
 // - 2, DirectX 9: DeviceOwnerDX9's presentation gets the new size and Windowed flag (full screen: the adapter's mode
 //   of that size), then IDirect3DDevice9Ex::ResetEx, as DeviceOwnerDX9::CheckState does after a mode change. On a 9Ex
@@ -314,8 +317,24 @@ namespace {
 
   // The client width / height the user's window keeps; set from the game's size when a drag starts.
   double g_ratio;
-  // The smallest client width the frame allows (the height follows the ratio).
+  // DragShape setting: how the window's proportions follow a drag.
+  enum class Shape { KeepRatio, CornersKeepRatio, Free };
+  Shape g_shape = Shape::KeepRatio;
+  // The smallest client size the frame allows. The height is the smallest the game keeps at its next start
+  // (CSession::LoadOptionInfo rejects a HEIGHT below 664, or MinResolution's threshold when that plugin runs).
   constexpr int kMinClientWidth = 640;
+  constexpr int kGameSmallestHeight = 664;
+  int g_minClientHeight = kGameSmallestHeight;
+
+  // MinResolution is optional and may load after this plugin, so it is asked when a drag starts, not at init.
+  int SmallestHeight() {
+    if (const HMODULE minResolution = GetModuleHandleA("MinResolution.dll")) {
+      if (const auto smallest = reinterpret_cast<int (*)()>(GetProcAddress(minResolution, "MinResolution_SmallestHeight"))) {
+        return std::max(1, smallest());
+      }
+    }
+    return kGameSmallestHeight;
+  }
 
   // The outer size the frame adds to a client area, for the window's current style.
   SIZE FrameExtra() {
@@ -332,18 +351,33 @@ namespace {
     return 4.0 / 3.0;
   }
 
-  // WM_SIZING: the edge being dragged decides the size, the other side follows the ratio; the opposite edges stay.
+  bool Corner(int edge) {
+    return edge == WMSZ_TOPLEFT || edge == WMSZ_TOPRIGHT || edge == WMSZ_BOTTOMLEFT || edge == WMSZ_BOTTOMRIGHT;
+  }
+
+  // WM_SIZING: the size is kept at least the minimum; with the ratio kept, the dragged edge decides the size and the
+  // other side follows. The edges opposite the dragged one stay where they are.
   void OnSizing(int edge, RECT* rect) {
     if (g_ratio <= 0) {
       g_ratio = CurrentRatio();
+      g_minClientHeight = SmallestHeight();
     }
     const SIZE extra = FrameExtra();
-    int width = std::max(kMinClientWidth, static_cast<int>(rect->right - rect->left - extra.cx));
+    int width = static_cast<int>(rect->right - rect->left - extra.cx);
     int height = static_cast<int>(rect->bottom - rect->top - extra.cy);
-    if (edge == WMSZ_TOP || edge == WMSZ_BOTTOM) {
-      width = std::max(kMinClientWidth, static_cast<int>(height * g_ratio + 0.5));
+    const bool keepRatio = g_shape == Shape::KeepRatio || (g_shape == Shape::CornersKeepRatio && Corner(edge));
+    if (keepRatio) {
+      // Both minimums hold at this ratio: the width that keeps the height at its minimum, if that is larger.
+      const int minWidth = std::max(kMinClientWidth, static_cast<int>(g_minClientHeight * g_ratio + 0.5));
+      if (edge == WMSZ_TOP || edge == WMSZ_BOTTOM) {
+        width = static_cast<int>(height * g_ratio + 0.5);
+      }
+      width = std::max(minWidth, width);
+      height = static_cast<int>(width / g_ratio + 0.5);
+    } else {
+      width = std::max(kMinClientWidth, width);
+      height = std::max(g_minClientHeight, height);
     }
-    height = static_cast<int>(width / g_ratio + 0.5);
     if (edge == WMSZ_LEFT || edge == WMSZ_TOPLEFT || edge == WMSZ_BOTTOMLEFT) {
       rect->left = rect->right - (width + extra.cx);
     } else {
@@ -369,7 +403,8 @@ namespace {
     ResizeGame({width, height, false}, false);
   }
 
-  // Maximize: the largest window of the current ratio on the window's monitor (its work area), centred.
+  // Maximize: the whole work area of the window's monitor when the shape is free, else the largest window of the
+  // current ratio on it, centred.
   void OnMaximize() {
     // A minimized window is restored first, so the frame and client sizes below are real ones.
     if (IsIconic(hWnd)) {
@@ -381,10 +416,13 @@ namespace {
     const RECT& area = monitor.rcWork;
     const SIZE extra = FrameExtra();
     int width = area.right - area.left - extra.cx;
-    int height = static_cast<int>(width / ratio + 0.5);
-    if (height > area.bottom - area.top - extra.cy) {
-      height = area.bottom - area.top - extra.cy;
-      width = static_cast<int>(height * ratio + 0.5);
+    int height = area.bottom - area.top - extra.cy;
+    if (g_shape != Shape::Free) {
+      if (static_cast<int>(width / ratio + 0.5) <= height) {
+        height = static_cast<int>(width / ratio + 0.5);
+      } else {
+        width = static_cast<int>(height * ratio + 0.5);
+      }
     }
     const int outerWidth = width + extra.cx;
     const int outerHeight = height + extra.cy;
@@ -422,10 +460,13 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   if (host->SettingBool(kName, "DragResize")) {
     if (WindowFrame_Resizable()) {
+      const char* shape = host->SettingString(kName, "DragShape");
+      g_shape = std::strcmp(shape, "Free") == 0 ? Shape::Free : std::strcmp(shape, "Corners") == 0 ? Shape::CornersKeepRatio : Shape::KeepRatio;
       WindowFrame_OnSizing(&OnSizing);
       WindowFrame_OnResized(&OnResized);
       WindowFrame_OnMaximize(&OnMaximize);
-      host->Log("%s: the window can be resized by its edges, keeping its ratio", kName);
+      host->Log("%s: the window can be resized by its edges (%s), at least %d wide and as tall as the next start accepts", kName, shape,
+                kMinClientWidth);
     } else {
       host->Log("%s: DragResize needs WindowFrame's \"Resizable frame with system menu\", which is off", kName);
     }
