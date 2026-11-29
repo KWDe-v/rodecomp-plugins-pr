@@ -52,33 +52,38 @@ impl Default for Repository {
 }
 
 impl Repository {
-    /// `owner/name`, or a GitHub URL (`https://github.com/owner/name`, with or without `.git` or a trailing path).
+    /// A GitHub git URL: `https://github.com/owner/name.git` (`.git`, a trailing `/` and `http://` are accepted too).
     pub fn parse(text: &str) -> Result<Repository, String> {
-        let text = text.trim().trim_end_matches('/');
-        let path = ["https://github.com/", "http://github.com/", "github.com/"]
+        let text = text.trim();
+        let invalid = || format!("'{text}' is not a GitHub git URL (like {})", Repository::default().git_url());
+        let path = ["https://github.com/", "http://github.com/"]
             .iter()
             .find_map(|prefix| text.strip_prefix(prefix))
-            .unwrap_or(text);
-        let mut parts = path.split('/');
-        let (Some(owner), Some(name)) = (parts.next(), parts.next()) else {
-            return Err(format!("'{text}' is not a GitHub repository (owner/name or https://github.com/owner/name)"));
-        };
-        let name = name.strip_suffix(".git").unwrap_or(name);
+            .ok_or_else(invalid)?;
+        let path = path.trim_end_matches('/');
+        let path = path.strip_suffix(".git").unwrap_or(path);
+        let (owner, name) = path.split_once('/').ok_or_else(invalid)?;
         // GitHub's own characters; `.` and `..` would make the API URL point elsewhere.
         let valid = |part: &str| {
             !part.is_empty() && part != "." && part != ".." && part.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
         };
         if !valid(owner) || !valid(name) {
-            return Err(format!("'{text}' is not a GitHub repository (owner/name or https://github.com/owner/name)"));
+            return Err(invalid());
         }
         Ok(Repository { owner: owner.to_owned(), name: name.to_owned() })
     }
 
-    /// `owner/name`, what [`Repository::parse`] reads back.
+    /// `owner/name`, for messages.
     pub fn slug(&self) -> String {
         format!("{}/{}", self.owner, self.name)
     }
 
+    /// `https://github.com/owner/name.git`: what the user types and [`Repository::parse`] reads back.
+    pub fn git_url(&self) -> String {
+        format!("https://github.com/{}.git", self.slug())
+    }
+
+    /// The repository's web page.
     pub fn url(&self) -> String {
         format!("https://github.com/{}", self.slug())
     }
@@ -255,6 +260,8 @@ impl Installed {
         let string = |key: &str| document.get(key).and_then(Item::as_str).map(str::to_owned).ok_or_else(|| format!("no {key}"));
         let mut installed = Installed {
             repository: match document.get("repository").and_then(Item::as_str) {
+                // `owner/name`: how the first version with repositories stored it.
+                Some(text) if !text.contains("://") => Repository::parse(&format!("https://github.com/{text}"))?,
                 Some(text) => Repository::parse(text)?,
                 None => Repository::default(),
             },
@@ -284,7 +291,7 @@ impl Installed {
 
     fn to_toml(&self) -> String {
         let mut document = DocumentMut::new();
-        document["repository"] = toml_edit::value(self.repository.slug());
+        document["repository"] = toml_edit::value(self.repository.git_url());
         document["commit"] = toml_edit::value(&self.commit);
         document["version"] = toml_edit::value(self.version.as_setting());
         document["rules"] = toml_edit::value(i64::from(self.rules));
@@ -1227,12 +1234,13 @@ mod tests {
     #[test]
     fn repository_parse() {
         let fork = Repository { owner: "someone".into(), name: "RO-fr.trans".into() };
-        for text in ["someone/RO-fr.trans", "https://github.com/someone/RO-fr.trans", "github.com/someone/RO-fr.trans.git", "https://github.com/someone/RO-fr.trans/tree/main/"] {
+        for text in ["https://github.com/someone/RO-fr.trans.git", "https://github.com/someone/RO-fr.trans", " http://github.com/someone/RO-fr.trans/ "] {
             assert_eq!(Repository::parse(text), Ok(fork.clone()), "{text}");
         }
-        assert_eq!(fork.slug(), "someone/RO-fr.trans");
+        assert_eq!(fork.git_url(), "https://github.com/someone/RO-fr.trans.git");
+        assert_eq!(Repository::parse(&fork.git_url()), Ok(fork.clone()));
         assert!(Repository::default().is_default() && !fork.is_default());
-        for bad in ["", "ROenglishRE", "https://gitlab.com/a/b", "a/b c", "../b"] {
+        for bad in ["", "someone/RO-fr.trans", "github.com/a/b", "https://gitlab.com/a/b.git", "https://github.com/a", "https://github.com/a/b c.git", "https://github.com/../b.git", "https://github.com/a/b/tree/main"] {
             assert!(Repository::parse(bad).is_err(), "{bad}");
         }
         // recommended is llchrisll's commit: refused for another repository, before any network call.
@@ -1251,7 +1259,11 @@ mod tests {
             files: BTreeMap::from([("data/texture/\u{FFFD}\u{FFFD}/a \"b\".bmp".to_owned(), record(5, "ff"))]),
             backups: BTreeSet::from(["tipoftheday.txt".to_owned()]),
         };
-        assert_eq!(Installed::parse(&installed.to_toml()).unwrap(), installed);
+        let text = installed.to_toml();
+        assert!(text.contains("repository = \"https://github.com/someone/fork.git\""), "{text}");
+        assert_eq!(Installed::parse(&text).unwrap(), installed);
+        // `owner/name`, as the first version with repositories wrote it, still reads.
+        assert_eq!(Installed::parse(&text.replace("https://github.com/someone/fork.git", "someone/fork")).unwrap(), installed);
         assert_eq!(installed.short_commit(), "0684edd");
         assert!(is_date(installed.date()), "{}", installed.installed);
 

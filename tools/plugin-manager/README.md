@@ -104,13 +104,13 @@ While it runs, a progress modal shows (the work is off the UI thread).
 Click **EN** in the top bar to install a fan translation from GitHub, by default llchrisll's
 [ROenglishRE](https://github.com/llchrisll/ROenglishRE). It downloads about 70 MB; close the game first.
 
-- **Repository:** any GitHub repository laid out like ROenglishRE (a fork, another language), as `owner/name` or its
-  URL. One in another layout is refused before anything is copied.
+- **Repository:** any GitHub repository laid out like ROenglishRE (a fork, another language), as its git URL
+  (`https://github.com/owner/name.git`). One in another layout is refused before anything is copied.
 - **Version:** for ROenglishRE keep *Recommended*, the one tested with this client; elsewhere, *Latest* or a commit.
 - **Update** replaces only what changed. **Remove** deletes it and puts back any of your files it replaced.
 - Your server settings (`clientinfo.xml`, `DATA.INI`) are never touched.
 
-Command line: `ro-plugins translation install|update|remove|status|versions [--repo owner/name] [--version
+Command line: `ro-plugins translation install|update|remove|status|versions [--repo <git URL>] [--version
 recommended|latest|<sha>]`.
 
 ## GUI
