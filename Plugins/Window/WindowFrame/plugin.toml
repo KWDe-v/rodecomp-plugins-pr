@@ -1,6 +1,6 @@
 name = "WindowFrame"
 category = "Window"
-version = "2.1.0"
+version = "2.2.0"
 description = "Main window tweaks: custom title, small tool-window title bar, resizable frame with minimize/maximize buttons, borderless full screen."
 libs = ["user32.lib"]
 

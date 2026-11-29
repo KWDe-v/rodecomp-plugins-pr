@@ -11,6 +11,11 @@
 //   the original (restart).
 // - LookupMessage (hooked): while the graphics page has only such a change, the restart warning is replaced by the
 //   game's plain "apply these settings?" message, MSI_GRAPHIC_SETTING_APPLY.
+// - DragResize (setting, off by default): WindowFrame owns the game window's WindowProc hook and its resizable frame,
+//   so this uses WindowFrame's API (a required dependency) and only when that frame is on. While an edge is dragged
+//   (WM_SIZING) the window keeps the game's current width / height ratio, at least 640 wide; when the drag ends the
+//   game is resized to the window's client size, as Apply does. Maximize makes the largest window of that ratio on its
+//   monitor's work area, centred, instead of filling the screen at another ratio.
 // Render systems (RenderSystemHolder::system->Backend()):
 // - 2, DirectX 9: DeviceOwnerDX9's presentation gets the new size and Windowed flag (full screen: the adapter's mode
 //   of that size), then IDirect3DDevice9Ex::ResetEx, as DeviceOwnerDX9::CheckState does after a mode change. On a 9Ex
@@ -28,6 +33,7 @@
 #include <d3d9.h>
 
 #include "ResizeDX7.h"
+#include "WindowFrameApi.h"
 
 #include "Client/Application/ApplicationWindow.h"
 #include "Client/Application/Launcher.h"
@@ -230,65 +236,164 @@ namespace {
     return mode.width > 0 && mode.height > 0;
   }
 
+  // Resizes the running game to `mode`: the window (unless the user already sized it by dragging), the render system,
+  // the renderer's viewport and the UI, and stores the mode where the original does (also what the game saves on
+  // exit). False, with the window put back, when Windows keeps the window smaller or the render system fails.
+  bool ResizeGame(const Mode& mode, bool placeWindow) {
+    RenderSystemHolder* holder = g_getRenderSystemHolder();
+    CRenderSystemBase* system = holder ? holder->system : nullptr;
+    if (!system) {
+      return false;
+    }
+    const int backend = system->Backend();
+    const Mode old = {static_cast<int>(system->Width()), static_cast<int>(system->Height()), g_configuredFullscreen != 0};
+
+    if (placeWindow) {
+      PlaceWindow(mode);
+    } else {
+      // The size the user dragged to is the size WM_GETMINMAXINFO must allow from now on.
+      GetWindowRect(hWnd, &Rect);
+    }
+    if (!mode.fullscreen && !ClientIs(mode)) {
+      // Windows kept the window smaller (a mode larger than the desktop): the image would be stretched into it.
+      RECT client;
+      GetClientRect(hWnd, &client);
+      g_host->Log("%s: the window can only be %ldx%ld, not %dx%d", kName, client.right, client.bottom, mode.width, mode.height);
+      PlaceWindow(old);
+      return false;
+    }
+    HRESULT result;
+    switch (backend) {
+    case kBackendDX9:
+      result = ResizeDX9(system, mode);
+      break;
+    case kBackendDX12:
+      result = ResizeDX12(system, mode);
+      break;
+    case kBackendDX7:
+      result = ResizeDX7(mode.width, mode.height, mode.fullscreen);
+      break;
+    default:
+      result = E_NOTIMPL;
+      break;
+    }
+    if (FAILED(result)) {
+      g_host->Log("%s: resizing to %dx%d%s failed (0x%08X)", kName, mode.width, mode.height, mode.fullscreen ? " full screen" : "",
+                  static_cast<unsigned>(result));
+      PlaceWindow(old);
+      return false;
+    }
+
+    g_configuredScreenWidth = mode.width;
+    g_configuredScreenHeight = mode.height;
+    g_configuredFullscreen = mode.fullscreen;
+    g_viewportWidth = mode.width;
+    g_viewportHeight = mode.height;
+    g_renderer->SetSize(static_cast<int>(system->Width()), static_cast<int>(system->Height()));
+    FitInterface(old.width, old.height, mode);
+    g_host->Log("%s: now %ux%u%s", kName, system->Width(), system->Height(), mode.fullscreen ? " full screen" : "");
+    return true;
+  }
+
   struct GraphicsPageHook : GameSettingsUI::CUIGraphicsPage {
     void ApplySettingsDetour() {
       Mode mode;
-      if (!LiveChange(this, mode)) {
+      if (!LiveChange(this, mode) || !ResizeGame(mode, true)) {
+        // Not a live change, or it could not be applied: the game's restart.
         (this->*g_applySettings)();
         return;
       }
-
-      RenderSystemHolder* holder = g_getRenderSystemHolder();
-      CRenderSystemBase* system = holder->system;
-      const int backend = system->Backend();
-      const Mode old = {static_cast<int>(system->Width()), static_cast<int>(system->Height()), g_configuredFullscreen != 0};
-
-      PlaceWindow(mode);
-      if (!mode.fullscreen && !ClientIs(mode)) {
-        // Windows kept the window smaller (a mode larger than the desktop): the image would be stretched into it.
-        RECT client;
-        GetClientRect(hWnd, &client);
-        g_host->Log("%s: the window can only be %ldx%ld, not %dx%d; restarting as the game does", kName, client.right, client.bottom,
-                    mode.width, mode.height);
-        PlaceWindow(old);
-        (this->*g_applySettings)();
-        return;
-      }
-      HRESULT result;
-      switch (backend) {
-      case kBackendDX9:
-        result = ResizeDX9(system, mode);
-        break;
-      case kBackendDX12:
-        result = ResizeDX12(system, mode);
-        break;
-      default:
-        result = ResizeDX7(mode.width, mode.height, mode.fullscreen);
-        break;
-      }
-      if (FAILED(result)) {
-        g_host->Log("%s: resizing to %dx%d%s failed (0x%08X), restarting as the game does", kName, mode.width, mode.height,
-                    mode.fullscreen ? " full screen" : "", static_cast<unsigned>(result));
-        PlaceWindow(old);
-        (this->*g_applySettings)();
-        return;
-      }
-
-      // What the original stores, without the restart; the game writes these to its options on exit.
+      // The rest of what the original stores, without the restart.
       GameSettingsUI::CUIGroupGraphics* graphics = this->m_graphics;
       graphics->m_mode = graphics->m_pendingMode;
-      g_configuredScreenWidth = mode.width;
-      g_configuredScreenHeight = mode.height;
       g_configuredBitsPerPixel = graphics->m_pendingMode.bitsPerPixel;
-      g_configuredFullscreen = mode.fullscreen;
-      g_viewportWidth = mode.width;
-      g_viewportHeight = mode.height;
-
-      g_renderer->SetSize(static_cast<int>(system->Width()), static_cast<int>(system->Height()));
-      FitInterface(old.width, old.height, mode);
-      g_host->Log("%s: now %ux%u%s", kName, system->Width(), system->Height(), mode.fullscreen ? " full screen" : "");
     }
   };
+
+  // ---- DragResize: the resizable frame (WindowFrame) keeps the current ratio and resizes the game on release ----
+
+  // The client width / height the user's window keeps; set from the game's size when a drag starts.
+  double g_ratio;
+  // The smallest client width the frame allows (the height follows the ratio).
+  constexpr int kMinClientWidth = 640;
+
+  // The outer size the frame adds to a client area, for the window's current style.
+  SIZE FrameExtra() {
+    RECT rect = {0, 0, 0, 0};
+    AdjustWindowRectEx(&rect, static_cast<DWORD>(GetWindowLongA(hWnd, GWL_STYLE)), FALSE, static_cast<DWORD>(GetWindowLongA(hWnd, GWL_EXSTYLE)));
+    return {rect.right - rect.left, rect.bottom - rect.top};
+  }
+
+  double CurrentRatio() {
+    RenderSystemHolder* holder = g_getRenderSystemHolder();
+    if (holder && holder->system && holder->system->Height()) {
+      return static_cast<double>(holder->system->Width()) / holder->system->Height();
+    }
+    return 4.0 / 3.0;
+  }
+
+  // WM_SIZING: the edge being dragged decides the size, the other side follows the ratio; the opposite edges stay.
+  void OnSizing(int edge, RECT* rect) {
+    if (g_ratio <= 0) {
+      g_ratio = CurrentRatio();
+    }
+    const SIZE extra = FrameExtra();
+    int width = std::max(kMinClientWidth, static_cast<int>(rect->right - rect->left - extra.cx));
+    int height = static_cast<int>(rect->bottom - rect->top - extra.cy);
+    if (edge == WMSZ_TOP || edge == WMSZ_BOTTOM) {
+      width = std::max(kMinClientWidth, static_cast<int>(height * g_ratio + 0.5));
+    }
+    height = static_cast<int>(width / g_ratio + 0.5);
+    if (edge == WMSZ_LEFT || edge == WMSZ_TOPLEFT || edge == WMSZ_BOTTOMLEFT) {
+      rect->left = rect->right - (width + extra.cx);
+    } else {
+      rect->right = rect->left + width + extra.cx;
+    }
+    if (edge == WMSZ_TOP || edge == WMSZ_TOPLEFT || edge == WMSZ_TOPRIGHT) {
+      rect->top = rect->bottom - (height + extra.cy);
+    } else {
+      rect->bottom = rect->top + height + extra.cy;
+    }
+  }
+
+  // The end of a drag: the game takes the window's client size.
+  void OnResized(int width, int height) {
+    g_ratio = 0;
+    if (width <= 0 || height <= 0 || IsIconic(hWnd)) {
+      return;
+    }
+    RenderSystemHolder* holder = g_getRenderSystemHolder();
+    if (!holder || !holder->system || (static_cast<int>(holder->system->Width()) == width && static_cast<int>(holder->system->Height()) == height)) {
+      return;
+    }
+    ResizeGame({width, height, false}, false);
+  }
+
+  // Maximize: the largest window of the current ratio on the window's monitor (its work area), centred.
+  void OnMaximize() {
+    // A minimized window is restored first, so the frame and client sizes below are real ones.
+    if (IsIconic(hWnd)) {
+      ShowWindow(hWnd, SW_RESTORE);
+    }
+    const double ratio = CurrentRatio();
+    MONITORINFO monitor = {sizeof(monitor)};
+    GetMonitorInfoA(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &monitor);
+    const RECT& area = monitor.rcWork;
+    const SIZE extra = FrameExtra();
+    int width = area.right - area.left - extra.cx;
+    int height = static_cast<int>(width / ratio + 0.5);
+    if (height > area.bottom - area.top - extra.cy) {
+      height = area.bottom - area.top - extra.cy;
+      width = static_cast<int>(height * ratio + 0.5);
+    }
+    const int outerWidth = width + extra.cx;
+    const int outerHeight = height + extra.cy;
+    const int x = area.left + (area.right - area.left - outerWidth) / 2;
+    const int y = area.top + (area.bottom - area.top - outerHeight) / 2;
+    SetRect(&Rect, x, y, x + outerWidth, y + outerHeight);
+    SetWindowPos(hWnd, nullptr, x, y, outerWidth, outerHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+    ResizeGame({width, height, false}, false);
+  }
 
   // CUIGameSettingsUI::OnApply asks MSI_GRAPHIC_SETTING_WARNING_RESTART when the graphics page is modified. It is
   // asked right before ApplySettings, so the page is known from the settings window it belongs to.
@@ -305,11 +410,25 @@ namespace {
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
+  if (host->version < 6) {
+    host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
+    return false;
+  }
   g_host = host;
   g_getRenderSystemHolder = reinterpret_cast<RenderSystemHolder* (*)()>(host->Resolve("?GetRenderSystemHolder@@YAPAURenderSystemHolder@@XZ"));
   if (!g_getRenderSystemHolder) {
     host->Log("%s: GetRenderSystemHolder not found", kName);
     return false;
+  }
+  if (host->SettingBool(kName, "DragResize")) {
+    if (WindowFrame_Resizable()) {
+      WindowFrame_OnSizing(&OnSizing);
+      WindowFrame_OnResized(&OnResized);
+      WindowFrame_OnMaximize(&OnMaximize);
+      host->Log("%s: the window can be resized by its edges, keeping its ratio", kName);
+    } else {
+      host->Log("%s: DragResize needs WindowFrame's \"Resizable frame with system menu\", which is off", kName);
+    }
   }
   return ro::Hook(host, &GameSettingsUI::CUIGraphicsPage::ApplySettings, &GraphicsPageHook::ApplySettingsDetour, g_applySettings, kName) &&
          ro::Hook(host, &LookupMessage, &LookupMessageDetour, g_lookupMessage, kName);

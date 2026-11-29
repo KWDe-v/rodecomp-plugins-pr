@@ -3,7 +3,7 @@
 ?GetRenderSystemHolder@@YAPAURenderSystemHolder@@XZ 3297fe2a6f2da39f
 ?IsWindowed@RenderSystemHolder@@QBE_NXZ a49f410daedcd6db
 ?WindowProc@@YGJPAUHWND__@@IIJ@Z 552de3423b4add10
-# source 8d8fad304e796161
+# source b15f52b8ac170cf5
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$Address@P6GJPAUHWND__@@IIJ@Z@ro@@YAPAXP6GJPAUHWND__@@IIJ@Z@Z 93e56a5b52f24625
 @ ??$Hook@P6GJPAUHWND__@@IIJ@ZP6GJ0IIJ@Z@ro@@YA_NPBURoHostApi@@P6GJPAUHWND__@@IIJ@Z2AAP6GJ1IIJ@ZPBD@Z bf1e15ab2fb76d08
@@ -109,13 +109,20 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init 76ac860fef289cee
+@ _RoPlugin_Init ad044968af40330f
+@ _WindowFrame_OnMaximize f9c53f4d65386a5e
+@ _WindowFrame_OnResized 6600352e5fdc6c3b
+@ _WindowFrame_OnSizing 84c18cef85fc3112
+@ _WindowFrame_Resizable 0ccf34123cdd6efc
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??__Eg_bound@?A@@YAXXZ 5bec7a7193b1c4b0
 @ static:?CreateWindowExHook@?A@@YGPAUHWND__@@KPBD0KHHHHPAU2@PAUHMENU__@@PAUHINSTANCE__@@PAX@Z dcbe013dcc1c51c5
-@ static:?IsWindowed@?A@@YA_NXZ cbd2562d26cc2d20
+@ static:?FullScreen@?A@@YA_NXZ cbd2562d26cc2d20
+@ static:?InWindow@?A@@YA_NXZ 74d599a0d736169f
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
-@ static:?WindowProcHook@?A@@YGJPAUHWND__@@IIJ@Z 785630c478488b77
+@ static:?ReportClientSize@?A@@YAXPAUHWND__@@@Z ce0374e75faee34a
+@ static:?SizingEdge@?A@@YA_NJ@Z 196dde6961a7cd1d
+@ static:?WindowProcHook@?A@@YGJPAUHWND__@@IIJ@Z 9ff59855a30a2d94
 @ static:__ehhandler$??$_Deallocate@$07$0A@@std@@YAXPAXI@Z 181c3af07ec6dfac
 @ static:__ehhandler$??0bad_alloc@std@@AAE@QBD@Z c224bd148281feab
 @ static:__ehhandler$??0bad_alloc@std@@QAE@ABV01@@Z 1e676d94890876ae
