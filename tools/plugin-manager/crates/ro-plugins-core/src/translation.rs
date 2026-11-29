@@ -475,7 +475,7 @@ pub fn overlay<'a>(paths: impl IntoIterator<Item = &'a str> + Clone, compatibili
 const ADDITIONS_SKIPPED: &[&str] = &["lua files/skillinfoz/jobinheritlist.lub", "lua files/stateicon/stateiconimginfo.lub"];
 
 /// Version of the overlay rules above: bump it when they change what a commit installs, so `update` re-applies.
-pub const RULES: u32 = 9;
+pub const RULES: u32 = 10;
 
 /// `PrivateAirplane 20260520.lub`: a variant AdditionsGenerator.bat copies over the undated file for other client
 /// dates (2026-05-20 on, 2017-06-14 and before, 2026-07-15 on); the undated files are the ones for this client.
@@ -928,6 +928,10 @@ pub fn apply_zip(
     let compatibility = compatibility_for(&dates, EXE_DATE)
         .ok_or_else(|| Refused::new(format!("{} has no compatibility folder for a {EXE_DATE} client", repository.slug())))?;
     let sources = overlay(names, &compatibility);
+    let message_source = repository.is_folder() && paths.iter().any(|path| path == MESSAGE_SOURCE);
+    if message_source && !sources.contains_key(MESSAGE_TABLE) {
+        out.push(format!("warning: {MESSAGE_SOURCE} not used: the overlay has no {MESSAGE_TABLE} to replace"));
+    }
 
     // Names as the client opens them on this machine; two repository names may become one.
     let code_page = ansi_code_page();
@@ -953,8 +957,21 @@ pub fn apply_zip(
     let mut records: BTreeMap<String, FileRecord> = BTreeMap::new();
     let mut to_back_up: Vec<String> = Vec::new();
     let (mut new, mut changed, mut kept) = (0, 0, 0);
+    // A folder's edited message source wins over the shipped, encoded csv (ROenglishRE's Tools/msgstringtable/encode.py,
+    // done here so neither Python nor the folder's code runs).
+    let built_messages = if message_source && sources.contains_key(MESSAGE_TABLE) {
+        let text = files.read(MESSAGE_SOURCE)?;
+        let csv = encode_message_table(&String::from_utf8_lossy(&text)).map_err(|why| Refused::new(format!("{MESSAGE_SOURCE}: {why}")))?;
+        out.push(format!("{MESSAGE_TABLE} built from {MESSAGE_SOURCE}"));
+        Some(csv.into_bytes())
+    } else {
+        None
+    };
     for (disk, source) in planned.values() {
-        let bytes = files.read(&source.repo)?;
+        let bytes = match &built_messages {
+            Some(csv) if source.target.eq_ignore_ascii_case(MESSAGE_TABLE) => csv.clone(),
+            _ => files.read(&source.repo)?,
+        };
         let record = FileRecord { size: bytes.len() as u64, sha256: hex(&Sha256::digest(&bytes)) };
         let target = client_path(&client.dir, disk);
         let disk_size = fs::metadata(&target).ok().filter(|meta| meta.is_file()).map(|meta| meta.len());
@@ -1130,6 +1147,72 @@ fn configure(client: &Client, processes: &Processes, out: &mut Vec<String>) -> R
         out.push("plugin settings already set".to_owned());
     }
     Ok(())
+}
+
+/// The message table the client reads (`ImportMessageTable`), and the plain source ROenglishRE builds it from.
+const MESSAGE_TABLE: &str = "data/msgstringtable.csv";
+const MESSAGE_SOURCE: &str = "Tools/msgstringtable/msgstringtable.txt";
+
+/// What `encode.py` writes for `text`: per CSV row (Python's `csv` dialect: `,`, `"` quoting with `""`), the first two
+/// fields as Base64 of their UTF-8, `id,message\n`. Blank lines are skipped; a row with one field is an error.
+fn encode_message_table(text: &str) -> Result<String, String> {
+    let mut out = String::with_capacity(text.len() * 4 / 3 + 64);
+    let mut chars = text.chars().peekable();
+    let mut line = 1;
+    while chars.peek().is_some() {
+        let start = line;
+        let mut fields = vec![String::new()];
+        let (mut quoted, mut was_quoted) = (false, false);
+        while let Some(c) = chars.next() {
+            let field = fields.last_mut().unwrap();
+            match c {
+                '"' if quoted => {
+                    if chars.peek() == Some(&'"') {
+                        chars.next();
+                        field.push('"');
+                    } else {
+                        quoted = false;
+                    }
+                }
+                '"' if field.is_empty() && !was_quoted => (quoted, was_quoted) = (true, true),
+                '\n' if quoted => {
+                    line += 1;
+                    field.push('\n');
+                }
+                ',' if !quoted => {
+                    fields.push(String::new());
+                    was_quoted = false;
+                }
+                '\r' if !quoted && chars.peek() == Some(&'\n') => {}
+                '\r' | '\n' if !quoted => {
+                    line += 1;
+                    break;
+                }
+                _ => field.push(c),
+            }
+        }
+        if fields.len() == 1 && fields[0].is_empty() && !was_quoted {
+            continue;
+        }
+        let [id, message, ..] = fields.as_slice() else { return Err(format!("line {start}: no message after the name")) };
+        out.push_str(&base64(id.as_bytes()));
+        out.push(',');
+        out.push_str(&base64(message.as_bytes()));
+        out.push('\n');
+    }
+    Ok(out)
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (chunk[0] as u32) << 16 | (*chunk.get(1).unwrap_or(&0) as u32) << 8 | *chunk.get(2).unwrap_or(&0) as u32;
+        for index in 0..4 {
+            out.push(if index <= chunk.len() { ALPHABET[(n >> (18 - 6 * index) & 63) as usize] as char } else { '=' });
+        }
+    }
+    out
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -1359,6 +1442,8 @@ mod tests {
         dir.write("client/plugins/disabled.txt", "");
         dir.write("repo/Translation/Renewal/data/a.txt", "a1");
         dir.write("repo/Translation/Compatibility/2025-12-17/SystemEN/spopup.lub", "s");
+        dir.write("repo/Translation/Compatibility/2023-08-02/data/msgstringtable.csv", "shipped");
+        dir.write("repo/Tools/msgstringtable/msgstringtable.txt", "MSI_DO_YOU_AGREE,\"RODECOMP TEST!\"\r\n");
         dir.write("repo/.git/HEAD", "ref");
         let client = Client::new(dir.path().join("client"));
         let folder = dir.path().join("repo");
@@ -1373,9 +1458,23 @@ mod tests {
         let installed = Installed::read(&client.plugins).unwrap().unwrap();
         assert_eq!(installed.repository, repository);
         assert!(!dir.path().join("client/HEAD").exists() && !dir.path().join("client/.git").exists());
+        // The edited source replaces the shipped csv, encoded as encode.py does.
+        assert_eq!(fs::read_to_string(dir.path().join("client/data/msgstringtable.csv")).unwrap(), "TVNJX0RPX1lPVV9BR1JFRQ==,Uk9ERUNPTVAgVEVTVCE=\n");
         // Editing a file changes the fingerprint, so an update re-reads the folder.
         dir.write("repo/Translation/Renewal/data/a.txt", "a22");
         assert_ne!(commit_for(&repository, &Version::Latest).unwrap(), first);
+    }
+
+    #[test]
+    fn message_table_encoding() {
+        // Expected lines from ROenglishRE's Tools/msgstringtable/encode.py on the same rows (it stops at a blank line,
+        // which is skipped here).
+        let text = "A,\"x, \"\"y\"\"\"\r\n\r\nB,é\nC,\"two\nlines\"\nD,1,extra\n";
+        assert_eq!(
+            encode_message_table(text).unwrap(),
+            "QQ==,eCwgInki\nQg==,w6k=\nQw==,dHdvCmxpbmVz\nRA==,MQ==\n"
+        );
+        assert!(encode_message_table("A,ok\nlonely\n").unwrap_err().contains("line 2"));
     }
 
     #[test]
