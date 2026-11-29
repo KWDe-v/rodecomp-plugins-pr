@@ -101,15 +101,19 @@ While it runs, a progress modal shows (the work is off the UI thread).
 
 ## English translation
 
-The **English** button in the top bar (or `ro-plugins translation install|update|remove|status`) installs
+The **English** button in the top bar (or `ro-plugins translation install|update|remove|status|versions`) installs
 llchrisll's fan translation [ROenglishRE](https://github.com/llchrisll/ROenglishRE) (Renewal) into the game folder,
 downloaded from GitHub on your machine (about 70 MB, no git needed).
+
+- **Version:** *Recommended* (the default) is the commit tested with this client (2026-11-07). Older commits don't
+  load on it: the client's own data is newer than they are. *Latest* follows the project, or pick any commit from the
+  list (`translation versions`, then `--version <sha>`). The choice is kept.
 
 - **Install** copies the files the project's own `Tools/ClientGenerator.bat` would pick for this client, plus the
   `cls\` files LuaOverrides loads. It never touches `DATA.ini` or `data\clientinfo.xml`.
 - It turns on ReadDataFolderFirst, CustomPaths and LuaOverrides, and points CustomPaths at the English `SystemEN\`
   files (items, maps, quests, achievements…).
-- **Update** downloads only when the project has a new commit and writes only what changed. Your own files are
+- **Update** downloads only when the chosen version points to a new commit and writes only what changed. Your own files are
   backed up to `plugins\translation-backup\` before the first overwrite; **Remove** puts them back.
 - What was installed is listed in `plugins\translation.toml`. The game must be closed.
 

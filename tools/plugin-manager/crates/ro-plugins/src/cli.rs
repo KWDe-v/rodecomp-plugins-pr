@@ -9,7 +9,7 @@ use ro_plugins_core::manifest::{self, is_disabled};
 use ro_plugins_core::ops::{Client, EXIT_OK, EXIT_USAGE, Outcome, Refused, parenthesised};
 use ro_plugins_core::resolve;
 use ro_plugins_core::status::{Processes, freshness};
-use ro_plugins_core::translation::{self, Installed, Mode, Progress};
+use ro_plugins_core::translation::{self, Installed, Mode, Progress, Version};
 
 use crate::{elevate, paths};
 
@@ -78,10 +78,14 @@ pub enum Command {
     Restore,
     /// The English fan translation by llchrisll (github.com/llchrisll/ROenglishRE, Renewal): install or update downloads
     /// it from GitHub into data\ and SystemEN\ and turns on ReadDataFolderFirst, CustomPaths and LuaOverrides; remove
-    /// deletes its files and restores yours (plugin settings stay)
+    /// deletes its files and restores yours (plugin settings stay); versions lists the commits to choose from
     Translation {
         #[arg(value_enum)]
         action: TranslationAction,
+        /// The version for install/update: recommended (made for this client), latest, or a commit sha from
+        /// `translation versions`. Kept: a later update follows it. Default: the installed one, else recommended
+        #[arg(long)]
+        version: Option<String>,
     },
     /// Internal: setup/update/restore in the elevated copy started by setup/update/restore
     #[command(hide = true)]
@@ -103,6 +107,7 @@ pub enum TranslationAction {
     Update,
     Remove,
     Status,
+    Versions,
 }
 
 /// Paths as plugins.py printed them (pathlib uses backslashes on Windows).
@@ -185,7 +190,7 @@ pub fn run(args: Args, command: Command) -> i32 {
                 return EXIT_USAGE;
             }
         },
-        Command::Translation { action } => translation_command(&client, action, &processes(), &mut out),
+        Command::Translation { action, version } => translation_command(&client, action, version.as_deref(), &processes(), &mut out),
     };
     for line in &out {
         println!("{line}");
@@ -210,8 +215,9 @@ fn exe_line(exe: Option<&Path>, out: &mut Vec<String>) {
     }
 }
 
-/// `translation install|update|remove|status`; downloads show their progress on stderr.
-fn translation_command(client: &Client, action: TranslationAction, processes: &Processes, out: &mut Vec<String>) -> Outcome {
+/// `translation install|update|remove|status|versions`; downloads show their progress on stderr.
+fn translation_command(client: &Client, action: TranslationAction, version: Option<&str>, processes: &Processes, out: &mut Vec<String>) -> Outcome {
+    let version = version.map(Version::parse).transpose().map_err(Refused::new)?;
     let mut progress = |state: Progress| {
         let line = if state.to_extract > 0 {
             format!("extracting {}/{} files", state.extracted, state.to_extract)
@@ -226,24 +232,47 @@ fn translation_command(client: &Client, action: TranslationAction, processes: &P
         let _ = stderr.flush();
     };
     let outcome = match action {
-        TranslationAction::Install => translation::sync(client, Mode::Install, processes, &mut progress, out),
-        TranslationAction::Update => translation::sync(client, Mode::Update, processes, &mut progress, out),
+        TranslationAction::Install => {
+            let version = version.or_else(|| Some(Version::Pinned(translation::RECOMMENDED.to_owned())));
+            translation::sync(client, Mode::Install, version, processes, &mut progress, out)
+        }
+        TranslationAction::Update => translation::sync(client, Mode::Update, version, processes, &mut progress, out),
         TranslationAction::Remove => translation::remove(client, processes, out),
+        TranslationAction::Versions => {
+            let commits = translation::recent_commits(30).map_err(Refused::new)?;
+            let installed = Installed::read(&client.plugins).map_err(Refused::new)?.map(|installed| installed.commit);
+            for (index, commit) in commits.iter().enumerate() {
+                let mut tags = Vec::new();
+                if index == 0 {
+                    tags.push("latest");
+                }
+                if commit.sha == translation::RECOMMENDED {
+                    tags.push("recommended");
+                }
+                if installed.as_deref() == Some(commit.sha.as_str()) {
+                    tags.push("installed");
+                }
+                let tags = if tags.is_empty() { String::new() } else { format!("  [{}]", tags.join(", ")) };
+                out.push(format!("{}  {}  {}{tags}", &commit.sha[..7], commit.date, commit.title));
+            }
+            Ok(EXIT_OK)
+        }
         TranslationAction::Status => {
             match Installed::read(&client.plugins).map_err(Refused::new)? {
                 None => out.push("translation: not installed".to_owned()),
                 Some(installed) => {
                     out.push(format!(
-                        "translation: commit {} (compatibility {}), installed {}, {} files, {} of your files backed up",
+                        "translation: commit {} (version {}, compatibility {}), installed {}, {} files, {} of your files backed up",
                         installed.commit,
+                        installed.version.as_setting(),
                         installed.compatibility,
                         installed.installed,
                         installed.files.len(),
                         installed.backups.len()
                     ));
-                    match translation::latest_commit() {
-                        Ok(latest) if latest == installed.commit => out.push("up to date with GitHub".to_owned()),
-                        Ok(latest) => out.push(format!("update available: commit {latest}")),
+                    match translation::commit_for(&installed.version) {
+                        Ok(wanted) if wanted == installed.commit => out.push("up to date".to_owned()),
+                        Ok(wanted) => out.push(format!("update available: commit {wanted}")),
                         Err(why) => out.push(format!("could not check for updates: {why}")),
                     }
                 }
