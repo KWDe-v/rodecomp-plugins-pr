@@ -21,7 +21,8 @@ Behind them:
 
 ## Trying it out
 
-You need Python 3, the MSVC toolchain used by rodecomp, and a Ragnarok Online client folder.
+You need Python 3, the two Microsoft compilers rodecomp uses (MSVC 14.29 and Visual C++ 2008; see
+[docs/reference.md](docs/reference.md#build)), and a Ragnarok Online client folder.
 
 ```sh
 git clone --recursive https://github.com/rodecomp/rodecomp-plugins.git

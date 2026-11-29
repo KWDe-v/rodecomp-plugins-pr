@@ -28,6 +28,17 @@ python scripts/build.py --install <client> --exe-name Ragexe.plugins.exe ...
 python scripts/build.py --strict ...                                   # fail when a used exe function changed (CI)
 ```
 
+Two compilers, both as rodecomp pins them:
+
+- **MSVC 14.29 (v142) + Windows SDK 10.0.19041**, for everything: `--toolchain <dir>` (or `RODECOMP_TOOLCHAIN`), a
+  td-layout directory such as one from `td toolchain install`. Without it, `build.py` offers to install them with the
+  Visual Studio Installer.
+- **Visual C++ 2008 SP1 (VC9 x86)**, for the few rodecomp files the original game built with it: set
+  `RODECOMP_VC90_TOOLCHAIN` to the kit's root (the folder with `VC/bin/cl.exe`, `VC/include` and `WinSDK/Include`;
+  the "Visual C++ for Python 2.7" kit has this layout), or `runners.ragnarok-vc90.toolchainRoot` in rodecomp's
+  `.td/config.json`. Its `cl.exe` must match `rodecomp/data/toolchain.lock.json`; a missing or different kit stops
+  the exe build.
+
 `--install` copies the patched exe (as `Ragexe.exe` by default), `RoPluginHost.dll`, `plugins/<Name>.dll/.pdb` and
 `plugins/<Name>.toml` (merged with the installed copy, see below), and deletes a leftover `plugins/<Name>.plugin`.
 The exe can have any file name: `--exe-name Ragexe.plugins.exe` installs it next to your own `Ragexe.exe`
