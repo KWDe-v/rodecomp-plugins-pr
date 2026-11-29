@@ -2,7 +2,7 @@
 # relsig-id v1-msvc14.29.30133-2bdb3db7d732
 ?ApplyLayerEffects@CPc@@QAEXPAUSpriteQuad@@PBUSpriteFrameCell@@HPBUtagRECT@@MMMMMMPBIPBUSpriteRleImage@@PAHHH@Z ab4af267de42e7b4
 ?ClearSiegeNameWindow@CGameActor@@QAEXXZ 620fcac89ad26c95
-?CloseWindow@UIWindowMgr@@QAE_NH@Z cd9e025c9316ae84
+?CloseWindow@UIWindowMgr@@QAE_NH@Z 82504858a4da90a6
 ?Confirm@UIWindowMgr@@QAEHPBDHHHH0HHE@Z 82fc66e4ac47ab0c
 ?DrawSpriteEffects@CRenderObject@@QAEXPAUSpriteQuad@@PBUSpriteFrameCell@@PBUtagRECT@@MMMPBIPBUSpriteRleImage@@PAHI@Z 37837d39051b7927
 ?GetBattleFieldMode@CSession@@QBEHXZ 21e14f92e5aabe7c
@@ -13,7 +13,7 @@
 ?GetSiegeMode@CSession@@QBEHXZ 5568b32472e84310
 ?HasActiveSkillEffect@CSession@@QBEHH@Z f4a7100b11eb9dbb
 ?HasResurrectionItem@CGameMode@@QAE_NXZ 4bdfe44d5e89c9da
-?InitResourceNameTables@CSession@@QAEXXZ cc288f02a57ace79
+?InitResourceNameTables@CSession@@QAEXXZ f9e7369e82e6ce87
 ?IsFriendNameDifferent@CSession@@QAEHPBD@Z 6d5faaf98c44e1d3
 ?IsGuildMemberNameDifferent@CSession@@QAEHPBD@Z b72fda329c32f200
 ?LoadEquipAction@CPc@@QAEXHPBD@Z 0d0a85f7a86fb227
@@ -34,7 +34,7 @@
 ?ReceiveActorStandEntry@CGameMode@@QAEXPBE@Z 00b7f21649bd2d9d
 ?ReceiveActorStandEntryFont@CGameMode@@QAEXPBE@Z 39faa5d199e1f4cb
 ?ReceiveActorStandEntryLegacy@CGameMode@@QAEXPBE@Z 6efefd27e1f679fc
-?ReceiveActorStandEntryNamedOld@CGameMode@@QAEXPBE@Z bcc34d8707c02f43
+?ReceiveActorStandEntryNamedOld@CGameMode@@QAEXPBE@Z d0c0b6901ba2f49a
 ?ReceiveActorStandEntryOld0@CGameMode@@QAEXPBE@Z 284452e869d82705
 ?ReceiveActorStandEntryOld2@CGameMode@@QAEXPBE@Z 6434e0cb16c79836
 ?ReceiveActorStandEntryOld3@CGameMode@@QAEXPBE@Z 35921bae517c87e7
@@ -48,7 +48,7 @@
 ?Render@CNpc@@UAEXH@Z bf7aa22187cf3673
 ?Render@CPc@@UAEXH@Z 8ce4a2e1ee0fdf32
 ?Send@CConnection@@QAE_NHPBX@Z 56fc1ea0d0e5dff4
-?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z 43c3c5c1ab5416e8
+?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z 8923ecf08f462fb3
 ?SendMsg@CGameMode@@UAEHHHHHH@Z 29d916729bf1676b
 ?SendNotice@UIWindowMgr@@QAEHHHHHHH@Z f40d48c42d1f50fd
 ?SetClairvoyance@CGameMode@@QAEXE@Z 21932bafca99dbb8

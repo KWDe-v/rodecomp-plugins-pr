@@ -18,7 +18,7 @@
 ?GetPacketSize@CRagConnection@@QAEHH@Z e287e26c50c831ed
 ?GetRagConnection@@YAAAVCRagConnection@@XZ 25343ea194903ecf
 ?HasEffectScript@@YA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z 7ea348de88e152cd
-?InitResourceNameTables@CSession@@QAEXXZ cc288f02a57ace79
+?InitResourceNameTables@CSession@@QAEXXZ f9e7369e82e6ce87
 ?IsCloaking@@YA_NI@Z d299ada483704d47
 ?IsHiding@@YA_NI@Z 154a54a6a6aab816
 ?IsHomunAid@CSession@@QBEHI@Z 1d1bc46ba2941fa8

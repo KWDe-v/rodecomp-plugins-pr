@@ -7,7 +7,7 @@
 ?DrawSkillList@UINewSkillListWnd@@QAEXXZ 7053dcc24a8fc2ca
 ?DrawSkillTree@UINewSkillListWnd@@QAEXXZ 10ec06f538ac742e
 ?DrawTextAt@UIWindow@@QAEXHHPBDHHHIEE@Z 7bcefe6d1782c54d
-?DrawWrappedFormattedText@UIWindow@@QAEHHHABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@HHHHHIE@Z dd87c17a4d3667f0
+?DrawWrappedFormattedText@UIWindow@@QAEHHHABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@HHHHHIE@Z 04533f5d59f013c5
 ?FillRegion@UIWindow@@QAEXHHHHI@Z d7070a7539613005
 ?Instance@ResourceMgr@@SAAAV1@XZ 5590d0e9fb60c3ec
 ?Load@ResourceMgr@@QAEPAVCRes@@PBD@Z 2f6c558d3fdfd254
