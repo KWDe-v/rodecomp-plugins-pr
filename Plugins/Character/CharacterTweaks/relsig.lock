@@ -49,7 +49,7 @@
 ?Render@CPc@@UAEXH@Z 8ce4a2e1ee0fdf32
 ?Send@CConnection@@QAE_NHPBX@Z 56fc1ea0d0e5dff4
 ?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z 8923ecf08f462fb3
-?SendMsg@CGameMode@@UAEHHHHHH@Z 29d916729bf1676b
+?SendMsg@CGameMode@@UAEHHHHHH@Z 3c21be048dce59f5
 ?SendNotice@UIWindowMgr@@QAEHHHHHHH@Z f40d48c42d1f50fd
 ?SetClairvoyance@CGameMode@@QAEXE@Z 21932bafca99dbb8
 ?SetSprShield@CPc@@UAEXH@Z 37ad037ca996cca6
