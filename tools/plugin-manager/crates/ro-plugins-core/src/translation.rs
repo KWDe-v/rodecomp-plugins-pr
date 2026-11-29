@@ -37,14 +37,66 @@ use crate::settings::Value;
 use crate::setup::{Staging, io_refused};
 use crate::status::Processes;
 
-pub const REPOSITORY: &str = "https://github.com/llchrisll/ROenglishRE";
-const API: &str = "https://api.github.com/repos/llchrisll/ROenglishRE";
-const ZIP_URL: &str = "https://codeload.github.com/llchrisll/ROenglishRE/zip/";
+/// A GitHub repository laid out like ROenglishRE (`Translation/Renewal/`, `Translation/Compatibility/<date>/`,
+/// `Additions/`, `Addons/Custom Lua Support/`): llchrisll's, or a fork or another translation in the same format.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Repository {
+    pub owner: String,
+    pub name: String,
+}
 
-/// The commit tested with this client: it starts with no Lua error (2026-11-07, "Quick fix - 7th November 2026").
-/// Older ones break it: the client's own GRF tables are from 2026-02 and older commits lack the ids they use (957b0f2
-/// and 3411b37 fail on SkillInfoList, StateIconImgInfo, PetInfo). It names one world map image the client lacks
-/// (Muspelheim), a harmless line in the chat.
+impl Default for Repository {
+    fn default() -> Repository {
+        Repository { owner: "llchrisll".to_owned(), name: "ROenglishRE".to_owned() }
+    }
+}
+
+impl Repository {
+    /// `owner/name`, or a GitHub URL (`https://github.com/owner/name`, with or without `.git` or a trailing path).
+    pub fn parse(text: &str) -> Result<Repository, String> {
+        let text = text.trim().trim_end_matches('/');
+        let path = ["https://github.com/", "http://github.com/", "github.com/"]
+            .iter()
+            .find_map(|prefix| text.strip_prefix(prefix))
+            .unwrap_or(text);
+        let mut parts = path.split('/');
+        let (Some(owner), Some(name)) = (parts.next(), parts.next()) else {
+            return Err(format!("'{text}' is not a GitHub repository (owner/name or https://github.com/owner/name)"));
+        };
+        let name = name.strip_suffix(".git").unwrap_or(name);
+        // GitHub's own characters; `.` and `..` would make the API URL point elsewhere.
+        let valid = |part: &str| {
+            !part.is_empty() && part != "." && part != ".." && part.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+        };
+        if !valid(owner) || !valid(name) {
+            return Err(format!("'{text}' is not a GitHub repository (owner/name or https://github.com/owner/name)"));
+        }
+        Ok(Repository { owner: owner.to_owned(), name: name.to_owned() })
+    }
+
+    /// `owner/name`, what [`Repository::parse`] reads back.
+    pub fn slug(&self) -> String {
+        format!("{}/{}", self.owner, self.name)
+    }
+
+    pub fn url(&self) -> String {
+        format!("https://github.com/{}", self.slug())
+    }
+
+    fn api(&self) -> String {
+        format!("https://api.github.com/repos/{}", self.slug())
+    }
+
+    /// Whether [`RECOMMENDED`] applies: it is a commit of llchrisll's repository.
+    pub fn is_default(&self) -> bool {
+        *self == Repository::default()
+    }
+}
+
+/// The commit of the default repository tested with this client: it starts with no Lua error (2026-11-07, "Quick fix
+/// - 7th November 2026"). Older ones break it: the client's own GRF tables are from 2026-02 and older commits lack the
+/// ids they use (957b0f2 and 3411b37 fail on SkillInfoList, StateIconImgInfo, PetInfo). It names one world map image
+/// the client lacks (Muspelheim), a harmless line in the chat.
 pub const RECOMMENDED: &str = "0684eddba47f87f6c77a14c25416e86a35d30461";
 
 /// Which commit `install`/`update` use: the newest one on master, or a fixed one.
@@ -168,6 +220,7 @@ pub struct FileRecord {
 /// `plugins/translation.state`: what is installed. File paths are client-relative with `/`, as written on disk.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Installed {
+    pub repository: Repository,
     pub commit: String,
     /// The version asked for; `update` follows it.
     pub version: Version,
@@ -201,6 +254,10 @@ impl Installed {
         let document: DocumentMut = text.parse().map_err(|error: toml_edit::TomlError| error.message().to_owned())?;
         let string = |key: &str| document.get(key).and_then(Item::as_str).map(str::to_owned).ok_or_else(|| format!("no {key}"));
         let mut installed = Installed {
+            repository: match document.get("repository").and_then(Item::as_str) {
+                Some(text) => Repository::parse(text)?,
+                None => Repository::default(),
+            },
             commit: string("commit")?,
             version: match document.get("version").and_then(Item::as_str) {
                 Some(text) => Version::parse(text)?,
@@ -227,6 +284,7 @@ impl Installed {
 
     fn to_toml(&self) -> String {
         let mut document = DocumentMut::new();
+        document["repository"] = toml_edit::value(self.repository.slug());
         document["commit"] = toml_edit::value(&self.commit);
         document["version"] = toml_edit::value(self.version.as_setting());
         document["rules"] = toml_edit::value(i64::from(self.rules));
@@ -547,37 +605,37 @@ fn api_get(url: &str, accept: &str, what: &str) -> Result<String, String> {
     response.body_mut().read_to_string().map_err(|error| format!("reading GitHub's answer: {error}"))
 }
 
-/// The full sha of `reference` (a branch or a sha prefix): one GitHub API call.
-pub fn resolve(reference: &str) -> Result<String, String> {
-    let text = api_get(&format!("{API}/commits/{reference}"), "application/vnd.github.sha", "the translation commit")?;
+/// The full sha of `reference` (`HEAD` for the default branch, a branch, or a sha prefix): one GitHub API call.
+pub fn resolve(repository: &Repository, reference: &str) -> Result<String, String> {
+    let what = format!("{} commit {reference}", repository.slug());
+    let text = api_get(&format!("{}/commits/{reference}", repository.api()), "application/vnd.github.sha", &what)?;
     let sha = text.trim();
     if sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         Ok(sha.to_owned())
     } else {
-        Err(format!("GitHub has no translation commit {reference}"))
+        Err(format!("GitHub has no commit {reference} in {}", repository.slug()))
     }
 }
 
-/// The sha of the repository's newest commit on master.
-pub fn latest_commit() -> Result<String, String> {
-    resolve("master")
-}
-
-/// The commit `version` stands for.
-pub fn commit_for(version: &Version) -> Result<String, String> {
+/// The commit `version` stands for in `repository`; `latest` is its default branch's newest. `recommended` is
+/// llchrisll's tested commit, so only that repository has it.
+pub fn commit_for(repository: &Repository, version: &Version) -> Result<String, String> {
     match version {
-        Version::Latest => latest_commit(),
+        Version::Latest => resolve(repository, "HEAD"),
+        Version::Pinned(sha) if sha == RECOMMENDED && !repository.is_default() => {
+            Err(format!("'recommended' is a commit of {}; for {} choose latest or a commit", Repository::default().slug(), repository.slug()))
+        }
         Version::Pinned(sha) if sha.len() == 40 => Ok(sha.clone()),
-        Version::Pinned(prefix) => resolve(prefix),
+        Version::Pinned(prefix) => resolve(repository, prefix),
     }
 }
 
-/// The newest `count` commits on master (at most 100): one GitHub API call.
-pub fn recent_commits(count: u32) -> Result<Vec<Commit>, String> {
-    let url = format!("{API}/commits?sha=master&per_page={}", count.min(100));
-    let text = api_get(&url, "application/vnd.github+json", "the translation's versions")?;
+/// The newest `count` commits of `repository`'s default branch (at most 100): one GitHub API call.
+pub fn recent_commits(repository: &Repository, count: u32) -> Result<Vec<Commit>, String> {
+    let url = format!("{}/commits?per_page={}", repository.api(), count.min(100));
+    let text = api_get(&url, "application/vnd.github+json", &format!("the versions of {}", repository.slug()))?;
     let commits = parse_commits(&text);
-    if commits.is_empty() { Err("GitHub returned no translation commits".to_owned()) } else { Ok(commits) }
+    if commits.is_empty() { Err(format!("GitHub returned no commits for {}", repository.slug())) } else { Ok(commits) }
 }
 
 /// The commits of GitHub's `/commits` answer. Each entry starts with its `"sha"`; the first `"date"` after it is the
@@ -621,9 +679,10 @@ fn parse_commits(json: &str) -> Vec<Commit> {
         .collect()
 }
 
-/// Streams the zip of `commit` to `to`; returns its size.
-fn download(commit: &str, to: &Path, progress: &mut dyn FnMut(Progress)) -> Result<u64, String> {
-    let response = agent().get(format!("{ZIP_URL}{commit}")).call().map_err(|error| format!("downloading the translation: {error}"))?;
+/// Streams the zip of `commit` of `repository` to `to`; returns its size.
+fn download(repository: &Repository, commit: &str, to: &Path, progress: &mut dyn FnMut(Progress)) -> Result<u64, String> {
+    let url = format!("https://codeload.github.com/{}/zip/{commit}", repository.slug());
+    let response = agent().get(url).call().map_err(|error| format!("downloading {}: {error}", repository.slug()))?;
     let total = response.body().content_length();
     let mut reader = response.into_body().into_reader();
     let mut file = fs::File::create(to).map_err(|error| format!("creating {}: {error}", to.display()))?;
@@ -656,12 +715,15 @@ pub enum Mode {
     Update,
 }
 
-/// Downloads the commit of `version` (or, when `None`, of the version the installed translation follows; `latest`
-/// for a new install) when it differs from the installed one, applies it, then turns on and configures the plugins.
-/// `out` gets the report: what was downloaded and written, and every setting changed.
+/// Downloads the commit of `version` from `repository` (each `None`: what the installed translation follows; for a new
+/// install the default repository's recommended commit) when it differs from the installed one, applies it, then
+/// turns on and configures the plugins. `out` gets the report: what was downloaded and written, and every setting
+/// changed.
+#[allow(clippy::too_many_arguments)]
 pub fn sync(
     client: &Client,
     mode: Mode,
+    repository: Option<Repository>,
     version: Option<Version>,
     processes: &Processes,
     progress: &mut dyn FnMut(Progress),
@@ -672,19 +734,26 @@ pub fn sync(
     if mode == Mode::Update && previous.is_none() {
         return Err(Refused::new("refused: the translation is not installed; use translation install"));
     }
-    let version = version.or_else(|| previous.as_ref().map(|installed| installed.version.clone())).unwrap_or_default();
-    let commit = commit_for(&version).map_err(Refused::new)?;
+    let repository = repository.or_else(|| previous.as_ref().map(|installed| installed.repository.clone())).unwrap_or_default();
+    // Another repository has no "recommended": its newest commit unless one was asked for.
+    let same_repository = previous.as_ref().is_some_and(|installed| installed.repository == repository);
+    let version = version
+        .or_else(|| previous.as_ref().filter(|_| same_repository).map(|installed| installed.version.clone()))
+        .unwrap_or_else(|| if repository.is_default() { Version::Pinned(RECOMMENDED.to_owned()) } else { Version::Latest });
+    let commit = commit_for(&repository, &version).map_err(Refused::new)?;
     match &previous {
-        Some(installed) if installed.commit == commit && installed.rules == RULES && installed.version == version => {
-            out.push(format!("translation already up to date: commit {} ({})", installed.short_commit(), installed.compatibility));
+        Some(installed)
+            if same_repository && installed.commit == commit && installed.rules == RULES && installed.version == version =>
+        {
+            out.push(format!("translation already up to date: {} {} ({})", repository.slug(), installed.short_commit(), installed.compatibility));
         }
         _ => {
             fs::create_dir_all(&client.plugins).map_err(|error| io_refused("creating", &client.plugins, error))?;
             let zip = client.plugins.join(format!("translation-{}.zip.part", &commit[..7]));
-            let downloaded = download(&commit, &zip, progress);
+            let downloaded = download(&repository, &commit, &zip, progress);
             let applied = downloaded.map_err(Refused::new).and_then(|bytes| {
-                out.push(format!("downloaded {} ({bytes} bytes) from {REPOSITORY}", mb(bytes)));
-                apply_zip(client, &zip, &commit, &version, previous.as_ref(), processes, progress, out)
+                out.push(format!("downloaded {} ({bytes} bytes) from {}", mb(bytes), repository.url()));
+                apply_zip(client, &zip, &repository, &commit, &version, previous.as_ref(), processes, progress, out)
             });
             let _ = fs::remove_file(&zip);
             applied?;
@@ -717,9 +786,11 @@ fn entries(archive: &mut zip::ZipArchive<fs::File>) -> Result<Vec<(String, usize
 /// Applies the repository zip at `zip`: stages every new or changed file next to its target, backs up the user's
 /// files it replaces, renames everything into place, deletes what the old overlay had and the new one doesn't, and
 /// writes translation.state.
+#[allow(clippy::too_many_arguments)]
 pub fn apply_zip(
     client: &Client,
     zip: &Path,
+    repository: &Repository,
     commit: &str,
     version: &Version,
     previous: Option<&Installed>,
@@ -730,11 +801,18 @@ pub fn apply_zip(
     let file = fs::File::open(zip).map_err(|error| io_refused("opening", zip, error))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|error| Refused::new(format!("{}: {error}", zip.display())))?;
     let paths = entries(&mut archive).map_err(Refused::new)?;
+    if !paths.iter().any(|(path, _)| path.starts_with("Translation/Renewal/")) {
+        return Err(Refused::new(format!(
+            "refused: {} has no Translation/Renewal/ folder: it is not laid out like {} (nothing was changed)",
+            repository.slug(),
+            Repository::default().slug()
+        )));
+    }
     let index: HashMap<&str, usize> = paths.iter().map(|(path, index)| (path.as_str(), *index)).collect();
     let names = paths.iter().map(|(path, _)| path.as_str());
     let dates = compatibility_dates(names.clone());
     let compatibility = compatibility_for(&dates, EXE_DATE)
-        .ok_or_else(|| Refused::new(format!("the repository has no compatibility folder for a {EXE_DATE} client")))?;
+        .ok_or_else(|| Refused::new(format!("{} has no compatibility folder for a {EXE_DATE} client", repository.slug())))?;
     let sources = overlay(names, &compatibility);
 
     // Names as the client opens them on this machine; two repository names may become one.
@@ -815,6 +893,7 @@ pub fn apply_zip(
         remove_empty_parents(&client.dir, &target);
     }
     let installed = Installed {
+        repository: repository.clone(),
         commit: commit.to_owned(),
         version: version.clone(),
         rules: RULES,
@@ -1146,8 +1225,24 @@ mod tests {
     }
 
     #[test]
+    fn repository_parse() {
+        let fork = Repository { owner: "someone".into(), name: "RO-fr.trans".into() };
+        for text in ["someone/RO-fr.trans", "https://github.com/someone/RO-fr.trans", "github.com/someone/RO-fr.trans.git", "https://github.com/someone/RO-fr.trans/tree/main/"] {
+            assert_eq!(Repository::parse(text), Ok(fork.clone()), "{text}");
+        }
+        assert_eq!(fork.slug(), "someone/RO-fr.trans");
+        assert!(Repository::default().is_default() && !fork.is_default());
+        for bad in ["", "ROenglishRE", "https://gitlab.com/a/b", "a/b c", "../b"] {
+            assert!(Repository::parse(bad).is_err(), "{bad}");
+        }
+        // recommended is llchrisll's commit: refused for another repository, before any network call.
+        assert!(commit_for(&fork, &Version::Pinned(RECOMMENDED.to_owned())).unwrap_err().contains("recommended"));
+    }
+
+    #[test]
     fn manifest_round_trip() {
         let installed = Installed {
+            repository: Repository { owner: "someone".into(), name: "fork".into() },
             commit: "0684eddba47f87f6c77a14c25416e86a35d30461".into(),
             version: Version::Pinned(RECOMMENDED.to_owned()),
             rules: RULES,
@@ -1200,7 +1295,14 @@ mod tests {
             ],
         );
         let mut out = Vec::new();
-        apply_zip(&client, &first, "c1", &Version::Latest, None, &processes, &mut |_| {}, &mut out).unwrap();
+        let repository = Repository::default();
+        // A repository in another layout is refused before anything is written.
+        let other = dir.path().join("other.zip");
+        write_zip(&other, &[("README.md", "not a translation"), ("data/a.txt", "x")]);
+        let refused = apply_zip(&client, &other, &repository, "c0", &Version::Latest, None, &processes, &mut |_| {}, &mut out);
+        assert!(refused.unwrap_err().message.contains("Translation/Renewal/"));
+        assert!(!dir.path().join("client/data/a.txt").exists() && Installed::read(&client.plugins).unwrap().is_none());
+        apply_zip(&client, &first, &repository, "c1", &Version::Latest, None, &processes, &mut |_| {}, &mut out).unwrap();
         let read = |path: &str| fs::read_to_string(dir.path().join("client").join(path)).unwrap();
         assert_eq!(read("tipOfTheDay.txt"), "tips");
         assert_eq!(read("data/clientinfo.xml"), "server", "never copied");
@@ -1221,7 +1323,7 @@ mod tests {
             ],
         );
         out.clear();
-        apply_zip(&client, &second, "c2", &Version::Latest, Some(&installed), &processes, &mut |_| {}, &mut out).unwrap();
+        apply_zip(&client, &second, &repository, "c2", &Version::Latest, Some(&installed), &processes, &mut |_| {}, &mut out).unwrap();
         assert_eq!(read("data/a.txt"), "a2");
         assert!(!dir.path().join("client/data/old.txt").exists());
         assert!(out.iter().any(|line| line.contains("2 files written (1 new, 1 changed), 2 unchanged, 1 removed")), "{out:#?}");

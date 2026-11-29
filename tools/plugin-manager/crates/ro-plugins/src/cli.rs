@@ -9,7 +9,7 @@ use ro_plugins_core::manifest::{self, is_disabled};
 use ro_plugins_core::ops::{Client, EXIT_OK, EXIT_USAGE, Outcome, Refused, parenthesised};
 use ro_plugins_core::resolve;
 use ro_plugins_core::status::{Processes, freshness};
-use ro_plugins_core::translation::{self, Installed, Mode, Progress, Version};
+use ro_plugins_core::translation::{self, Installed, Mode, Progress, Repository, Version};
 
 use crate::{elevate, paths};
 
@@ -76,14 +76,19 @@ pub enum Command {
     Update,
     /// Put <stem>.original.exe back as the game exe (the plugin files stay, unused)
     Restore,
-    /// The English fan translation by llchrisll (github.com/llchrisll/ROenglishRE, Renewal): install or update downloads
-    /// it from GitHub into data\ and SystemEN\ and turns on ReadDataFolderFirst, CustomPaths and LuaOverrides; remove
-    /// deletes its files and restores yours (plugin settings stay); versions lists the commits to choose from
+    /// A fan translation from GitHub (by default llchrisll's ROenglishRE, Renewal): install or update downloads it into
+    /// data\ and SystemEN\ and turns on ReadDataFolderFirst, CustomPaths and LuaOverrides; remove deletes its files and
+    /// restores yours (plugin settings stay); versions lists the commits to choose from
     Translation {
         #[arg(value_enum)]
         action: TranslationAction,
-        /// The version for install/update: recommended (made for this client), latest, or a commit sha from
-        /// `translation versions`. Kept: a later update follows it. Default: the installed one, else recommended
+        /// Another repository in ROenglishRE's layout: owner/name or https://github.com/owner/name. Kept: a later
+        /// update uses it. Default: the installed one, else llchrisll/ROenglishRE
+        #[arg(long)]
+        repo: Option<String>,
+        /// The version for install/update: recommended (ROenglishRE's, tested with this client), latest, or a
+        /// commit sha from `translation versions`. Kept: a later update follows it. Default: the installed one, else
+        /// recommended (latest for another repository)
         #[arg(long)]
         version: Option<String>,
     },
@@ -190,7 +195,9 @@ pub fn run(args: Args, command: Command) -> i32 {
                 return EXIT_USAGE;
             }
         },
-        Command::Translation { action, version } => translation_command(&client, action, version.as_deref(), &processes(), &mut out),
+        Command::Translation { action, repo, version } => {
+            translation_command(&client, action, repo.as_deref(), version.as_deref(), &processes(), &mut out)
+        }
     };
     for line in &out {
         println!("{line}");
@@ -216,8 +223,19 @@ fn exe_line(exe: Option<&Path>, out: &mut Vec<String>) {
 }
 
 /// `translation install|update|remove|status|versions`; downloads show their progress on stderr.
-fn translation_command(client: &Client, action: TranslationAction, version: Option<&str>, processes: &Processes, out: &mut Vec<String>) -> Outcome {
+fn translation_command(
+    client: &Client,
+    action: TranslationAction,
+    repo: Option<&str>,
+    version: Option<&str>,
+    processes: &Processes,
+    out: &mut Vec<String>,
+) -> Outcome {
+    let repository = repo.map(Repository::parse).transpose().map_err(Refused::new)?;
     let version = version.map(Version::parse).transpose().map_err(Refused::new)?;
+    let installed = Installed::read(&client.plugins).map_err(Refused::new)?;
+    // The repository `versions` and `status` look at: the one asked for, else the installed one, else the default.
+    let shown = repository.clone().or_else(|| installed.as_ref().map(|installed| installed.repository.clone())).unwrap_or_default();
     let mut progress = |state: Progress| {
         let line = if state.to_extract > 0 {
             format!("extracting {}/{} files", state.extracted, state.to_extract)
@@ -232,21 +250,19 @@ fn translation_command(client: &Client, action: TranslationAction, version: Opti
         let _ = stderr.flush();
     };
     let outcome = match action {
-        TranslationAction::Install => {
-            let version = version.or_else(|| Some(Version::Pinned(translation::RECOMMENDED.to_owned())));
-            translation::sync(client, Mode::Install, version, processes, &mut progress, out)
-        }
-        TranslationAction::Update => translation::sync(client, Mode::Update, version, processes, &mut progress, out),
+        TranslationAction::Install => translation::sync(client, Mode::Install, repository, version, processes, &mut progress, out),
+        TranslationAction::Update => translation::sync(client, Mode::Update, repository, version, processes, &mut progress, out),
         TranslationAction::Remove => translation::remove(client, processes, out),
         TranslationAction::Versions => {
-            let commits = translation::recent_commits(30).map_err(Refused::new)?;
-            let installed = Installed::read(&client.plugins).map_err(Refused::new)?.map(|installed| installed.commit);
+            let commits = translation::recent_commits(&shown, 30).map_err(Refused::new)?;
+            out.push(format!("{}:", shown.url()));
+            let installed = installed.filter(|installed| installed.repository == shown).map(|installed| installed.commit);
             for (index, commit) in commits.iter().enumerate() {
                 let mut tags = Vec::new();
                 if index == 0 {
                     tags.push("latest");
                 }
-                if commit.sha == translation::RECOMMENDED {
+                if shown.is_default() && commit.sha == translation::RECOMMENDED {
                     tags.push("recommended");
                 }
                 if installed.as_deref() == Some(commit.sha.as_str()) {
@@ -258,11 +274,12 @@ fn translation_command(client: &Client, action: TranslationAction, version: Opti
             Ok(EXIT_OK)
         }
         TranslationAction::Status => {
-            match Installed::read(&client.plugins).map_err(Refused::new)? {
+            match installed {
                 None => out.push("translation: not installed".to_owned()),
                 Some(installed) => {
                     out.push(format!(
-                        "translation: commit {} (version {}, compatibility {}), installed {}, {} files, {} of your files backed up",
+                        "translation: {} commit {} (version {}, compatibility {}), installed {}, {} files, {} of your files backed up",
+                        installed.repository.slug(),
                         installed.commit,
                         installed.version.as_setting(),
                         installed.compatibility,
@@ -270,7 +287,7 @@ fn translation_command(client: &Client, action: TranslationAction, version: Opti
                         installed.files.len(),
                         installed.backups.len()
                     ));
-                    match translation::commit_for(&installed.version) {
+                    match translation::commit_for(&installed.repository, &installed.version) {
                         Ok(wanted) if wanted == installed.commit => out.push("up to date".to_owned()),
                         Ok(wanted) => out.push(format!("update available: commit {wanted}")),
                         Err(why) => out.push(format!("could not check for updates: {why}")),
