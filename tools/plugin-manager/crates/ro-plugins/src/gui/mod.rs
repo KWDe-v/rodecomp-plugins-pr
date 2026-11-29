@@ -455,7 +455,7 @@ impl App {
             Some(installed) => (installed.repository.clone(), installed.version.clone()),
             None => (Repository::default(), Version::Pinned(translation::RECOMMENDED.to_owned())),
         };
-        self.translation.repository_text = repository.slug();
+        self.translation.repository_text = repository.git_url();
         self.translation.choice = version.clone();
         self.translation.wanted = Arc::new(Mutex::new(None));
         let ctx = self.ctx.clone();
@@ -1999,16 +1999,17 @@ impl App {
         }
     }
 
-    /// The repository: llchrisll's by default, or any GitHub repository laid out the same way (owner/name or its URL).
-    /// A new valid name reloads the version list for it.
+    /// The repository: llchrisll's by default, or any GitHub repository laid out the same way, as its git URL. A new
+    /// valid URL reloads the version list for it.
     fn repository_field(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         let mut done = false;
         ui.horizontal(|ui| {
             ui.label(RichText::new("Repository").size(13.0).color(theme::SOFT));
-            let field = ui.add(egui::TextEdit::singleline(&mut self.translation.repository_text).desired_width(300.0).hint_text("owner/name"));
+            let hint = "https://github.com/owner/name.git";
+            let field = ui.add(egui::TextEdit::singleline(&mut self.translation.repository_text).desired_width(300.0).hint_text(hint));
             done = field.lost_focus();
-            if theme::quiet_button(ui, "Default", theme::MUTED, theme::TEXT).on_hover_text(Repository::default().slug()).clicked() {
-                self.translation.repository_text = Repository::default().slug();
+            if theme::quiet_button(ui, "Default", theme::MUTED, theme::TEXT).on_hover_text(Repository::default().git_url()).clicked() {
+                self.translation.repository_text = Repository::default().git_url();
                 done = true;
             }
         });
@@ -2024,7 +2025,7 @@ impl App {
             }
             Ok(_) => {}
             Err(_) => {
-                ui.label(RichText::new("Type owner/name or https://github.com/owner/name").size(12.0).color(theme::AMBER));
+                ui.label(RichText::new("Type a GitHub git URL, like https://github.com/owner/name.git").size(12.0).color(theme::AMBER));
             }
         }
         ui.add_space(4.0);

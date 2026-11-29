@@ -82,8 +82,8 @@ pub enum Command {
     Translation {
         #[arg(value_enum)]
         action: TranslationAction,
-        /// Another repository in ROenglishRE's layout: owner/name or https://github.com/owner/name. Kept: a later
-        /// update uses it. Default: the installed one, else llchrisll/ROenglishRE
+        /// Another repository in ROenglishRE's layout, as its git URL (https://github.com/owner/name.git). Kept: a later
+        /// update uses it. Default: the installed one, else https://github.com/llchrisll/ROenglishRE.git
         #[arg(long)]
         repo: Option<String>,
         /// The version for install/update: recommended (ROenglishRE's, tested with this client), latest, or a
