@@ -6,9 +6,9 @@
 ?Height@C3dAttr@@QBEMMM@Z 1a5f8dcafd647238
 ?InitializeCamera@CGameMode@@QAEXXZ 312b1a346e4eeff3
 ?ProcessInput@CGameMode@@QAEXXZ 0eede09aba40471f
-?ProcessMouseWheel@CGameMode@@QAEXH@Z ce5c1ed41e51d7cd
-?ProcessRightButtonDrag@CGameMode@@QAEXXZ 1234b447a38030cd
-?ProcessState@CGameActor@@UAE_NXZ 9aa92fc996d88939
+?ProcessMouseWheel@CGameMode@@QAEXH@Z c0e611ad991d164e
+?ProcessRightButtonDrag@CGameMode@@QAEXXZ 7f864ab45f9c41fa
+?ProcessState@CGameActor@@UAE_NXZ ad6fddd3a3ed5c1a
 # source 4d351fce1c6fbfc8
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?RABMABM@?$less@X@std@@QBE_NABM0@Z 35c0aba5c941a6bf

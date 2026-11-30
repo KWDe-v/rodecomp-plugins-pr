@@ -22,7 +22,7 @@
 ?Load@ResourceMgr@@QAEPAVCRes@@PBD@Z 2f6c558d3fdfd254
 ?Load@ResourceMgr@@QAEPAVCRes@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z db4477be62dd4bba
 ?LookupMessage@@YAPBDH@Z dc6e12be29c10a63
-?OnChangeState@CLoginMode@@UAEXH@Z 31447a83056dead3
+?OnChangeState@CLoginMode@@UAEXH@Z 60ffb82140f28570
 ?OnCreate@UINewMakeCharWnd@@UAEXHH@Z 2157e98bdeb780b8
 ?Paint@UIBitmapButton@@UAEXXZ ca8f51991db21278
 ?Paint@UIDescriptRace@@UAEXXZ c1ec5a9655063de2
@@ -31,7 +31,7 @@
 ?SetBitmap@UIBitmapButton@@QAE_NPBDHE@Z 4a03e8b4eedfd93a
 ?SetBitmap@UIBmpRadioBtn@@QAE_NPBDH@Z d222bd08c3890be7
 ?UpdatePreviewResources@UINewMakeCharWnd@@QAEXXZ 5cea484b7dc20a30
-?WrapPlainText@@YAXPBDAAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@H@Z 107320c39594e45d
+?WrapPlainText@@YAXPBDAAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@H@Z 1acbc4a6325264ae
 # source 45e4104efdb9d3ff
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@V?$_Vector_val@U?$_Simple_types@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z f6455ede031ef759

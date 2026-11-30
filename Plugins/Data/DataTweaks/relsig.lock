@@ -9,7 +9,7 @@
 ?Call@LuaScript@@QAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PBDZZ b40230800cb69eb7
 ?Create@CGuildMgr@@SA_NXZ 154ac0ab78d4e126
 ?CurrentMapScriptName@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ 287e77d086097860
-?DecodeBitmap@CBitmapRes@@QAE_NPBXH_N@Z bdf76679269e94d8
+?DecodeBitmap@CBitmapRes@@QAE_NPBXH_N@Z 9a348cdaef68401a
 ?EmitterKey@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V12@0@Z 20e1572f655be55b
 ?EnsureItemDescription@@YAAAVITEM_DESC@@HAAV?$map@HVITEM_DESC@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHVITEM_DESC@@@std@@@3@@std@@@Z b38de0dbe220cda6
 ?GetEFSTImgFileName@CSession@@QAEPBDHH@Z 4fbc75a6a061b235

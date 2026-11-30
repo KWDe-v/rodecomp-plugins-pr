@@ -3,7 +3,7 @@
 ??0ITEM_INFO@@QAE@ABU0@@Z 50a98ecc5b0ccdfa
 ?CloseWindow@UIWindowMgr@@QAE_NH@Z 82504858a4da90a6
 ?CountSelectionItems@CSession@@QBEHXZ ee04ad4f326de74a
-?DisplayName@ITEM_INFO@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@Z 2b10296dcb25812a
+?DisplayName@ITEM_INFO@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@Z 081ae695b4f6549b
 ?DrawBitmap@UIWindow@@QAEXHHPAVCBitmapRes@@H@Z f95ec6250429f855
 ?DrawMember@UIGuildMemberManageWnd@@IAE_NAAUMember@GuildInfo@@AAHH@Z 68bcb71d068af08c
 ?DrawRightAlignedText@UIWindow@@QAEXHHPBDHHHIE@Z bd752c929e1a2c2a

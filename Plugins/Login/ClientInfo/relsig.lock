@@ -11,7 +11,7 @@
 ?InitializeServiceStrings@@YAXPAD@Z 604a119f1a99fd0f
 ?LookupMessage@@YAPBDH@Z dc6e12be29c10a63
 ?LookupWindow@UIWindowMgr@@QAEPAVUIWindow@@W4WindowId@@@Z 5aa58ca86c078d9a
-?OnChangeState@CLoginMode@@UAEXH@Z 31447a83056dead3
+?OnChangeState@CLoginMode@@UAEXH@Z 60ffb82140f28570
 ?OnLBtnUp@UIButton@@UAEXHH@Z cd169dc5b21875a9
 ?OnLBtnUp@UIStylingShopButton@@UAEXHH@Z ebdf47a836880935
 ?Open@CFile@@QAE_NPBDH_N1@Z c39a67280f6965d7

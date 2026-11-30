@@ -2,12 +2,12 @@
 # relsig-id v1-msvc14.29.30133-2bdb3db7d732
 ?GetEffectiveJob@CGameActor@@QAEHH@Z d6c62486510304fd
 ?HasId@EffectActor@@QBE_NH@Z 47aece004a947217
-?LaunchEffect@EffectActor@@QAEPAUCRagEffect@@HUvector3d@@M@Z 73af6e970d11b314
+?LaunchEffect@EffectActor@@QAEPAUCRagEffect@@HUvector3d@@M@Z 9d47264e119a57fe
 ?NotifyGameMode@CRagEffect@@QAEXD@Z e153692cf5f6e0d5
 ?OnProcess@CSkill@@UAE_NXZ ecc8921164c1d118
-?ReapplySkillEffects@CPlayer@@QAEXXZ 1b09dfbbe4efb8cd
-?ReceiveSkillUse@CGameMode@@QAEXGHII_N@Z f4d5dcff39cd3736
-?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z 8923ecf08f462fb3
+?ReapplySkillEffects@CPlayer@@QAEXXZ 8e31941154297f60
+?ReceiveSkillUse@CGameMode@@QAEXGHII_N@Z 1d47a32921c12556
+?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z aa981cd5fbcecd50
 ?SetAmplitudes@CView@@QAEXMMM@Z cde60c61275b820c
 ?SetFrameSequence@CRenderObject@@QAEXEEEEEHIH@Z 252f24b905d61959
 ?SetInstantValue@CRenderObject@@QAEXH_J@Z 4e9bc495c8258256
