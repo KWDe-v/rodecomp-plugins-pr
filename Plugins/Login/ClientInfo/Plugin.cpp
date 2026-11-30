@@ -27,6 +27,12 @@
 //   SendExecutableDigest. That detour hides the type (g_serviceType = -1 takes the plain-password path) until
 //   CConnection::Send of the 0x64 packet, which gets the client type of the real service type; the type is restored
 //   there or when OnChangeState returns.
+// - SsoTokenPassword: rAthena's TC_RESULT supplies the literal "token" as the SSO token (TC_RESULT unknown2, error 0),
+//   but logclif_parse_reqauth_sso compares that token to the account password, so login fails with "invalid password".
+//   The LOGIN_ERROR_CONNECT_ACCOUNT_SERVER case of ReceiveLoginErrorDetail/ReceiveLoginError copies the token into
+//   g_session.m_loginErrorText, which OnChangeState(LOGIN_STATE_CONNECT_ACCOUNT_SERVER) then broadcasts as the SSO
+//   token. We hook both handlers and overwrite g_session.m_loginErrorText with CLoginMode::m_password (the plaintext
+//   password typed in the login window) so the SSO login authenticates with the real password.
 // - T (QuitPrompt): UIButton/UIStylingShopButton::OnLBtnUp: a Cancel button in mode state 2 asks
 //   MSI_DO_YOU_REALLY_WANT_TO_QUIT and sends MM_QUIT on Yes instead of passing Cancel to its window.
 // - API (ClientInfoApi.h): ClientInfo_LoginServer returns the login server address and port applied above, for
@@ -67,6 +73,24 @@ extern bool g_hideAccountList;
 extern bool g_extendedSlot;
 extern bool g_readFolder;
 
+// Defined the same way as in LoginMode.cpp: these packet layouts aren't in any header.
+#pragma pack(push, 1)
+struct LoginErrorPacket {
+  std::int16_t id;
+  std::uint16_t length;
+  int error;
+  char text[1];
+};
+
+struct LoginErrorDetailPacket {
+  std::int16_t id;
+  std::uint16_t length;
+  int error;
+  char detail[20];
+  char text[1];
+};
+#pragma pack(pop)
+
 namespace {
   constexpr const char* kName = "ClientInfo";
   constexpr int kMaxServers = 8;
@@ -80,6 +104,7 @@ namespace {
   const RoHostApi* g_host;
   bool g_serverList;
   bool g_versionFlag;
+  bool g_ssoTokenPassword;
 
   XmlDocument* g_document;
   XmlNode* g_root;
@@ -101,6 +126,8 @@ namespace {
   bool (CConnection::*g_connect)(const ConnectionEndpoint&);
   bool (CConnection::*g_send)(int, const void*);
   void (CLoginMode::*g_sendExecutableDigest)();
+  void (CLoginMode::*g_receiveLoginError)(const struct LoginErrorPacket*);
+  void (CLoginMode::*g_receiveLoginErrorDetail)(const struct LoginErrorDetailPacket*);
   void (UIButton::*g_buttonUp)(int, int);
   void (UIStylingShopButton::*g_stylingButtonUp)(int, int);
 
@@ -403,6 +430,29 @@ namespace {
         g_serviceType = kNoServiceType;
       }
     }
+
+    // SsoTokenPassword: after LOGIN_ERROR_CONNECT_ACCOUNT_SERVER writes the poinchy SSO token into
+    // g_session.m_loginErrorText, replace it with the password the player typed (rAthena compares that token to the
+    // account password). Only act when we're still in the account-login state; other states (OTP retries, etc.) keep
+    // the server's token so it can validate the code.
+    void FixSsoTokenIfLoginState(const int error, const int state) {
+      if (!g_ssoTokenPassword || !g_accountLogin || state != kAccountLoginState || error != LOGIN_ERROR_CONNECT_ACCOUNT_SERVER) {
+        return;
+      }
+      // m_password is always NUL-terminated within m_password[0x40]; m_loginErrorText has room for 500 bytes.
+      std::strncpy(g_session.m_loginErrorText, this->m_password, sizeof(g_session.m_loginErrorText) - 1);
+      g_session.m_loginErrorText[sizeof(g_session.m_loginErrorText) - 1] = '\0';
+    }
+
+    void ReceiveLoginErrorDetour(const LoginErrorPacket* packet) {
+      (this->*g_receiveLoginError)(packet);
+      this->FixSsoTokenIfLoginState(packet->error, this->pendingCursorType);
+    }
+
+    void ReceiveLoginErrorDetailDetour(const LoginErrorDetailPacket* packet) {
+      (this->*g_receiveLoginErrorDetail)(packet);
+      this->FixSsoTokenIfLoginState(packet->error, this->pendingCursorType);
+    }
   };
 
   struct ConnectionHook : CConnection {
@@ -490,6 +540,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_serverList = host->SettingBool(kName, "ServerList");
   g_versionFlag = host->SettingBool(kName, "LoginVersionFlag");
   const bool alwaysSendLogin = host->SettingBool(kName, "AlwaysSendLogin");
+  g_ssoTokenPassword = host->SettingBool(kName, "SsoTokenPassword");
   const bool quitPrompt = host->SettingBool(kName, "QuitPrompt");
 
   if (!ro::Hook(host, &InitializeServiceStrings, &InitializeServiceStringsDetour, g_initializeServiceStrings, kName) ||
@@ -501,6 +552,11 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (alwaysSendLogin &&
       (!ro::Hook(host, &CLoginMode::SendExecutableDigest, &LoginModeHook::SendExecutableDigestDetour, g_sendExecutableDigest, kName) ||
        !ro::Hook(host, &CConnection::Send, &ConnectionHook::SendDetour, g_send, kName))) {
+    return false;
+  }
+  if (g_ssoTokenPassword &&
+      (!ro::Hook(host, &CLoginMode::ReceiveLoginError, &LoginModeHook::ReceiveLoginErrorDetour, g_receiveLoginError, kName) ||
+       !ro::Hook(host, &CLoginMode::ReceiveLoginErrorDetail, &LoginModeHook::ReceiveLoginErrorDetailDetour, g_receiveLoginErrorDetail, kName))) {
     return false;
   }
   if (quitPrompt) {

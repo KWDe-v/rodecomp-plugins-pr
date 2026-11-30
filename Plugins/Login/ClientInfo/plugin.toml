@@ -1,6 +1,6 @@
 name = "ClientInfo"
 category = "Login"
-version = "1.2.2"
+version = "1.3.0"
 description = "Reads clientinfo.xml at start-up instead of Gravity's built-in kRO configuration: server address and port, langtype as the service type, GM (admin and yellow) lists, loading screens, and a list of up to 8 servers to pick from; plus the login tweaks that go with it. The file is opened like any client file, so Data/CustomPaths' ClientInfo setting renames it."
 libs = ["ws2_32.lib"]
 
@@ -26,4 +26,10 @@ default = true
 type = "bool"
 label = "Always send the login packet"
 description = "Langtypes 0, 12 and 18 send the normal account login packet instead of Gravity's single-sign-on packet; without it login fails on those langtypes."
+default = true
+
+[settings.SsoTokenPassword]
+type = "bool"
+label = "Send the login password as the SSO token"
+description = "rAthena's TC_RESULT supplies the literal \"token\" as the single-sign-on token, but the SSO handler compares that token to the account password, so login fails. When this is enabled, after the client receives the account-server SSO token request it substitutes the password you typed in the login window for the token. Disable only if your server issues real SSO tokens and expects them to match the account password exactly as in Gravity's original flow."
 default = true
