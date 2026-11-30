@@ -50,6 +50,12 @@ In the settings menu, **Export settings…** saves which plugins are on and the 
 file. **Import settings…** applies such a file: it shows what will change first, and leaves plugins and settings the
 file doesn't mention as they are. Plugins not installed here and settings that no longer exist are skipped.
 
+## Language
+
+The window is in English, Spanish, Brazilian Portuguese or European Portuguese. It starts in your Windows language
+when it is one of these, else in English; pick another under the gear menu's **Language** (it is remembered). The
+plugins' descriptions and settings are translated too. The command line stays in English.
+
 ## Command line
 
 ```
@@ -74,4 +80,4 @@ asks for them once.
 | Path | What |
 | --- | --- |
 | `crates/ro-plugins-core/` | Everything except the UI: plugin files, settings, dependency checks, game setup, translation. |
-| `crates/ro-plugins/` | The program: `cli.rs` (command line) and `gui/` (window, egui). |
+| `crates/ro-plugins/` | The program: `cli.rs` (command line), `gui/` (window, egui), `i18n.rs` and `lang/` (the window's languages, see docs/reference.md). |
