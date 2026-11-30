@@ -1,0 +1,28 @@
+name = "AttackTimers"
+category = "Character"
+version = "1.0.0"
+description = "Changes how often your character re-paths toward a target it is chasing and how soon it asks the server to attack again. The server still enforces your attack speed; lower values only make the client ask sooner."
+
+[settings.ChaseDelay]
+type = "int"
+label = "Chase delay (ms)"
+description = "Minimum time between move requests while walking toward a target out of attack range; the game uses 450."
+default = 450
+min = 0
+max = 2000
+
+[settings.ResumeChaseDelay]
+type = "int"
+label = "Resumed chase delay (ms)"
+description = "The same delay when an attack resumes, or the target is faster than you; the game uses 1200."
+default = 1200
+min = 0
+max = 2000
+
+[settings.AttackRequestDelay]
+type = "int"
+label = "Attack request delay (ms)"
+description = "How long the client waits before repeating an attack request the server has not answered; the game uses 1200."
+default = 1200
+min = 0
+max = 2000
