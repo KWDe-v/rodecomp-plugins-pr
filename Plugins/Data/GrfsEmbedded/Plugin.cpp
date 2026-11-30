@@ -4,6 +4,8 @@
 //   is set it writes 2=data.grf and reads again. Later adds take priority, so key 0 wins.
 // - List (WARP GrfsEmbedded): the Archives setting, in order; later entries take priority.
 // - DataGrf: the game's own data.grf only (no hook).
+// An archive that does not exist is skipped and logged: PakRegistry::Add keeps the archive in its list even when
+// CGPak::Open fails, and the first lookup through that unopened archive crashes the client.
 #include "RoPlugin.h"
 
 #include "Archive/PakRegistry.h"
@@ -22,6 +24,15 @@ namespace {
   bool g_fromIni;
   bool g_replaced;
 
+  // Adds `file` unless it does not exist.
+  bool AddArchive(PakRegistry& registry, const char* file) {
+    if (GetFileAttributesA(file) == INVALID_FILE_ATTRIBUTES) {
+      g_host->Log("%s: %s not found, skipped", kName, file);
+      return false;
+    }
+    return (registry.*g_add)(file);
+  }
+
   int AddFromIni(PakRegistry& registry) {
     int added = 0;
     for (int key = 9; key >= 0; --key) {
@@ -29,7 +40,7 @@ namespace {
       char file[MAX_PATH] = {};
       if (GetPrivateProfileStringA("Data", name, "", file, sizeof(file), kDataIni) > 0) {
         g_host->Log("%s: DATA.INI %d=%s", kName, key, file);
-        (registry.*g_add)(file);
+        AddArchive(registry, file);
         ++added;
       }
     }
@@ -50,7 +61,7 @@ namespace {
       }
       const int count = g_host->SettingCount(kName, "Archives");
       for (int index = 0; index < count; ++index) {
-        (this->*g_add)(g_host->SettingItem(kName, "Archives", index));
+        AddArchive(*this, g_host->SettingItem(kName, "Archives", index));
       }
       return true;
     }
