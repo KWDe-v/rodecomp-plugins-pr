@@ -27,8 +27,6 @@ pub const ESSENTIAL: &[&str] = &["AllowModifiedGrfs", "ClientInfo", "Fonts", "Gr
 pub const RECOMMENDED_SETTINGS: &[(&str, &str, RecommendedValue)] = &[
     ("Fonts", "Charset", RecommendedValue::Text("ANSI")),
     ("Fonts", "CodePage", RecommendedValue::Int(1252)),
-    ("GrfsEmbedded", "Source", RecommendedValue::Text("List")),
-    ("GrfsEmbedded", "Archives", RecommendedValue::List(&["data.grf", "new.grf"])),
     ("ServiceFixes", "KoreanExternalSettings", RecommendedValue::Bool(true)),
     ("ServiceFixes", "NoMessageRot", RecommendedValue::Bool(false)),
     ("ServiceFixes", "ServiceFlags", RecommendedValue::Bool(false)),
@@ -41,7 +39,6 @@ pub enum RecommendedValue {
     Bool(bool),
     Int(i64),
     Text(&'static str),
-    List(&'static [&'static str]),
 }
 
 impl RecommendedValue {
@@ -50,7 +47,6 @@ impl RecommendedValue {
             RecommendedValue::Bool(value) => value.into(),
             RecommendedValue::Int(value) => value.into(),
             RecommendedValue::Text(value) => value.into(),
-            RecommendedValue::List(values) => values.iter().copied().collect::<toml_edit::Array>().into(),
         }
     }
 }
@@ -554,7 +550,7 @@ mod tests {
         let tweaks = read(&dir.path().join("client/plugins/SystemTweaks.toml"));
         assert!(tweaks.contains("value = true"), "recommended setting on a new plugin: {tweaks}");
         let grfs = read(&dir.path().join("client/plugins/GrfsEmbedded.toml"));
-        assert!(grfs.contains("value = \"List\"") && grfs.contains("\"data.grf\", \"new.grf\""), "{grfs}");
+        assert!(!grfs.contains("value = "), "GrfsEmbedded keeps its defaults (DATA.INI): {grfs}");
         // Zoom was installed before (not new); Base is needed by an essential plugin.
         assert_eq!(manifest::read_disabled(&dir.path().join("client/plugins")), ["Gone"]);
         assert!(read(&dir.path().join("client/plugins/disabled.txt")).starts_with("# mine\n"));
