@@ -37,7 +37,12 @@
 // - PlainNameBrackets: UINameBalloonText::SetName writes "name『party』" and "guild『position』" when g_serviceType is
 //   ServiceKorea, else "name (party)" and "guild [position]"; those are its only service-type checks. It runs with
 //   g_serviceType moved off Korea, so Korea gets the plain brackets too (WARP GuildBrackets).
+// - SkillShoutSuffix: CGameMode::SendMsg's MM_MAKE_SKILL_USED_MSG case makes the caster say "<skill> !!" (AM_CHAT to
+//   the actor). While that case runs, the virtual CGameActor::SendMsg detour rewrites an AM_CHAT text ending in " !!"
+//   to end in the setting instead (NEMO MonsterCastSkillSuffix). NEMO ChangeMaxFriendsValue is not offered: 40 is the
+//   size of UIMessengerGroupWnd's gauge and icon arrays, not just a displayed number.
 #include "RoPlugin.h"
+#include "Contents/Actors/GameActor.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMessage.h"
@@ -456,6 +461,40 @@ namespace {
   };
 }
 
+namespace {
+  std::string g_skillSuffix;
+  bool g_inSkillUsed;
+  int (CGameMode::*g_modeSendMsg)(int, int, int, int, int);
+  void (CGameActor::*g_actorSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t);
+
+  struct SkillShoutModeHook : CGameMode {
+    int SendMsgDetour(int event, int a, int b, int c, int d) {
+      if (event != MM_MAKE_SKILL_USED_MSG) {
+        return (this->*g_modeSendMsg)(event, a, b, c, d);
+      }
+      g_inSkillUsed = true;
+      const int result = (this->*g_modeSendMsg)(event, a, b, c, d);
+      g_inSkillUsed = false;
+      return result;
+    }
+  };
+
+  struct SkillShoutActorHook : CGameActor {
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
+      if (g_inSkillUsed && message == AM_CHAT) {
+        const char* text = reinterpret_cast<const char*>(static_cast<std::intptr_t>(b));
+        const std::size_t length = std::strlen(text);
+        if (length >= 3 && std::strcmp(text + length - 3, " !!") == 0) {
+          const std::string rewritten = std::string(text, length - 3) + g_skillSuffix;
+          (this->*g_actorSendMsg)(sender, message, reinterpret_cast<std::intptr_t>(rewritten.c_str()), c, d, e, f, g);
+          return;
+        }
+      }
+      (this->*g_actorSendMsg)(sender, message, b, c, d, e, f, g);
+    }
+  };
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
@@ -474,6 +513,9 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_vendingLimit = std::min<std::int64_t>(host->SettingInt(kName, "VendingLimit"), 0x7FFFFFFF);
   const bool vending = g_vendingLimit > kClientVendingLimit;
   const bool plainBrackets = host->SettingBool(kName, "PlainNameBrackets");
+  const char* suffix = host->SettingString(kName, "SkillShoutSuffix");
+  g_skillSuffix = suffix != nullptr ? suffix : " !!";
+  const bool skillShout = g_skillSuffix != " !!";
 
   return (g_rodexTax == kClientRodexTax ||
           ro::HookVirtual<void (UIRodexComposeWnd::*)()>(host, "?Paint@UIRodexComposeWnd@@UAEXXZ", &RodexHook::PaintDetour, g_rodexPaint, kName)) &&
@@ -499,5 +541,9 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
            ro::Hook(host, &UIMerchantShopMakeWnd::PrintSellList, &ShopHook::PrintSellListDetour, g_printSellList, kName))) &&
          (!plainBrackets ||
           ro::HookVirtual(host, "?SetName@UINameBalloonText@@UAEXABVCActorNameCard@@_NE@Z", &NameBalloonHook::SetNameDetour,
-                          g_setName, kName));
+                          g_setName, kName)) &&
+         (!skillShout ||
+          (ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &SkillShoutModeHook::SendMsgDetour, g_modeSendMsg, kName) &&
+           ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &SkillShoutActorHook::SendMsgDetour,
+                           g_actorSendMsg, kName)));
 }

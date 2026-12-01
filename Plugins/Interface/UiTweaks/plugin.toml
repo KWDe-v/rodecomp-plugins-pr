@@ -1,6 +1,6 @@
 name = "UiTweaks"
 category = "Interface"
-version = "1.4.0"
+version = "1.5.0"
 description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen, Esc closing the NPC cutin, AltGr characters in chat and a higher vending price limit."
 libs = ["user32.lib"]
 
@@ -78,3 +78,9 @@ type = "bool"
 label = "Plain brackets in name tags"
 description = "On the Korean service, party and guild names under characters use ( ) and [ ] instead of the Korean 『 』 brackets, as on other services."
 default = false
+
+[settings.SkillShoutSuffix]
+type = "string"
+label = "Skill shout ending"
+description = "What a monster or player says after a skill name when casting it; the game uses \" !!\" (with a leading space)."
+default = " !!"

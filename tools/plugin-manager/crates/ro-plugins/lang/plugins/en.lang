@@ -848,6 +848,8 @@ UiTweaks.VendingLimit.label=Vending price limit
 UiTweaks.VendingLimit.description=Highest price a vending shop accepts without capping it (the game caps at 1,000,000,000). At most 2,147,483,647; the server must allow it too.
 UiTweaks.PlainNameBrackets.label=Plain brackets in name tags
 UiTweaks.PlainNameBrackets.description=On the Korean service, party and guild names under characters use ( ) and [ ] instead of the Korean 『 』 brackets, as on other services.
+UiTweaks.SkillShoutSuffix.label=Skill shout ending
+UiTweaks.SkillShoutSuffix.description=What a monster or player says after a skill name when casting it; the game uses " !!" (with a leading space).
 
 # WindowButtons
 WindowButtons.description=Party, equipment and status window tweaks: party size shown, no Adventurer Agency, swap, title tab or attribute button in the equipment window, and a disabled or hidden trait status button.
