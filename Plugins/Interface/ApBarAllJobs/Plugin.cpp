@@ -2,13 +2,16 @@
 // for the displayed job. While one of those runs it answers true:
 // - UIWindowMgr::EnsureWindow(WID_BASICINFOWND): the window's constructor and its first size;
 // - UIBasicInfoWnd::SetHeight / RefreshLayout / Paint: bar placement and drawing;
-// - CGameMode::SendMsg(MM_TOGGLE_PLAYERGAGE / MM_REFRESH_PLAYERGAGE): the player gauge's AP values and size.
+// - CGameMode::SendMsg(MM_TOGGLE_PLAYERGAGE / MM_REFRESH_PLAYERGAGE): the player gauge's AP values and size;
+// - BasicInfoWndInfo::IsValid: the saved window size check, which rejects the AP-bar heights (71 / 149) for other jobs
+//   and so resets the window on every login (WARP AllowAPBarforAllJobs patches that check too).
 // CSession::GetMaxBaseLevel / GetMaxJobLevel, which those also call, still see the real answer (the job's level caps).
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMessage.h"
 #include "Client/Session/Session.h"
+#include "Contents/UserData/NormalItemSlots.h"
 #include "UI/Status/UIBasicInfoWnd.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Window/WindowId.h"
@@ -37,6 +40,14 @@ namespace {
   void (UIBasicInfoWnd::*g_refreshLayout)();
   void (UIBasicInfoWnd::*g_paint)();
   int (CGameMode::*g_sendMsg)(int, int, int, int, int);
+  int (BasicInfoWndInfo::*g_isValid)();
+
+  struct InfoHook : BasicInfoWndInfo {
+    int IsValidDetour() {
+      Force force;
+      return (this->*g_isValid)();
+    }
+  };
 
   struct SessionHook : CSession {
     bool IsTreeGroupThree(int job) const {
@@ -96,5 +107,6 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          ro::Hook(host, &UIBasicInfoWnd::SetHeight, &BasicInfoHook::SetHeight, g_setHeight, kName) &&
          ro::Hook(host, &UIBasicInfoWnd::RefreshLayout, &BasicInfoHook::RefreshLayout, g_refreshLayout, kName) &&
          ro::HookVirtual(host, "?Paint@UIBasicInfoWnd@@UAEXXZ", &BasicInfoHook::PaintDetour, g_paint, kName) &&
-         ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &GameModeHook::SendMsgDetour, g_sendMsg, kName);
+         ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &GameModeHook::SendMsgDetour, g_sendMsg, kName) &&
+         ro::Hook(host, &BasicInfoWndInfo::IsValid, &InfoHook::IsValidDetour, g_isValid, kName);
 }
