@@ -557,7 +557,11 @@ impl App {
                 Show::On => snapshot.found.contains_key(name) && !snapshot.is_off(name),
                 Show::Recommended => snapshot.is_recommended(name),
             },
-            |name| snapshot.found.get(name).map(|manifest| (manifest.category.as_str(), manifest.description.as_str())),
+            |name| {
+                snapshot.found.get(name).map(|manifest| {
+                    (manifest.category.as_str(), manifest.description.as_str(), manifest.settings.iter().map(|setting| setting.label.as_str()))
+                })
+            },
         )
     }
 
@@ -2382,12 +2386,15 @@ fn marked_text(painter: &egui::Painter, origin: egui::Pos2, text: String, mark: 
 }
 
 /// One list row: name (the search match marked), the recommended star, a problem icon only when something is wrong
-/// (its tooltip says what), the inline "Saved" tick, the switch, and an excerpt of the description when only the
-/// description matched. The switch is registered after the row, so it gets its click.
+/// (its tooltip says what), the inline "Saved" tick, the switch, and an excerpt of the description (or the label of the
+/// setting) when only that matched. The switch is registered after the row, so it gets its click.
 fn plugin_row(ui: &mut Ui, snapshot: &Snapshot, name: &str, hit: &Hit, selected: bool, running: bool, saved: f32) -> Option<Action> {
     let health = &snapshot.health[name];
-    let excerpt = match (&hit.name, &hit.description, snapshot.found.get(name)) {
-        (None, Some(range), Some(manifest)) => Some(search::excerpt(&manifest.description, range.clone())),
+    let excerpt = match (&hit.name, &hit.description, &hit.setting, snapshot.found.get(name)) {
+        (None, Some(range), _, Some(manifest)) => Some(search::excerpt(&manifest.description, range.clone())),
+        (None, None, Some((index, range)), Some(manifest)) => {
+            manifest.settings.get(*index).map(|setting| search::excerpt(&setting.label, range.clone()))
+        }
         _ => None,
     };
     let height = if excerpt.is_some() { 58.0 } else { 40.0 };
