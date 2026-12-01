@@ -22,6 +22,11 @@
 //   chat-tab or retained child, a modal window and replay; then WARP closes the NPC cutin (WID_ILLUSTWND) and clears
 //   the shown image (MM_SHOW_IMAGE "", -1, 1) instead of closing the top window. The detour runs those same checks
 //   and, when none applies and the cutin was open, does that and returns; otherwise the original runs.
+// - ChatAltGr: AltGr is Ctrl+Alt, so AltGr+key (the '@' of many keyboard layouts) reaches UIWindowMgr::ProcessKeyDown as
+//   a Ctrl/Alt shortcut. When ProcessShortcutKey takes it while the chat edit is hovered, ProcessKeyDown clears
+//   imeInputActive and WM_CHAR then drops the typed character. The ProcessKeyDown detour marks the call; the
+//   ProcessShortcutKey detour notes a taken shortcut while both Ctrl and Alt are down; afterwards imeInputActive is set
+//   back to 1, as WARP FixChatAt's "mov byte [esi+25h], 1".
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -280,6 +285,10 @@ namespace {
 
   // ---- CloseCutinOnEsc ----
   bool (UIWindowMgr::*g_processHotkeyAction)(int, int);
+  bool (UIWindowMgr::*g_processKeyDown)(int, int, int);
+  bool (UIWindowMgr::*g_processShortcutKey)(int);
+  bool g_inKeyDown = false;
+  bool g_altGrShortcut = false;
 
   struct WindowMgrHook : UIWindowMgr {
     // The Esc branch's checks that come before the point where WARP closes the cutin; true when one of them handles Esc.
@@ -318,6 +327,23 @@ namespace {
       g_modeMgr.GetGameMode()->SendMsg(MM_SHOW_IMAGE, reinterpret_cast<int>(""), -1, 1, 0);
       return false;
     }
+
+    bool ProcessShortcutKeyDetour(int action) {
+      const bool taken = (this->*g_processShortcutKey)(action);
+      g_altGrShortcut = taken && g_inKeyDown && (GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_MENU) & 0x8000);
+      return taken;
+    }
+
+    bool ProcessKeyDownDetour(int key, int keyData, int pressed) {
+      g_inKeyDown = true;
+      g_altGrShortcut = false;
+      const bool result = (this->*g_processKeyDown)(key, keyData, pressed);
+      g_inKeyDown = false;
+      if (g_altGrShortcut && this->IsHoverOnWindow01C8Button()) {
+        this->imeInputActive = 1;
+      }
+      return result;
+    }
   };
 }
 
@@ -334,6 +360,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_mvp = host->SettingBool(kName, "MvpDropIdentified");
   const bool zeroDate = host->SettingBool(kName, "HideZeroLastLogin");
   const bool cutin = host->SettingBool(kName, "CloseCutinOnEsc");
+  const bool altGr = host->SettingBool(kName, "ChatAltGr");
   const bool agency = g_agencyBelow != kClientAgencyRange || g_agencyAbove != kClientAgencyRange;
 
   return (g_rodexTax == kClientRodexTax ||
@@ -350,5 +377,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          ((!g_mvp && !zeroDate) || ro::Hook(host, &LookupMessage, &LookupMessageDetour, g_lookupMessage, kName)) &&
          (!g_mvp || ro::Hook(host, &ITEM_INFO::DisplayName, &ItemInfoHook::DisplayNameDetour, g_displayName, kName)) &&
          (!zeroDate || ro::Hook(host, GuildMemberHook::Target(), &GuildMemberHook::DrawMemberDetour, g_drawMember, kName)) &&
-         (!cutin || ro::Hook(host, &UIWindowMgr::ProcessHotkeyAction, &WindowMgrHook::ProcessHotkeyActionDetour, g_processHotkeyAction, kName));
+         (!cutin || ro::Hook(host, &UIWindowMgr::ProcessHotkeyAction, &WindowMgrHook::ProcessHotkeyActionDetour, g_processHotkeyAction, kName)) &&
+         (!altGr ||
+          (ro::Hook(host, &UIWindowMgr::ProcessKeyDown, &WindowMgrHook::ProcessKeyDownDetour, g_processKeyDown, kName) &&
+           ro::Hook(host, &UIWindowMgr::ProcessShortcutKey, &WindowMgrHook::ProcessShortcutKeyDetour, g_processShortcutKey, kName)));
 }

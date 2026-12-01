@@ -1,7 +1,8 @@
 name = "UiTweaks"
 category = "Interface"
-version = "1.1.2"
-description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen and Esc closing the NPC cutin."
+version = "1.2.0"
+description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen, Esc closing the NPC cutin and AltGr characters in chat."
+libs = ["user32.lib"]
 
 [settings.RodexTax]
 type = "int"
@@ -56,4 +57,10 @@ default = false
 type = "bool"
 label = "Esc closes the NPC cutin"
 description = "Esc first closes an open NPC cutin image before closing windows or opening the options menu."
+default = false
+
+[settings.ChatAltGr]
+type = "bool"
+label = "AltGr characters in chat"
+description = "Characters typed with AltGr (Ctrl+Alt), such as @ on many keyboard layouts, reach the chat box instead of being swallowed by a hotkey."
 default = false
