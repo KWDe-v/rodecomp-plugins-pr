@@ -1,0 +1,42 @@
+name = "Roulette"
+category = "Interface"
+version = "1.0.0"
+description = "Roulette window tweaks: wheel speed, how many coins of each kind a spin needs, and closing the window with Esc."
+
+[settings.SpinDelay]
+type = "int"
+label = "Wheel frame delay (ms)"
+description = "Milliseconds between the wheel's first frames; the wheel slows down from there. The game uses 35; lower spins faster."
+default = 35
+min = 1
+max = 1000
+
+[settings.GoldCost]
+type = "int"
+label = "Gold coins per spin"
+description = "Gold coins needed before a spin can start; the game uses 10. The server must charge the same."
+default = 10
+min = 1
+max = 1000
+
+[settings.SilverCost]
+type = "int"
+label = "Silver coins per spin"
+description = "Silver coins needed before a spin can start; the game uses 10. The server must charge the same."
+default = 10
+min = 1
+max = 1000
+
+[settings.BronzeCost]
+type = "int"
+label = "Bronze coins per spin"
+description = "Bronze coins needed before a spin can start; the game uses 1. The server must charge the same."
+default = 1
+min = 1
+max = 1000
+
+[settings.CloseOnEsc]
+type = "bool"
+label = "Close with Esc"
+description = "Esc closes the roulette window, which the game leaves open."
+default = false

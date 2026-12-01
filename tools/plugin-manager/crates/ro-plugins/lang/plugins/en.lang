@@ -772,6 +772,19 @@ NumberFormats.BarterZenySeparators.description=The expanded barter windows print
 # RemovePremiumService
 RemovePremiumService.description=Hides the "Premium Service" label on premium character slots of the character selection window.
 
+# Roulette
+Roulette.description=Roulette window tweaks: wheel speed, how many coins of each kind a spin needs, and closing the window with Esc.
+Roulette.SpinDelay.label=Wheel frame delay (ms)
+Roulette.SpinDelay.description=Milliseconds between the wheel's first frames; the wheel slows down from there. The game uses 35; lower spins faster.
+Roulette.GoldCost.label=Gold coins per spin
+Roulette.GoldCost.description=Gold coins needed before a spin can start; the game uses 10. The server must charge the same.
+Roulette.SilverCost.label=Silver coins per spin
+Roulette.SilverCost.description=Silver coins needed before a spin can start; the game uses 10. The server must charge the same.
+Roulette.BronzeCost.label=Bronze coins per spin
+Roulette.BronzeCost.description=Bronze coins needed before a spin can start; the game uses 1. The server must charge the same.
+Roulette.CloseOnEsc.label=Close with Esc
+Roulette.CloseOnEsc.description=Esc closes the roulette window, which the game leaves open.
+
 # ScreenFade
 ScreenFade.description=Length of the screen fade-out and fade-in around map changes and warps.
 ScreenFade.DelayMs.label=Fade duration (ms)
