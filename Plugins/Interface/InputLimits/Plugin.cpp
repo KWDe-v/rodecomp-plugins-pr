@@ -132,10 +132,17 @@ namespace {
         return (this->*g_gameModeSendMsg)(event, argument1, argument2, argument3, argument4);
       }
       const char* name = reinterpret_cast<const char*>(argument1);
-      const std::size_t length = std::strlen(name);
       char text[256];
-      if ((static_cast<unsigned char>(name[0]) == 0xA1 && static_cast<unsigned char>(name[1]) == 0xA1) ||
-          (static_cast<unsigned char>(name[length - 2]) == 0xA1 && static_cast<unsigned char>(name[length - 1]) == 0xA1)) {
+      char edge[3];
+      edge[2] = 0;
+      std::memcpy(edge, name, 2);
+      bool invalid = std::strcmp(edge, "\xA1\xA1") == 0;
+      std::memcpy(edge, name + std::strlen(name) - 2, 2);
+      if (std::strcmp(edge, "\xA1\xA1") == 0) {
+        invalid = true;
+      }
+      const std::size_t length = std::strlen(name);
+      if (invalid) {
         std::sprintf(text, LookupMessage(MSI_GUILDNAME_CHECK));
         if (std::strstr(text, "NO MSG")) {
           std::sprintf(text, "Can NOT use space in Guild Name !!");
