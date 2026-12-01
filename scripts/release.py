@@ -2,8 +2,9 @@
 
     python scripts/release.py [--version 2026.11.20] [--out dist]
 
-It takes the current build output (run scripts/build.py first) and the release build of the plugin manager, and
-writes dist/rodecomp-plugins-<version>.zip:
+It takes the current build output (run scripts/build.py first), builds the plugin manager in release mode with the
+build machine's paths remapped (cargo's registry and the repository become `cargo/` and `rodecomp-plugins/`, so no
+absolute path or user name ships in the exe), and writes dist/rodecomp-plugins-<version>.zip:
 
     rodecomp-plugins-<version>/
         RO Plugins.exe              the plugin manager (GUI; also the CLI with a command)
@@ -14,11 +15,12 @@ writes dist/rodecomp-plugins-<version>.zip:
             plugins/<Name>.dll, <Name>.toml
 
 The manager finds plugins-build/ next to itself. Debug files (.pdb), import libraries and the build's
-intermediate files are left out.
+intermediate files are left out. Packaging stops if a shipped file still contains the repository or cargo home path.
 """
 
 import argparse
 import datetime
+import os
 import subprocess
 import sys
 import zipfile
@@ -26,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
-MANAGER = ROOT / "tools" / "plugin-manager" / "target" / "release" / "ro-plugins.exe"
+MANAGER_DIR = ROOT / "tools" / "plugin-manager"
+MANAGER = MANAGER_DIR / "target" / "release" / "ro-plugins.exe"
 
 README = """RO Plugins {version}
 ====================
@@ -61,6 +64,24 @@ Built from rodecomp-plugins {commit} ({date}).
 """
 
 
+def cargo_home() -> Path:
+    return Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo").resolve()
+
+
+def build_manager():
+    """`cargo build --release` of the manager with this machine's source paths remapped. RUSTFLAGS is part of
+    cargo's fingerprint, so a manager built without the remap is rebuilt."""
+    remap = [f"--remap-path-prefix={cargo_home()}=cargo", f"--remap-path-prefix={ROOT}=rodecomp-plugins"]
+    env = dict(os.environ, RUSTFLAGS=" ".join(remap))
+    subprocess.run(["cargo", "build", "--release", "--locked"], cwd=MANAGER_DIR, env=env, check=True)
+
+
+def local_paths(path: Path) -> list[str]:
+    """The build machine's paths (repository, cargo home) found in a file, case-insensitively."""
+    data = path.read_bytes().lower()
+    return [str(prefix) for prefix in (ROOT, cargo_home()) if str(prefix).lower().encode() in data]
+
+
 def git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -72,11 +93,12 @@ def main():
     args = parser.parse_args()
 
     exe, host, plugins = BUILD / "exe" / "Ragexe.exe", BUILD / "RoPluginHost.dll", BUILD / "plugins"
-    for path in (exe, host, plugins, MANAGER):
+    for path in (exe, host, plugins):
         if not path.exists():
-            sys.exit(f"missing {path}: run scripts/build.py and `cargo build --release` in tools/plugin-manager first")
+            sys.exit(f"missing {path}: run scripts/build.py first")
     if git("status", "--porcelain"):
         sys.exit("the working tree has uncommitted changes: commit them so the release matches a commit")
+    build_manager()
 
     files = [(MANAGER, "RO Plugins.exe"), (exe, "plugins-build/exe/Ragexe.exe"), (host, "plugins-build/RoPluginHost.dll")]
     for toml in sorted(plugins.glob("*.toml")):
@@ -84,6 +106,9 @@ def main():
         if not dll.is_file():
             sys.exit(f"{toml.name} has no {dll.name}: rebuild the plugins")
         files += [(dll, f"plugins-build/plugins/{dll.name}"), (toml, f"plugins-build/plugins/{toml.name}")]
+    for source, _ in files:
+        if found := local_paths(source):
+            sys.exit(f"{source} contains {', '.join(found)}: a build path would ship; nothing was packaged")
 
     commit = git("rev-parse", "--short", "HEAD")
     readme = README.format(version=args.version, commit=commit, date=git("log", "-1", "--format=%cs"))
