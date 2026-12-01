@@ -1,0 +1,13 @@
+name = "ExtraDlls"
+category = "System"
+version = "1.0.0"
+description = "Loads extra DLLs of your choice into the game when it starts."
+
+[settings.Dlls]
+type = "list"
+of = "path"
+kind = "file"
+filter = ["*.dll"]
+label = "DLLs to load"
+description = "Loaded in this order once the game has started. The game loads none."
+default = []

@@ -3,7 +3,7 @@
 ?GetDisplayJob@CSession@@QAEHXZ 11f2ae8a34b6e94b
 ?IsTreeGroupThree@CSession@@QBE_NH@Z eaf03eac7c837a9c
 ?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z aa981cd5fbcecd50
-?SendMsg@CGameMode@@UAEHHHHHH@Z 3c21be048dce59f5
+?SendMsg@CGameMode@@UAEHHHHHH@Z 54424195464a9199
 ?SetSize@UIWindow@@QAEXHH@Z 70127c9b5401140a
 ?UpdateBalloons@CGameMode@@QAEXXZ 3f7d0cd3837de4e7
 # source 94959df429796b8d

@@ -12,6 +12,11 @@
 //   inc ecx does.
 // - TraitButton: UIStatusWnd::SendMsg drops UM_COMMAND 550 (the trait expand button); Hidden also moves the button off
 //   screen after UIStatusWnd::OnCreate.
+// - EquipAttributeTabs: CUIEquipmentPropertiesWnd::OnCreate builds 8 vertical 18x34 tabs labelled with Korean literals
+//   (전체, 스탯, ...), not message-table text. After it, English relabels each tab (WARP EqAttrEnglishTabs' St/Ab/...
+//   by tab id); Wide sets the tabs to MSI_EQUIPMENT_PROPERTIES_TAB0..7, horizontal and 52 wide, widens the tab column,
+//   moves the list and its scrollbar right by the same amount and narrows them, widens the title, and the line
+//   OnCreate detour narrows each line's value text to match (WARP EquipPropTextTabsWide's geometry).
 #include "RoPlugin.h"
 #include "TextDrawHooksApi.h"
 
@@ -22,8 +27,11 @@
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UIBmpTextButton.h"
 #include "UI/Items/UIEquipWnd.h"
+#include "UI/Items/UIEquipmentPropertiesWnd.h"
 #include "UI/Lists/UITabControl.h"
 #include "UI/Status/UIStatusWnd.h"
+#include "UI/Text/UIStaticTextControl.h"
+#include "UI/Window/UIControl.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindow.h"
 
@@ -44,6 +52,9 @@ namespace {
   bool g_noAttribute;
   bool g_traitDisabled;
   bool g_traitHidden;
+  int g_attributeTabs;  // 0 Korean (client), 1 English, 2 Wide
+  constexpr int kTabWidth = 52;
+  constexpr int kTabShift = kTabWidth - 18;
 
   bool g_inPartyPaint;
   bool g_inEquipCreate;
@@ -55,6 +66,8 @@ namespace {
   void (UITabControl::*g_addTab)(const char*, const char*);
   void (UIStatusWnd::*g_statusOnCreate)(int, int);
   int (UIStatusWnd::*g_statusSendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
+  void (CUIEquipmentPropertiesWnd::*g_propertiesOnCreate)(int, int);
+  void (EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine::*g_propertiesLineOnCreate)(int, int);
 
   char g_counter[16];
 
@@ -130,6 +143,47 @@ namespace {
       return (this->*g_statusSendMsg)(sender, message, a, b, c, d);
     }
   };
+
+  constexpr const char* kEnglishTabs[8] = {"Al", "St", "Ab", "Bt", "El", "Rc", "Sk", "Sp"};
+
+  struct PropertiesHook : CUIEquipmentPropertiesWnd {
+    void OnCreateDetour(int width, int height) {
+      (this->*g_propertiesOnCreate)(width, height);
+      const bool wide = g_attributeTabs == 2;
+      for (UIWindow* child : this->tabs->m_children) {
+        auto* tab = static_cast<CUITabButton*>(child);
+        const int id = tab->geometry.id;
+        if (id < 0 || id > 7) {
+          continue;
+        }
+        if (!wide) {
+          tab->SetText(kEnglishTabs[id]);
+          continue;
+        }
+        tab->SetText(LookupMessage(MSI_EQUIPMENT_PROPERTIES_TAB0 + id));
+        tab->Resize(kTabWidth, tab->geometry.height);
+        tab->SetOrientation(0);
+      }
+      if (!wide) {
+        return;
+      }
+      this->tabs->Resize(kTabWidth, this->tabs->geometry.height);
+      this->list->Move(this->list->geometry.x + kTabShift, this->list->geometry.y);
+      this->list->itemWidth -= kTabShift;
+      this->list->Resize(this->list->geometry.width - kTabShift, this->list->geometry.height);
+      this->list->scrollBar->Move(this->list->scrollBar->geometry.x - kTabShift, this->list->scrollBar->geometry.y);
+      if (CUIStaticText* title = this->titleBar->titleText) {
+        title->Resize(127, title->geometry.height);
+      }
+    }
+  };
+
+  struct PropertiesLineHook : EquipmentPropertiesWnd::CUIItemEquipmentPropertiesLine {
+    void OnCreateDetour(int width, int height) {
+      (this->*g_propertiesLineOnCreate)(width, height);
+      this->valueText->Resize(this->valueText->geometry.width - kTabShift, this->valueText->geometry.height);
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -145,10 +199,12 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const char* trait = host->SettingString(kName, "TraitButton");
   g_traitHidden = std::strcmp(trait, "Hidden") == 0;
   g_traitDisabled = g_traitHidden || std::strcmp(trait, "Disabled") == 0;
+  const char* tabs = host->SettingString(kName, "EquipAttributeTabs");
+  g_attributeTabs = std::strcmp(tabs, "Wide") == 0 ? 2 : std::strcmp(tabs, "English") == 0 ? 1 : 0;
 
   const bool party = g_partyLimit != 12;
   const bool equipCreate = g_noSwap || g_noTitleTab || g_noAttribute;
-  if (!party && !g_noAgency && !equipCreate && !g_traitDisabled) {
+  if (!party && !g_noAgency && !equipCreate && !g_traitDisabled && g_attributeTabs == 0) {
     host->Log("%s: every setting is at the client's value, nothing to do", kName);
     return true;
   }
@@ -165,5 +221,11 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          (!g_traitDisabled || ro::HookVirtual(host, "?SendMsg@UIStatusWnd@@UAEHPAVUIWindow@@HHHHH@Z",
                                               &StatusHook::SendMsgDetour, g_statusSendMsg, kName)) &&
          (!g_traitHidden || ro::HookVirtual(host, "?OnCreate@UIStatusWnd@@UAEXHH@Z", &StatusHook::OnCreateDetour,
-                                            g_statusOnCreate, kName));
+                                            g_statusOnCreate, kName)) &&
+         (g_attributeTabs == 0 ||
+          ro::HookVirtual(host, "?OnCreate@CUIEquipmentPropertiesWnd@@UAEXHH@Z", &PropertiesHook::OnCreateDetour,
+                          g_propertiesOnCreate, kName)) &&
+         (g_attributeTabs != 2 ||
+          ro::HookVirtual(host, "?OnCreate@CUIItemEquipmentPropertiesLine@EquipmentPropertiesWnd@@UAEXHH@Z",
+                          &PropertiesLineHook::OnCreateDetour, g_propertiesLineOnCreate, kName));
 }

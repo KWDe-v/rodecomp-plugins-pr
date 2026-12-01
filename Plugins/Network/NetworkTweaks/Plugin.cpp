@@ -10,6 +10,10 @@
 //   of the first successful connection (the game's own login server) is used.
 // - SendMD5Hash: SendExecutableDigest is replaced by a version without the service-type gate and without the
 //   hardcoded digests, so packet 0x204 always carries the MD5 of the running exe.
+// - PacketKeys: CConnection::Send XORs every packet id with CReassemblyPacketImpl::Notify(0), the high bits of an LCG
+//   (seed = seed * multiplier + increment). The login and game modes reset it with Notify(1)/Notify(2), which in this
+//   client zero all three, so ids go out unchanged. After a reset the detour loads the three keys instead (seed,
+//   multiplier, increment: the server's packet_keys order), as older clients' InitKeys did (WARP CustomEncKeys).
 #include "RoPlugin.h"
 #include "ClientInfoApi.h"
 
@@ -18,6 +22,7 @@
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/ExecutableDigestPacket.h"
 #include "Network/Packets/PacketId.h"
+#include "Security/ReassemblyPacketMgr.h"
 #include "Utility/Hash/Md5State.h"
 
 #include <winsock2.h>
@@ -105,6 +110,41 @@ namespace {
     md5.Finish(packet.digest);
     GetRagConnection().Send(GetRagConnection().GetPacketSize(packet.id), &packet);
   }
+
+  unsigned int g_keys[3];
+  int (CReassemblyPacketImpl::*g_notify)(int);
+
+  struct ReassemblyHook : CReassemblyPacketImpl {
+    int NotifyDetour(int event) {
+      const int result = (this->*g_notify)(event);
+      if (event != 0) {
+        this->m_seed = g_keys[0];
+        this->m_multiplier = g_keys[1];
+        this->m_increment = g_keys[2];
+      }
+      return result;
+    }
+  };
+
+  // "seed, multiplier, increment" in hex (0x optional); false unless exactly three values.
+  bool ParseKeys(const char* text) {
+    const char* cursor = text;
+    for (unsigned int& key : g_keys) {
+      while (*cursor == ' ' || *cursor == ',') {
+        ++cursor;
+      }
+      char* end = nullptr;
+      key = static_cast<unsigned int>(std::strtoul(cursor, &end, 16));
+      if (end == cursor) {
+        return false;
+      }
+      cursor = end;
+    }
+    while (*cursor == ' ') {
+      ++cursor;
+    }
+    return *cursor == '\0';
+  }
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -115,11 +155,22 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_noNagle = host->SettingBool(kName, "NoNagle");
   g_proxy = host->SettingBool(kName, "Proxy");
   const bool sendMd5Hash = host->SettingBool(kName, "SendMD5Hash");
-  if (!g_noNagle && !g_proxy && !sendMd5Hash) {
-    host->Log("%s: NoNagle, Proxy and SendMD5Hash are all off, nothing to do", kName);
+  const char* keys = host->SettingString(kName, "PacketKeys");
+  bool packetKeys = false;
+  if (keys != nullptr && keys[0] != '\0') {
+    packetKeys = ParseKeys(keys);
+    if (packetKeys) {
+      host->Log("%s: packet keys %08X %08X %08X", kName, g_keys[0], g_keys[1], g_keys[2]);
+    } else {
+      host->Log("%s: PacketKeys \"%s\" is not three hex numbers, ignored", kName, keys);
+    }
+  }
+  if (!g_noNagle && !g_proxy && !sendMd5Hash && !packetKeys) {
+    host->Log("%s: NoNagle, Proxy, SendMD5Hash and PacketKeys are all off, nothing to do", kName);
     return true;
   }
   return (!(g_noNagle || g_proxy) ||
           ro::HookVirtual(host, "?Connect@CConnection@@UAE_NABUConnectionEndpoint@@@Z", &ConnectionHook::ConnectDetour, g_connect, kName)) &&
-         (!sendMd5Hash || ro::Hook(host, &CLoginMode::SendExecutableDigest, &LoginModeHook::SendExecutableDigestDetour, g_sendExecutableDigest, kName));
+         (!sendMd5Hash || ro::Hook(host, &CLoginMode::SendExecutableDigest, &LoginModeHook::SendExecutableDigestDetour, g_sendExecutableDigest, kName)) &&
+         (!packetKeys || ro::Hook(host, &CReassemblyPacketImpl::Notify, &ReassemblyHook::NotifyDetour, g_notify, kName));
 }

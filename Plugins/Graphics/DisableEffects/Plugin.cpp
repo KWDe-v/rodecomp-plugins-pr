@@ -16,6 +16,9 @@
 //   CPlayer::ReapplySkillEffects is ~650 lines, so it is not copied: while it runs, the EF_BLIND launch (only in its
 //   Deep Blind case) is skipped, and when one was skipped g_overrideColor is cleared after it, as the mod's case does.
 //   The case's other effects (its EF_STATUS_STATE relaunch, g_overrideColor = 1 until the function returns) still run.
+//   Ordinary Blind comes as OPT2_BLIND in CGameActor::SetStatusStates' effectState, which darkens the screen
+//   (g_overrideColor = 1) and launches EF_BLIND for your own character: the bit is cleared for your character before
+//   the original, which then takes its not-blind branch (WARP NoBlindness).
 // Shared hooks, one detour each:
 // - NotifyGameMode (FrostJoke or Scream): drops value 1 when FrostJoke is on, value 0 when Scream is on.
 // - ReceiveSkillUse (FrostJoke or Scream): marks BA_FROSTJOKE only when FrostJoke is on, DC_SCREAM only when Scream is on.
@@ -160,6 +163,7 @@ namespace {
 
   void (CGameActor::*g_originalSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t);
   void (CPlayer::*g_originalReapplySkillEffects)();
+  void (CGameActor::*g_originalSetStatusStates)(int, std::uint32_t, int, bool);
 
   struct GameActorHook : CGameActor {
     void SendMsgHook(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
@@ -175,6 +179,13 @@ namespace {
         g_overrideColor = 0;
         this->SetInstantValue(0x10, on);
       }
+    }
+
+    void SetStatusStatesDetour(int bodyState, std::uint32_t stateFlags, int effectState, bool notify) {
+      if (this->render.accountId == g_session.m_aid) {
+        effectState &= ~OPT2_BLIND;
+      }
+      (this->*g_originalSetStatusStates)(bodyState, stateFlags, effectState, notify);
     }
   };
 
@@ -192,7 +203,8 @@ namespace {
 
   bool HookBlindness(const RoHostApi* host) {
     return ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &GameActorHook::SendMsgHook, g_originalSendMsg, kName) &&
-           ro::Hook(host, &CPlayer::ReapplySkillEffects, &PlayerHook::ReapplySkillEffects, g_originalReapplySkillEffects, kName);
+           ro::Hook(host, &CPlayer::ReapplySkillEffects, &PlayerHook::ReapplySkillEffects, g_originalReapplySkillEffects, kName) &&
+           ro::Hook(host, &CGameActor::SetStatusStates, &GameActorHook::SetStatusStatesDetour, g_originalSetStatusStates, kName);
   }
 
   // ---- RestoreSongs ----

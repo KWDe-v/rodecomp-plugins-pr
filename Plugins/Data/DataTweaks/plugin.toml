@@ -1,6 +1,6 @@
 name = "DataTweaks"
 category = "Data"
-version = "1.0.0"
+version = "1.1.0"
 description = "Raises data limits and changes how some data is loaded: guild emblem size, headgear view ids, 3D monster bones, EffectTool scripts, status icons, per-server item info, captcha buffer and homunculus AI skills."
 libs = ["user32.lib"]
 
@@ -55,4 +55,10 @@ max = 100000
 type = "bool"
 label = "Any skill for homunculus and mercenary AI"
 description = "The AI's SkillGround and SkillObject accept every skill, not only homunculus and mercenary skills; the server still decides."
+default = false
+
+[settings.CpsUncompress]
+type = "bool"
+label = "Decompress with cps.dll"
+description = "Uses cps.dll from the client folder to decompress game data, for servers whose data needs it. Off: the game's own decompression."
 default = false

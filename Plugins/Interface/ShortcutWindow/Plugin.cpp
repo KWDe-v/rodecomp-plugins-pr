@@ -5,7 +5,8 @@
 //   UM_SETINFO with the saved window and UM_COMMAND 588/589 (item slots on/off).
 // - AllItems: inside UIShortCutWnd::DragAndDrop, CSession::LookupClientItemByIdentity reports a non-wearable item
 //   (identity[2] == 0) of an unlisted type as TYPE_SPECIAL, the case the drop switch accepts, as WARP sends every type
-//   to the same case. Using it later goes through MM_USEITEM.
+//   to the same case. Using it later goes through MM_USEITEM. UIQuickSlotWnd::DragAndDrop (the second shortcut bar)
+//   has the same type switch and is scoped the same way (WARP ShortcutForAll patches both).
 // - HideItemBar: after UIShortCutWnd::OnCreate and SendMsg the private m_showItems/m_hideItems (0x184/0x188, the last
 //   two fields; sizeof is pinned to 0x18C) are made invisible.
 #include "RoPlugin.h"
@@ -15,6 +16,7 @@
 #include "Contents/UserData/CharacterLinkedUserDataMgr.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Shortcuts/UIShortCutWnd.h"
+#include "UI/Shortcuts/UIQuickSlotWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Window/WindowId.h"
@@ -30,6 +32,7 @@ namespace {
   bool g_inDrop;
 
   void (UIShortCutWnd::*g_dragAndDrop)(int, int, std::intptr_t);
+  void (UIQuickSlotWnd::*g_quickDragAndDrop)(int, int, std::intptr_t);
   void (UIShortCutWnd::*g_onCreate)(int, int);
   int (UIShortCutWnd::*g_sendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
   ITEM_INFO (CSession::*g_lookup)(std::uint32_t) const;
@@ -100,6 +103,14 @@ namespace {
       return result;
     }
   };
+
+  struct QuickSlotHook : UIQuickSlotWnd {
+    void DragAndDropDetour(int x, int y, std::intptr_t value) {
+      g_inDrop = true;
+      (this->*g_quickDragAndDrop)(x, y, value);
+      g_inDrop = false;
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -113,6 +124,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   return (!restore || ro::Hook(host, &CCharacterLinkedUserDataMgr::LoadNormalItemSlots, &UserDataHook::LoadNormalItemSlotsDetour,
                                g_loadNormalItemSlots, kName)) &&
          (!all || (ro::HookVirtual(host, "?DragAndDrop@UIShortCutWnd@@UAEXHHH@Z", &ShortcutHook::DragAndDropDetour, g_dragAndDrop, kName) &&
+                   ro::HookVirtual(host, "?DragAndDrop@UIQuickSlotWnd@@UAEXHHH@Z", &QuickSlotHook::DragAndDropDetour, g_quickDragAndDrop,
+                                   kName) &&
                    ro::Hook(host, &CSession::LookupClientItemByIdentity, &SessionHook::LookupDetour, g_lookup, kName))) &&
          (!hide || (ro::HookVirtual(host, "?OnCreate@UIShortCutWnd@@UAEXHH@Z", &ShortcutHook::OnCreateDetour, g_onCreate, kName) &&
                     ro::HookVirtual(host, "?SendMsg@UIShortCutWnd@@UAEHPAVUIWindow@@HHHHH@Z", &ShortcutHook::SendMsgDetour, g_sendMsg, kName)));

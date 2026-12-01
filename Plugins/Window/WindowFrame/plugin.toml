@@ -1,6 +1,6 @@
 name = "WindowFrame"
 category = "Window"
-version = "2.2.0"
+version = "2.2.1"
 description = "Main window tweaks: custom title, small tool-window title bar, resizable frame with minimize/maximize buttons, borderless full screen."
 libs = ["user32.lib"]
 
@@ -25,5 +25,5 @@ default = true
 [settings.Borderless]
 type = "bool"
 label = "Borderless full screen"
-description = "A window as large as the screen or larger is created as a borderless popup covering exactly the screen."
+description = "A window as large as the screen or larger is created as a borderless popup covering exactly the screen, at its real resolution on scaled (high-DPI) displays."
 default = false

@@ -1,6 +1,6 @@
 name = "Fonts"
 category = "Interface"
-version = "2.0.5"
+version = "2.1.0"
 description = "Changes the face, height, weight and charset of the game's system fonts and the client's text codepage, and makes the official custom fonts (RixSquirrel, RixLoveangel, ...) work from TrueType files with the service type's charset."
 libs = ["gdi32.lib"]
 
@@ -155,3 +155,22 @@ type = "bool"
 label = "Custom fonts use the service type's charset"
 description = "The custom fonts (RixSquirrel, RixLoveangel, ..., font families 20+) use the service type's charset instead of ANSI, so non-Korean service types render them correctly. Independent of the system font charset above."
 default = false
+
+[settings.TextLanguage]
+type = "enum"
+label = "Text language"
+description = "The language the client reads and wraps all text in (item info, chat, interface), whatever the service type. English text stays readable in all of them."
+values = ["Unchanged", "Korean", "Japanese", "ChineseSimplified", "ChineseTraditional", "Thai", "Western", "Cyrillic", "Vietnamese", "Arabic"]
+default = "Unchanged"
+
+[settings.TextLanguage.choices]
+Unchanged = { label = "As the game does", description = "The service type's language." }
+Korean = { label = "Korean", description = "Codepage 949." }
+Japanese = { label = "Japanese", description = "Codepage 932." }
+ChineseSimplified = { label = "Chinese Simplified", description = "Codepage 936 (GBK)." }
+ChineseTraditional = { label = "Chinese Traditional", description = "Codepage 950 (Big5)." }
+Thai = { label = "Thai", description = "Codepage 874." }
+Western = { label = "Western", description = "Codepage 1252." }
+Cyrillic = { label = "Cyrillic", description = "Codepage 1251." }
+Vietnamese = { label = "Vietnamese", description = "Codepage 1258." }
+Arabic = { label = "Arabic", description = "Codepage 1256." }

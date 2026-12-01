@@ -1,6 +1,6 @@
 name = "SlashCommands"
 category = "Chat"
-version = "1.1.0"
+version = "1.1.1"
 description = "Enables /who on every service type, hides the build date of /buildinfo and optionally passes unknown /commands to the server as chat."
 
 [settings.Who]

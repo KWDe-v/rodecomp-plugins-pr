@@ -1,7 +1,9 @@
 // Hooks per setting:
 // - Who: CGameMode::ExecuteTalkType sends MM_REQ_NUM_USER for TT_REQ_NUM_USER itself on Taiwan (where the game prints
 //   "Invalid command"); GetUserCountText (only called by the ZC_USER_COUNT handler for China non-admins) returns the
-//   MSI_NUMPEOPLE number line instead of the vague "few/many users" text.
+//   MSI_NUMPEOPLE number line instead of the vague "few/many users" text. CGameMode::SendMsg(MM_REQ_NUM_USER) returns
+//   without sending on China, Malaysia and Singapore; ExecuteTalkType sends CZ_REQ_USER_COUNT itself there (WARP
+//   EnableWho).
 // - UnknownCommands: CSession::GetTalkType turns TT_UNKNOWN for a line starting with '/' into TT_NORMAL with offset 0,
 //   so the whole line is sent as chat. FindServiceOption and SetOption, which use GetTalkType to look up option names
 //   and test for TT_UNKNOWN, run with the rewrite off.
@@ -19,6 +21,8 @@
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
 #include "Contents/Configuration/ServiceOptions.h"
+#include "Network/Connection/Connection.h"
+#include "Network/Packets/PacketId.h"
 #include "Contents/Tables/MessageTable.h"
 #include "Resource/MSGSTRINGID.h"
 #include "UI/GameSettings/TalkType.h"
@@ -49,9 +53,16 @@ namespace {
 
   struct GameModeHook : CGameMode {
     void ExecuteTalkType(int talkType, std::string* arguments) {
-      if (g_who && talkType == TT_REQ_NUM_USER && g_serviceType == ServiceTaiwan) {
-        this->SendMsg(MM_REQ_NUM_USER, 0, 0, 0, 0);
-        return;
+      if (g_who && talkType == TT_REQ_NUM_USER) {
+        if (g_serviceType == ServiceChina || g_serviceType == ServiceMalaysia || g_serviceType == ServiceSingapore) {
+          const std::uint16_t packet = ID_CZ_REQ_USER_COUNT;
+          GetRagConnection().Send(GetRagConnection().GetPacketSize(packet), &packet);
+          return;
+        }
+        if (g_serviceType == ServiceTaiwan) {
+          this->SendMsg(MM_REQ_NUM_USER, 0, 0, 0, 0);
+          return;
+        }
       }
       if (g_hideBuildInfo && talkType == TT_SHOW_BUILD_INFO) {
         char text[64];

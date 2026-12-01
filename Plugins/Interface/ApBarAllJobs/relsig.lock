@@ -4,12 +4,14 @@
 ?GetMaxBaseLevel@CSession@@QBEHH@Z 97708f2cf2ad432f
 ?GetMaxJobLevel@CSession@@QBEHH@Z 751b5c372b81ee8e
 ?IsTreeGroupThree@CSession@@QBE_NH@Z eaf03eac7c837a9c
+?IsValid@BasicInfoWndInfo@@QAEHXZ 0e6207283b5cb399
 ?Paint@UIBasicInfoWnd@@UAEXXZ e1d2340439675f5c
 ?RefreshLayout@UIBasicInfoWnd@@QAEXXZ bee9d39406c80634
-?SendMsg@CGameMode@@UAEHHHHHH@Z 3c21be048dce59f5
+?SendMsg@CGameMode@@UAEHHHHHH@Z 54424195464a9199
 ?SetHeight@UIBasicInfoWnd@@QAEXH@Z 80d48ee65c09a230
-# source 36e3a49b86e5cb5c
+# source 30d88b1496872733
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
+@ ??$Address@P8BasicInfoWndInfo@@AEHXZ@ro@@YAPAXP8BasicInfoWndInfo@@AEHXZ@Z 93e56a5b52f24625
 @ ??$Address@P8CGameMode@@AEHHHHHH@Z@ro@@YAPAXP8CGameMode@@AEHHHHHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CSession@@BEHH@Z@ro@@YAPAXP8CSession@@BEHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CSession@@BE_NH@Z@ro@@YAPAXP8CSession@@BE_NH@Z@Z 93e56a5b52f24625
@@ -117,8 +119,9 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init c5a30397e9a4cec0
+@ _RoPlugin_Init 97f2f1d9d55b7e2a
 @ _wmemcpy 5bcc5c06d718b520
+@ static:??$Hook@P8BasicInfoWndInfo@@AEHXZP8InfoHook@?A@@AEHXZ@ro@@YA_NPBURoHostApi@@P8BasicInfoWndInfo@@AEHXZP8InfoHook@?A@@AEHXZAAP82@AEHXZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8CSession@@BEHH@ZP8SessionHook@?A@@BEHH@Z@ro@@YA_NPBURoHostApi@@P8CSession@@BEHH@ZP8SessionHook@?A@@BEHH@ZAAP82@BEHH@ZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8CSession@@BE_NH@ZP8SessionHook@?A@@BE_NH@Z@ro@@YA_NPBURoHostApi@@P8CSession@@BE_NH@ZP8SessionHook@?A@@BE_NH@ZAAP82@BE_NH@ZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8UIBasicInfoWnd@@AEXH@ZP8BasicInfoHook@?A@@AEXH@Z@ro@@YA_NPBURoHostApi@@P8UIBasicInfoWnd@@AEXH@ZP8BasicInfoHook@?A@@AEXH@ZAAP82@AEXH@ZPBD@Z bf1e15ab2fb76d08
@@ -135,6 +138,7 @@
 @ static:?GetMaxBaseLevel@SessionHook@?A@@QBEHH@Z df1e2597f3eae6c4
 @ static:?GetMaxJobLevel@SessionHook@?A@@QBEHH@Z 7235bc11327edcb3
 @ static:?IsTreeGroupThree@SessionHook@?A@@QBE_NH@Z b1d4e0b7de183cc8
+@ static:?IsValidDetour@InfoHook@?A@@QAEHXZ 9141fc923c8eddb7
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
 @ static:?PaintDetour@BasicInfoHook@?A@@QAEXXZ 2b1d044d6c2cef06
 @ static:?RefreshLayout@BasicInfoHook@?A@@QAEXXZ 5a56e254f9da1e14
@@ -155,6 +159,7 @@
 @ static:__ehhandler$?EnsureWindow@WindowMgrHook@?A@@QAEPAVUIWindow@@H@Z d33ef7a04c67cd2b
 @ static:__ehhandler$?GetMaxBaseLevel@SessionHook@?A@@QBEHH@Z 9c751b988e154dac
 @ static:__ehhandler$?GetMaxJobLevel@SessionHook@?A@@QBEHH@Z 9c751b988e154dac
+@ static:__ehhandler$?IsValidDetour@InfoHook@?A@@QAEHXZ d33ef7a04c67cd2b
 @ static:__ehhandler$?PaintDetour@BasicInfoHook@?A@@QAEXXZ d33ef7a04c67cd2b
 @ static:__ehhandler$?RefreshLayout@BasicInfoHook@?A@@QAEXXZ d33ef7a04c67cd2b
 @ static:__ehhandler$?SendMsgDetour@GameModeHook@?A@@QAEHHHHHH@Z fc2066f55b66b89c
@@ -178,6 +183,7 @@
 @ static:__unwindfunclet$?EnsureWindow@WindowMgrHook@?A@@QAEPAVUIWindow@@H@Z$0 d33ef7a04c67cd2b
 @ static:__unwindfunclet$?GetMaxBaseLevel@SessionHook@?A@@QBEHH@Z$0 9c751b988e154dac
 @ static:__unwindfunclet$?GetMaxJobLevel@SessionHook@?A@@QBEHH@Z$0 9c751b988e154dac
+@ static:__unwindfunclet$?IsValidDetour@InfoHook@?A@@QAEHXZ$0 d33ef7a04c67cd2b
 @ static:__unwindfunclet$?PaintDetour@BasicInfoHook@?A@@QAEXXZ$0 d33ef7a04c67cd2b
 @ static:__unwindfunclet$?RefreshLayout@BasicInfoHook@?A@@QAEXXZ$0 d33ef7a04c67cd2b
 @ static:__unwindfunclet$?SendMsgDetour@GameModeHook@?A@@QAEHHHHHH@Z$0 fc2066f55b66b89c

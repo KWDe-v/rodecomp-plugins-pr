@@ -1,6 +1,7 @@
 // Hooks per setting, all on the character creation window (UINewMakeCharWnd):
-// - CenterWindow: UIWindowMgr::EnsureWindow moves the WID_NEWMAKECHARWND window 64 pixels down after creating it.
-//   (WARP's other half, dropping bg_back2.tga, is already how rodecomp creates the background.)
+// - CenterWindow: UIWindowMgr::EnsureWindow moves the WID_NEWMAKECHARWND window 64 pixels down after creating it, and
+//   hides the bg_back2.tga backdrop it adds to `rendered` just before the window (WARP FixLatestNCWin drops it). The
+//   backdrop stays owned and freed by the manager.
 // - NameHeight: UINewMakeCharWnd::OnCreate resizes the name edit to 130 x NameHeight after the original.
 // - JobId: CLoginMode::OnChangeState(10), which sends the creation request from g_charInfo, runs with g_charInfo.job
 //   set to JobId, restored afterwards.
@@ -40,6 +41,8 @@
 #include <windows.h>
 #include <timeapi.h>
 
+#include <algorithm>
+#include <iterator>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -300,6 +303,14 @@ namespace {
       UIWindow* window = (this->*g_ensureWindow)(id);
       if (id == WID_NEWMAKECHARWND && window != nullptr) {
         window->Move(window->geometry.x, window->geometry.y + 0x40);
+        // The backdrop is pushed just before the window when it is created, at 1028 x 768.
+        auto it = std::find(this->rendered.begin(), this->rendered.end(), window);
+        if (it != this->rendered.begin() && it != this->rendered.end()) {
+          UIWindow* backdrop = *std::prev(it);
+          if (backdrop->geometry.width == 1028 && backdrop->geometry.height == 768) {
+            backdrop->Show(0);
+          }
+        }
       }
       return window;
     }

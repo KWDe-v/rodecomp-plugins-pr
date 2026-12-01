@@ -10,11 +10,13 @@ pub const UNACCEPTED: &str = "Not accepted";
 const EXCERPT_CONTEXT: usize = 20;
 
 /// Where a search matched a plugin; `None` ranges mean the field did not match. Byte ranges into the original text.
+/// `setting` is the first setting whose label matched, as (index in `labels`, range in that label).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Hit {
     pub name: Option<Range<usize>>,
     pub description: Option<Range<usize>>,
     pub category: bool,
+    pub setting: Option<(usize, Range<usize>)>,
 }
 
 /// One category of the tree: `None` is the group of refused DLLs.
@@ -51,13 +53,16 @@ pub fn find(haystack: &str, needle: &str) -> Option<Range<usize>> {
 
 /// Matches a plugin against a search; `None` when nothing matches. An empty (or blank) needle matches everything
 /// without ranges.
-pub fn hit(needle: &str, name: &str, description: &str, category: &str) -> Option<Hit> {
+pub fn hit<'a>(needle: &str, name: &str, description: &str, category: &str, labels: impl IntoIterator<Item = &'a str>) -> Option<Hit> {
     let needle = needle.trim();
     if needle.is_empty() {
         return Some(Hit::default());
     }
-    let hit = Hit { name: find(name, needle), description: find(description, needle), category: find(category, needle).is_some() };
-    (hit.name.is_some() || hit.description.is_some() || hit.category).then_some(hit)
+    let mut hit = Hit { name: find(name, needle), description: find(description, needle), category: find(category, needle).is_some(), setting: None };
+    if hit.name.is_none() && hit.description.is_none() && !hit.category {
+        hit.setting = labels.into_iter().enumerate().find_map(|(index, label)| find(label, needle).map(|range| (index, range)));
+    }
+    (hit.name.is_some() || hit.description.is_some() || hit.category || hit.setting.is_some()).then_some(hit)
 }
 
 /// A one-line slice of `text` around `range` (about `EXCERPT_CONTEXT` chars each side, ellipsis where cut, line breaks
@@ -102,28 +107,31 @@ pub struct Listing {
 }
 
 impl Listing {
-    /// `manifest` gives a plugin's (category, description); `None` for a refused DLL. `keep` filters further (the
-    /// All / On / ★ view); a plugin that needs attention is always kept, so a problem never hides.
-    pub fn build<'a>(
+    /// `manifest` gives a plugin's (category, description, setting labels); `None` for a refused DLL. `keep` filters
+    /// further (the All / On / ★ view); a plugin that needs attention is always kept, so a problem never hides.
+    pub fn build<'a, L: IntoIterator<Item = &'a str>>(
         needle: &str,
         names: &'a [String],
         needs_attention: impl Fn(&str) -> bool,
         keep: impl Fn(&str) -> bool,
-        manifest: impl Fn(&str) -> Option<(&'a str, &'a str)>,
+        manifest: impl Fn(&str) -> Option<(&'a str, &'a str, L)>,
     ) -> Listing {
         let hits: BTreeMap<String, Hit> = names
             .iter()
             .filter(|name| needs_attention(name) || keep(name))
             .filter_map(|name| {
-                let (category, description) = manifest(name).unwrap_or((UNACCEPTED, ""));
-                hit(needle, name, description, category).map(|hit| (name.clone(), hit))
+                let hit = match manifest(name) {
+                    Some((category, description, labels)) => hit(needle, name, description, category, labels),
+                    None => hit(needle, name, "", UNACCEPTED, []),
+                };
+                hit.map(|hit| (name.clone(), hit))
             })
             .collect();
         let shown = names.iter().filter(|name| hits.contains_key(*name));
         let (attention, rest): (Vec<&String>, Vec<&String>) = shown.partition(|name| needs_attention(name));
         let mut attention: Vec<String> = attention.into_iter().cloned().collect();
         attention.sort_by_key(|name| name.to_lowercase());
-        let groups = tree(rest.into_iter().map(String::as_str), |name| manifest(name).map(|(category, _)| category));
+        let groups = tree(rest.into_iter().map(String::as_str), |name| manifest(name).map(|(category, _, _)| category));
         Listing { attention, groups, hits }
     }
 
@@ -163,15 +171,23 @@ mod tests {
 
     #[test]
     fn hit_checks_name_description_category() {
-        let hit = hit("data.ini", "WARP_GrfsEmbedded", "Loads GRFs listed in DATA.INI", "Client").unwrap();
+        let hit = hit("data.ini", "WARP_GrfsEmbedded", "Loads GRFs listed in DATA.INI", "Client", []).unwrap();
         assert_eq!(hit.name, None);
         assert_eq!(hit.description, Some(21..29));
         assert!(!hit.category);
-        let by_category = super::hit("clie", "X", "", "Client").unwrap();
+        let by_category = super::hit("clie", "X", "", "Client", []).unwrap();
         assert!(by_category.category && by_category.name.is_none());
-        assert_eq!(super::hit("warp", "WARP_x", "", "").unwrap().name, Some(0..4));
-        assert_eq!(super::hit("zzz", "a", "b", "c"), None);
-        assert_eq!(super::hit("  ", "a", "b", "c"), Some(Hit::default()));
+        assert_eq!(super::hit("warp", "WARP_x", "", "", []).unwrap().name, Some(0..4));
+        assert_eq!(super::hit("zzz", "a", "b", "c", ["d"]), None);
+        assert_eq!(super::hit("  ", "a", "b", "c", []), Some(Hit::default()));
+    }
+
+    #[test]
+    fn hit_falls_back_to_setting_labels() {
+        let labels = ["RoDEx tax", "AltGr characters in chat"];
+        assert_eq!(super::hit("altgr", "UiTweaks", "Small UI rules", "Interface", labels).unwrap().setting, Some((1, 0..5)));
+        // A plugin field that matches wins: no setting is reported.
+        assert_eq!(super::hit("tweaks", "UiTweaks", "", "", labels).unwrap().setting, None);
     }
 
     #[test]
@@ -206,9 +222,9 @@ mod tests {
     fn listing_keeps_attention_out_of_the_tree_and_filters() {
         let names: Vec<String> = ["WARP_GrfsEmbedded", "broken", "Alpha", "refused"].map(str::to_owned).to_vec();
         let manifest = |name: &str| match name {
-            "WARP_GrfsEmbedded" => Some(("Data", "Mounts the GRFs of DATA.INI")),
-            "broken" => Some(("Data", "")),
-            "Alpha" => Some(("Client", "")),
+            "WARP_GrfsEmbedded" => Some(("Data", "Mounts the GRFs of DATA.INI", vec!["Archives"])),
+            "broken" => Some(("Data", "", vec![])),
+            "Alpha" => Some(("Client", "", vec![])),
             _ => None,
         };
         let any = |_: &str| true;
@@ -225,6 +241,7 @@ mod tests {
         assert_eq!(found.hits["WARP_GrfsEmbedded"].description, Some(19..27));
         assert!(Listing::build("nothing", &names, |_| false, any, manifest).is_empty());
         assert_eq!(Listing::build("data", &names, |_| false, any, manifest).groups[0].names, vec!["broken", "WARP_GrfsEmbedded"]);
+        assert_eq!(Listing::build("archives", &names, |_| false, any, manifest).hits["WARP_GrfsEmbedded"].setting, Some((0, 0..8)));
 
         // A view that keeps only Alpha: the rest drops out, a plugin that needs attention stays whatever the view says.
         let enabled = Listing::build("", &names, |name| name == "broken", |name| name == "Alpha", manifest);

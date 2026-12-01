@@ -1,7 +1,7 @@
 name = "SystemTweaks"
 category = "System"
-version = "1.1.1"
-description = "Registry settings under HKEY_CURRENT_USER instead of HKEY_LOCAL_MACHINE, no reaction to an attached debugger, and starting without the launcher's argument."
+version = "1.2.0"
+description = "Registry settings under HKEY_CURRENT_USER instead of HKEY_LOCAL_MACHINE, no reaction to an attached debugger, starting without the launcher's argument, and working hotkeys under Wine."
 libs = ["advapi32.lib"]
 
 [settings.HKLMtoHKCU]
@@ -21,3 +21,9 @@ type = "bool"
 label = "Start without the launcher"
 description = "The game starts without the launcher's \"1rag1\" command-line argument instead of showing an empty Error box and quitting."
 default = true
+
+[settings.ShortcutsInWine]
+type = "bool"
+label = "Hotkeys under Wine"
+description = "Under Wine (Linux, macOS) the game can refuse every hotkey; this lets them work. Harmless on Windows."
+default = false

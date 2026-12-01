@@ -1,7 +1,8 @@
 name = "UiTweaks"
 category = "Interface"
-version = "1.1.2"
-description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen and Esc closing the NPC cutin."
+version = "1.4.0"
+description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen, Esc closing the NPC cutin, AltGr characters in chat and a higher vending price limit."
+libs = ["user32.lib"]
 
 [settings.RodexTax]
 type = "int"
@@ -56,4 +57,24 @@ default = false
 type = "bool"
 label = "Esc closes the NPC cutin"
 description = "Esc first closes an open NPC cutin image before closing windows or opening the options menu."
+default = false
+
+[settings.ChatAltGr]
+type = "bool"
+label = "AltGr characters in chat"
+description = "Characters typed with AltGr (Ctrl+Alt), such as @ on many keyboard layouts, reach the chat box instead of being swallowed by a hotkey."
+default = false
+
+[settings.VendingLimit]
+type = "int"
+label = "Vending price limit"
+description = "Highest price a vending shop accepts without capping it (the game caps at 1,000,000,000). At most 2,147,483,647; the server must allow it too."
+default = 1000000000
+min = 1000000000
+max = 2147483647
+
+[settings.PlainNameBrackets]
+type = "bool"
+label = "Plain brackets in name tags"
+description = "On the Korean service, party and guild names under characters use ( ) and [ ] instead of the Korean 『 』 brackets, as on other services."
 default = false

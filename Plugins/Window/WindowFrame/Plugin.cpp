@@ -4,7 +4,8 @@
 // - MiniTitle: adds WS_EX_TOOLWINDOW to the extended style.
 // - Borderless: when the window InitApp asks for (outer size) is at least the screen size, it becomes a WS_POPUP |
 //   WS_VISIBLE window at 0,0 exactly the size of the screen, as WARP's BorderlessFSW code before CreateWindowExA did.
-//   SysMenu then leaves it alone.
+//   SysMenu then leaves it alone. The process is made DPI aware (SetProcessDPIAware) first, as WARP BorderlessFSW_IAT
+//   does, so on a scaled display the screen size is the real pixel size and the popup covers the whole screen.
 // - SysMenu: gives the windowed client WS_OVERLAPPEDWINDOW (InitApp's style is inline, so the outer size InitApp computed
 //   with AdjustWindowRect is grown by the new frame's extra border). WindowProc (hooked only for SysMenu):
 //   - WM_GETMINMAXINFO: the original pins both the minimum and the maximum track size to InitApp's window rectangle
@@ -77,6 +78,7 @@ namespace {
     }
     bool borderless = false;
     if (g_borderless) {
+      SetProcessDPIAware();
       const int screenWidth = GetSystemMetrics(SM_CXSCREEN);
       const int screenHeight = GetSystemMetrics(SM_CYSCREEN);
       if (width >= screenWidth && height >= screenHeight) {

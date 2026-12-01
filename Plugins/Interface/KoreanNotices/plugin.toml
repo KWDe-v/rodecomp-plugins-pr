@@ -1,10 +1,17 @@
 name = "KoreanNotices"
 category = "Interface"
-version = "1.1.0"
-description = "Removes the Korean hourly play-time banner and, optionally, the help messages printed in chat after login on Korea."
+version = "1.2.0"
+description = "Removes the Korean hourly play-time banner and, optionally, the hourly play-time notice and the help messages printed in chat after login on Korea."
+libs = ["winmm.lib"]
 
 [settings.HelpMessage]
 type = "bool"
 label = "Help messages after login"
 description = "On Korea (langtype 0), the first map after login prints the help lines and the remaining play time in chat. Off skips both."
 default = false
+
+[settings.PlayTimeNotice]
+type = "bool"
+label = "Hourly play-time notice"
+description = "Every full hour after login the game shows a Korean \"%d hours have passed\" notice, whatever the server language. Off removes it."
+default = true

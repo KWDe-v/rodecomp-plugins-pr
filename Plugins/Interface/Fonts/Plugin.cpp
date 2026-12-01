@@ -7,6 +7,9 @@
 // language to a codepage when g_inlineCharset is set (replaced), and UIChangeNameWnd::IsNameWithinLimit forces
 // _setmbcp(949) before counting double-byte characters (replaced with the same count under the chosen codepage;
 // _setmbcp(65001) is not a valid multibyte codepage, so 65001 leaves the 949 call as it is, as WARP does).
+// TextLanguage: InitializeLanguage runs with g_serviceType set to the chosen language's service type and put back
+// after, so its switch picks that branch's g_language, g_textCodePage and g_serverLanguage (the language object that
+// splits and wraps text) as WARP TextEncoding's forced switch index does. CodePage, if set, still wins for the codepage.
 // Custom fonts (font families 20-28: RixSquirrel, RixLoveangel, ...; WARP EnableCustomFonts / FixFontsCharset):
 // - TrueTypeFonts: the .eot embedding (LoadEmbedFont through T2Embed, Korean service type only) is skipped, and it no
 //   longer exits the client when an .eot file is missing. Instead, after CSession::InitClientData (where the .eot files
@@ -81,6 +84,7 @@ namespace {
   int g_charset = -1;  // -1: unchanged
   bool g_customFontsCharset;
   int g_codePage = -1; // -1: unchanged
+  int g_textServiceType = -1; // -1: unchanged
 
   thread_local bool g_inSystemFont;
 
@@ -158,8 +162,15 @@ namespace {
   };
 
   void InitializeLanguageHook() {
+    const int serviceType = g_serviceType;
+    if (g_textServiceType >= 0) {
+      g_serviceType = g_textServiceType;
+    }
     g_originalInitializeLanguage();
-    g_textCodePage = static_cast<UINT>(g_codePage);
+    g_serviceType = serviceType;
+    if (g_codePage >= 0) {
+      g_textCodePage = static_cast<UINT>(g_codePage);
+    }
   }
 
   unsigned LanguageCodePageHook(std::uint16_t) {
@@ -273,6 +284,23 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
 
   g_codePage = static_cast<int>(host->SettingInt(kName, "CodePage"));
+  struct LanguageEntry {
+    const char* name;
+    int serviceType;
+  };
+  static const LanguageEntry kLanguages[] = {
+    {"Korean", 0}, {"Japanese", 2}, {"ChineseSimplified", 3}, {"ChineseTraditional", 4}, {"Thai", 5},
+    {"Western", 12}, {"Cyrillic", 14}, {"Vietnamese", 15}, {"Arabic", 19},
+  };
+  const char* language = host->SettingString(kName, "TextLanguage");
+  for (const LanguageEntry& entry : kLanguages) {
+    if (language != nullptr && std::strcmp(language, entry.name) == 0) {
+      g_textServiceType = entry.serviceType;
+    }
+  }
+  if (g_textServiceType >= 0 && !ro::Hook(host, &InitializeLanguage, &InitializeLanguageHook, g_originalInitializeLanguage, kName)) {
+    return false;
+  }
 
   const bool fonts = g_face || g_heightMode != HeightMode::Unchanged || g_weightMode != WeightMode::Unchanged || g_charset >= 0;
   if (fonts && !(ro::Hook(host, &FontEntry::CreateSystemFont, &FontEntryHook::CreateSystemFont, g_originalCreateSystemFont, kName) &&
@@ -281,7 +309,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
 
   if (g_codePage >= 0) {
-    if (!ro::Hook(host, &InitializeLanguage, &InitializeLanguageHook, g_originalInitializeLanguage, kName) ||
+    if ((g_textServiceType < 0 && !ro::Hook(host, &InitializeLanguage, &InitializeLanguageHook, g_originalInitializeLanguage, kName)) ||
         !ro::Hook(host, &LanguageCodePage, &LanguageCodePageHook, g_originalLanguageCodePage, kName)) {
       return false;
     }

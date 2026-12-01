@@ -7,7 +7,9 @@
 //   flags cleared (Always).
 // - QuickSwitchDelay: CGameMode::SendMsg(MM_SWAP_EQUIPMENT[_BY_INDEX]) and UISwapBitmapButton::Paint see
 //   m_swapEquipmentTick shifted so the game's 10 s test becomes the configured delay.
-// - WalkDelay: CGameMode::ProcessGroundClick sees leftBtnClickTick shifted so its 600 ms test becomes the delay.
+// - WalkDelay: CGameMode::ProcessGroundClick sees leftBtnClickTick shifted so its 600 ms test becomes the delay, and
+//   CPlayer::SendMsg(AM_REQ_MOVE_PRIMITIVE) sees standTick shifted so its 350 ms move-request gate becomes
+//   min(delay, 350) (WARP NoWalkDelay/CustomWalkDelay change both).
 // - NoAutoFollow / AutoFollowDelay / AutoFollowStopDelay: CGameMode::ProcessActorPick keeps g_hoverActorGid;
 //   CGameMode::Update sees g_followUpdateTick / g_followLostTick shifted against its 1000 / 10000 ms tests.
 // - AllowPartyLeaderLeave: CGameMode::SendMsg(MM_REQ_LEAVE_GROUP) handles "members online, none on this map" with the
@@ -24,6 +26,11 @@
 //   entry handlers that call CGameMode::ShowGuildEmblem, CGameActor::RefreshGuildEmblemWindow / ClearSiegeNameWindow /
 //   ReleaseAttachments (creation and removal of the emblem window), and UIEmblemWnd::Paint, where GetBattleFieldMode
 //   also answers 0 so the emblem is drawn.
+// - NpcSitDead: a character-look NPC (CCharacterNpc) enters through CGameActor::SendMsg(AM_INITSTANDENTRY /
+//   AM_STANDENTRY), which always sets ST_STAND and reads the entry's sit/dead state only in replays; CNpc::SetState
+//   has no sitting state. After CCharacterNpc::SendMsg for those two messages, an entry state of PCSTATE_SIT /
+//   PCSTATE_DEAD puts the NPC in ST_SIT / ST_DEAD with the player sprite's sit / dead action, as CPc::SetState does
+//   (WARP NpcDeadSit).
 // A shifted tick is put back after the call unless the game stored a new one.
 #include "RoPlugin.h"
 
@@ -91,6 +98,46 @@ namespace {
   void (CPc::*g_loadEquipAction)(int, const char*);
   void (CPc::*g_loadEquipSprite)(int, const char*);
   void (CPc::*g_setSprWeapon)(int, int);
+  unsigned g_moveShift;
+  void (CPlayer::*g_playerSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
+                                   std::int64_t);
+
+  struct PlayerMoveHook : CPlayer {
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e,
+                       std::int64_t f, std::int64_t g) {
+      if (message != AM_REQ_MOVE_PRIMITIVE) {
+        (this->*g_playerSendMsg)(sender, message, b, c, d, e, f, g);
+        return;
+      }
+      Shifted(this->standTick, g_moveShift, [&] { (this->*g_playerSendMsg)(sender, message, b, c, d, e, f, g); });
+    }
+  };
+  void (CCharacterNpc::*g_characterNpcSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
+                                                std::int64_t, std::int64_t);
+
+  constexpr int kEntryStateOffset = 0x34;  // PcStandEntry::state (struct private to GameObject.cpp)
+  constexpr int kStateDead = 1;            // PCSTATE_DEAD
+  constexpr int kStateSit = 2;             // PCSTATE_SIT
+
+  struct CharacterNpcHook : CCharacterNpc {
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e,
+                       std::int64_t f, std::int64_t g) {
+      (this->*g_characterNpcSendMsg)(sender, message, b, c, d, e, f, g);
+      if ((message != AM_INITSTANDENTRY && message != AM_STANDENTRY) || b == 0) {
+        return;
+      }
+      int state;
+      std::memcpy(&state, reinterpret_cast<const char*>(static_cast<std::intptr_t>(b)) + kEntryStateOffset, sizeof(state));
+      if (state == kStateSit) {
+        this->render.state = ST_SIT;
+        this->CGameActor::SetAction(SPRITE_ACTION_SIT, 4, 1);
+        this->render.isMotionFinished = true;
+      } else if (state == kStateDead) {
+        this->render.state = ST_DEAD;
+        this->CGameActor::SetAction(SPRITE_ACTION_DEAD, 4, 0);
+      }
+    }
+  };
   void (CPc::*g_setSprWeapon2)(int, int);
   void (CPc::*g_setSprShield)(int);
   void (CGameActor::*g_actorSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t);
@@ -389,6 +436,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_officialPal = host->SettingBool(kName, "OfficialPal");
   const bool intravision = host->SettingBool(kName, "Intravision");
   const bool bgEmblem = host->SettingBool(kName, "ShowBGEmblem");
+  const bool npcSitDead = host->SettingBool(kName, "NpcSitDead");
 
   bool ok = true;
   if (g_noGmSprite) {
@@ -414,6 +462,11 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   if (g_walkShift) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessGroundClick, &ModeHook::ProcessGroundClick, g_processGroundClick, kName);
+    if (g_walkShift > 250u) {
+      g_moveShift = g_walkShift - 250u;
+      ok = ok && ro::HookVirtual(host, "?SendMsg@CPlayer@@UAEXPAVCGameObject@@_J111111@Z", &PlayerMoveHook::SendMsgDetour, g_playerSendMsg,
+                                 kName);
+    }
   }
   if (g_noAutoFollow) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessActorPick, &ModeHook::ProcessActorPick, g_processActorPick, kName);
@@ -438,6 +491,10 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          ro::HookVirtual(host, "?Render@CNpc@@UAEXH@Z", &IntravisionNpcHook::RenderDetour, g_npcRender, kName) &&
          ro::Hook(host, &CPc::ApplyLayerEffects, &IntravisionPcHook::ApplyLayerEffects, g_applyLayerEffects, kName) &&
          ro::Hook(host, &CRenderObject::DrawSpriteEffects, &IntravisionObjectHook::DrawSpriteEffects, g_drawSpriteEffects, kName);
+  }
+  if (npcSitDead) {
+    ok = ok && ro::HookVirtual(host, "?SendMsg@CCharacterNpc@@UAEXPAVCGameObject@@_J111111@Z", &CharacterNpcHook::SendMsgDetour,
+                               g_characterNpcSendMsg, kName);
   }
   if (bgEmblem) {
     ok = ok && HookEmblemCallers(host);

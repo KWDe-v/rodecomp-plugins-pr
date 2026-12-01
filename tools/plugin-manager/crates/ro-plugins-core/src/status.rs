@@ -126,7 +126,13 @@ pub fn touched(path: &Path) -> Option<SystemTime> {
 /// Windows and macOS (case-insensitive file systems).
 pub fn comparable(path: &Path) -> String {
     let absolute = fs::canonicalize(path).unwrap_or_else(|_| std::path::absolute(path).unwrap_or_else(|_| path.to_owned()));
-    let text = absolute.to_string_lossy();
+    folded(&absolute)
+}
+
+/// `path` as [`comparable`] text without touching the file system: for process images, which the OS already reports
+/// as absolute paths.
+fn folded(path: &Path) -> String {
+    let text = path.to_string_lossy();
     let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
     if cfg!(any(windows, target_os = "macos")) { text.to_lowercase() } else { text.to_owned() }
 }
@@ -188,8 +194,7 @@ impl Processes {
                 let name = image.file_name()?.to_string_lossy();
                 let is_exe = recorded.is_some_and(|exe| exe.eq_ignore_ascii_case(&name))
                     || image.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe"));
-                (is_exe && comparable(image.parent()?) == client)
-                    .then(|| GameProcess { pid: pid.as_u32(), image: image.to_owned() })
+                (is_exe && folded(image.parent()?) == client).then(|| GameProcess { pid: pid.as_u32(), image: image.to_owned() })
             })
             .collect();
         running.sort_by_key(|process| process.pid);
@@ -199,13 +204,16 @@ impl Processes {
     /// Every running process whose image is exactly `exe` (the chosen game executable).
     pub fn instances(&self, exe: &Path) -> Vec<GameProcess> {
         let exe = comparable(exe);
+        let name = exe.rsplit(['\\', '/']).next().unwrap_or_default().to_owned();
         let mut running: Vec<GameProcess> = self
             .system
             .processes()
             .iter()
             .filter_map(|(pid, process)| {
                 let image = process.exe()?;
-                (comparable(image) == exe).then(|| GameProcess { pid: pid.as_u32(), image: image.to_owned() })
+                // The file name first: one cheap test rules out nearly every process.
+                let same_name = image.file_name().is_some_and(|file| file.to_string_lossy().eq_ignore_ascii_case(&name));
+                (same_name && folded(image) == exe).then(|| GameProcess { pid: pid.as_u32(), image: image.to_owned() })
             })
             .collect();
         running.sort_by_key(|process| process.pid);

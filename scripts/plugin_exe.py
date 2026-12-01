@@ -207,7 +207,8 @@ def build(tc, build_exe, postprocess, rodecomp_exe: Path, out: Path, loader_obj:
     names = exported_functions(symbols)
     function_aliases = public_aliases(tc, names)
     exports = write_def(names, aliases, function_aliases, definition)
-    extra = [f'"{tc.path(loader_obj)}"', f"/DEF:{tc.path(definition)}", "/DYNAMICBASE:NO", f"/ENTRY:{ENTRY}"]
+    # /PDBALTPATH: the exe records only its PDB's file name, not the build machine's path to it.
+    extra = [f'"{tc.path(loader_obj)}"', f"/DEF:{tc.path(definition)}", "/DYNAMICBASE:NO", f"/ENTRY:{ENTRY}", "/PDBALTPATH:%_PDB%"]
     code, log, exe = build_exe.link(tc, [*objects, *build_exe.build_import_libs(tc, out)], out, extra)
     if code != 0:
         (out / "link.log").write_text(log, encoding="utf-8")

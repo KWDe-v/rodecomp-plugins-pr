@@ -1,4 +1,16 @@
 name = "NpcSelectMenu"
 category = "Interface"
-version = "1.0.0"
-description = "NPC select menus keep their size and scroll instead of growing to fit every option."
+version = "2.0.0"
+description = "NPC select menus keep their size and scroll instead of growing to fit every option, and colour codes no longer make them too wide."
+
+[settings.FixedHeight]
+type = "bool"
+label = "Fixed menu height"
+description = "The menu keeps its height and scrolls instead of growing with every option. On by default, as before this setting existed."
+default = true
+
+[settings.IgnoreColorCodes]
+type = "bool"
+label = "Ignore colour codes in width"
+description = "Options with colour codes (^RRGGBB) no longer widen the menu by the code's characters, which are never drawn."
+default = false

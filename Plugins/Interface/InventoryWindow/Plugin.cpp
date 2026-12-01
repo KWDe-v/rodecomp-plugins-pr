@@ -1,11 +1,15 @@
 // - MaxWidth/MaxHeight: UIItemWnd::SendMsg(UM_RESIZE, 7) clamps to 320x240; the case is reimplemented with the
 //   configured maximum (the rest of the body is rodecomp's).
 // - ExpandLimit: CGameMode::ReceiveExtraInventorySlots ignores a value above 100; values up to the limit are stored and
-//   the inventory refreshed. (The login-mode copy of that packet's handler is inlined in CLoginMode::PollNetworkStatus
-//   and keeps the 100 cap; the in-game packet sets it again on map entry.)
+//   the inventory refreshed. The login-mode copy of that packet's handler is inlined in CLoginMode::PollNetworkStatus
+//   with the same 100 cap: while it runs, CConnection::ReadPacket notes an 0xB18 above 100 and up to the limit, and
+//   the value is stored after the original (WARP CustomInventoryExpandingLimit patches both).
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
+#include "Client/Mode/CLoginMode.h"
+#include "Network/Connection/Connection.h"
+#include "Network/Packets/PacketId.h"
 #include "Client/Session/Session.h"
 #include "UI/Buttons/UIBitmapButton.h"
 #include "UI/Buttons/UICheckBox.h"
@@ -88,6 +92,37 @@ namespace {
       (this->*g_receiveSlots)(data);
     }
   };
+
+  void (CLoginMode::*g_pollNetworkStatus)();
+  bool (CConnection::*g_readPacket)(void*, unsigned short*);
+  bool g_polling;
+  int g_loginSlots = -1;
+
+  struct ConnectionHook : CConnection {
+    bool ReadPacketDetour(void* output, unsigned short* bytes) {
+      const bool read = (this->*g_readPacket)(output, bytes);
+      if (read && g_polling) {
+        const auto* packet = static_cast<const std::uint16_t*>(output);
+        const std::int16_t value = static_cast<std::int16_t>(packet[1]);
+        if (packet[0] == ID_ZC_EXTEND_BODYITEM_SIZE && value > 100 && value <= g_expandLimit) {
+          g_loginSlots = value;
+        }
+      }
+      return read;
+    }
+  };
+
+  struct LoginModeHook : CLoginMode {
+    void PollNetworkStatusDetour() {
+      g_polling = true;
+      (this->*g_pollNetworkStatus)();
+      g_polling = false;
+      if (g_loginSlots >= 0) {
+        g_session.extraInventorySlots = static_cast<std::int16_t>(g_loginSlots);
+        g_loginSlots = -1;
+      }
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -100,5 +135,9 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_expandLimit = static_cast<int>(host->SettingInt(kName, "ExpandLimit"));
   return ((g_maxWidth == 320 && g_maxHeight == 240) ||
           ro::HookVirtual(host, "?SendMsg@UIItemWnd@@UAEHPAVUIWindow@@HHHHH@Z", &ItemWndHook::SendMsgDetour, g_sendMsg, kName)) &&
-         (g_expandLimit == 100 || ro::Hook(host, &CGameMode::ReceiveExtraInventorySlots, &GameModeHook::ReceiveSlotsDetour, g_receiveSlots, kName));
+         (g_expandLimit == 100 ||
+          (ro::Hook(host, &CGameMode::ReceiveExtraInventorySlots, &GameModeHook::ReceiveSlotsDetour, g_receiveSlots, kName) &&
+           ro::Hook(host, &CLoginMode::PollNetworkStatus, &LoginModeHook::PollNetworkStatusDetour, g_pollNetworkStatus, kName) &&
+           ro::Hook(host, static_cast<bool (CConnection::*)(void*, unsigned short*)>(&CConnection::ReadPacket),
+                    &ConnectionHook::ReadPacketDetour, g_readPacket, kName)));
 }

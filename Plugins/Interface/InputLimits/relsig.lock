@@ -8,14 +8,14 @@
 ?Length@UIEditCtrl@@QBEHXZ 2b90cc2968137614
 ?LookupMessage@@YAPBDH@Z dc6e12be29c10a63
 ?Send@CConnection@@QAE_NHPBX@Z 56fc1ea0d0e5dff4
-?SendMsg@CGameMode@@UAEHHHHHH@Z 3c21be048dce59f5
+?SendMsg@CGameMode@@UAEHHHHHH@Z 54424195464a9199
 ?SendMsg@UIChangeNameWnd@@UAEHPAVUIWindow@@HHHHH@Z 48315018939350ad
 ?SendMsg@UILoginWnd@@UAEHPAVUIWindow@@HHHHH@Z de25d03897bf5c80
 ?SendMsg@UINewMakeCharWnd@@UAEHPAVUIWindow@@HHHHH@Z a2c25a4381b5836e
 ?SendNotice@UIWindowMgr@@QAEHHHHHHH@Z f40d48c42d1f50fd
 ?StringFormat@@YAHPADIIPBDZZ 6625f176c01e5647
 ?ValidateCharacterName@CSession@@QAE_NPBD@Z c3ea24f577cac251
-# source 75258649824019c6
+# source 221c22902b50b08c
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$Address@P8CGameMode@@AEHHHHHH@Z@ro@@YAPAXP8CGameMode@@AEHHHHHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CSession@@AE_NPBD@Z@ro@@YAPAXP8CSession@@AE_NPBD@Z@Z 93e56a5b52f24625
@@ -125,7 +125,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init f68eb53d18a58717
+@ _RoPlugin_Init 409feb7af484a7ab
 @ ___local_stdio_printf_options a431d737766799e3
 @ __vsnprintf_l 35357b6c05e7a4b6
 @ __vsprintf_l b21d07dc306b8679
@@ -143,7 +143,7 @@
 @ static:?LengthDetour@EditHook@?A@@QBEHXZ e60bf646714e1f13
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
 @ static:?SendMsgDetour@ChangeNameHook@?A@@QAEHPAVUIWindow@@HHHHH@Z 000a599af4eb4ea4
-@ static:?SendMsgDetour@GameModeHook@?A@@QAEHHHHHH@Z c119cf99886da600
+@ static:?SendMsgDetour@GameModeHook@?A@@QAEHHHHHH@Z fe0a4d07b819941e
 @ static:?SendMsgDetour@LoginHook@?A@@QAEHPAVUIWindow@@HHHHH@Z 774f9efd1a6285a3
 @ static:?SendMsgDetour@MakeCharHook@?A@@QAEHPAVUIWindow@@HHHHH@Z ca051821169b3ed3
 @ static:?ValidateCharacterNameDetour@SessionHook@?A@@QAE_NPBD@Z 2727bae5f3a56a3c
