@@ -10,7 +10,7 @@
 ?OnCreate@UIStatusWnd@@UAEXHH@Z 474a729938277ca4
 ?Paint@UIMessengerGroupWnd@@UAEXXZ 5512ef00cca14a44
 ?PartyCount@CSession@@QBEHXZ a66f824e950bed8e
-?SendMsg@UIEquipWnd@@UAEHPAVUIWindow@@HHHHH@Z a146a514e8c9638d
+?SendMsg@UIEquipWnd@@UAEHPAVUIWindow@@HHHHH@Z f06280f20db7f61e
 ?SendMsg@UIStatusWnd@@UAEHPAVUIWindow@@HHHHH@Z bc38d64b25e8249b
 ?SetOrientation@CUITextButton@@QAEXH@Z 47a96fccbb126d88
 ?SetText@CUITextButton@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z ec6594e1ca95aecf

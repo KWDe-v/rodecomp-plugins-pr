@@ -4,7 +4,7 @@
 ?DrawBitmap@UIWindow@@QAEXHHPAVCBitmapRes@@H@Z f95ec6250429f855
 ?DrawCharacter@UINewSkillListWnd@@QAEXXZ 45bbf121a13c1fc3
 ?DrawRoundedOutline@UIWindow@@QAEXHHHHI@Z 818432cc0a170d8b
-?DrawSkillList@UINewSkillListWnd@@QAEXXZ 7053dcc24a8fc2ca
+?DrawSkillList@UINewSkillListWnd@@QAEXXZ 44b0a8542f51d849
 ?DrawSkillTree@UINewSkillListWnd@@QAEXXZ 10ec06f538ac742e
 ?DrawTextAt@UIWindow@@QAEXHHPBDHHHIEE@Z 7bcefe6d1782c54d
 ?DrawWrappedFormattedText@UIWindow@@QAEHHHABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@HHHHHIE@Z 04533f5d59f013c5

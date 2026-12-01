@@ -7,7 +7,7 @@
 ?LookupClientItemByIdentity@CSession@@QBE?AUITEM_INFO@@I@Z 5c13956d85432f38
 ?LookupWindow@UIWindowMgr@@QAEPAVUIWindow@@W4WindowId@@@Z 5aa58ca86c078d9a
 ?OnCreate@UIShortCutWnd@@UAEXHH@Z c5cb0c799c5fedd3
-?SendMsg@UIShortCutWnd@@UAEHPAVUIWindow@@HHHHH@Z be7a3db0bdbf604c
+?SendMsg@UIShortCutWnd@@UAEHPAVUIWindow@@HHHHH@Z 7a80078d0b2da505
 ?ShowWindowById@UIWindowMgr@@QAE_NHH@Z 221552517928da69
 ?isNull@Value@Json@@QBE_NXZ 4e9c5e4ec17eae03
 # source 593f40254105baf2
