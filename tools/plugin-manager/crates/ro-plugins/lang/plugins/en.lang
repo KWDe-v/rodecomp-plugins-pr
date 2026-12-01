@@ -642,6 +642,8 @@ Fonts.TextLanguage.Vietnamese.label=Vietnamese
 Fonts.TextLanguage.Vietnamese.description=Codepage 1258.
 Fonts.TextLanguage.Arabic.label=Arabic
 Fonts.TextLanguage.Arabic.description=Codepage 1256.
+Fonts.Italic.label=Italic text
+Fonts.Italic.description=Draws all text with the italic version of the font.
 
 # GoldPcPoints
 GoldPcPoints.description=Changes the Gold PC mileage window's point cap. Must match the server (rAthena battle config).

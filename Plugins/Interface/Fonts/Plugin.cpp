@@ -10,6 +10,9 @@
 // TextLanguage: InitializeLanguage runs with g_serviceType set to the chosen language's service type and put back
 // after, so its switch picks that branch's g_language, g_textCodePage and g_serverLanguage (the language object that
 // splits and wraps text) as WARP TextEncoding's forced switch index does. CodePage, if set, still wins for the codepage.
+// Italic: every system font is created italic (the same CreateFontA detour; NEMO SetDrawingFontItalic). NEMO's
+// SetDrawingFontType is Charset, ResizeFontSizeMinL is HeightMode Limits, Enable/DisableOfficialCustomFonts are
+// TrueTypeFonts, and UseAsciiOnAllLangTypes targets a langtype check this client no longer has.
 // Custom fonts (font families 20-28: RixSquirrel, RixLoveangel, ...; WARP EnableCustomFonts / FixFontsCharset):
 // - TrueTypeFonts: the .eot embedding (LoadEmbedFont through T2Embed, Korean service type only) is skipped, and it no
 //   longer exits the client when an .eot file is missing. Instead, after CSession::InitClientData (where the .eot files
@@ -90,6 +93,7 @@ namespace {
 
   void (FontEntry::*g_originalCreateSystemFont)();
   decltype(&::CreateFontA) g_originalCreateFontA;
+  bool g_italic;
   decltype(&InitializeLanguage) g_originalInitializeLanguage;
   decltype(&LanguageCodePage) g_originalLanguageCodePage;
   int (UIChangeNameWnd::*g_originalIsNameWithinLimit)(std::string, int);
@@ -147,6 +151,9 @@ namespace {
       }
       if (g_face) {
         face = g_face;
+      }
+      if (g_italic) {
+        italic = TRUE;
       }
     }
     return g_originalCreateFontA(height, width, escapement, orientation, weight, italic, underline, strikeOut, charset,
@@ -302,7 +309,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     return false;
   }
 
-  const bool fonts = g_face || g_heightMode != HeightMode::Unchanged || g_weightMode != WeightMode::Unchanged || g_charset >= 0;
+  g_italic = host->SettingBool(kName, "Italic");
+  const bool fonts = g_italic || g_face || g_heightMode != HeightMode::Unchanged || g_weightMode != WeightMode::Unchanged || g_charset >= 0;
   if (fonts && !(ro::Hook(host, &FontEntry::CreateSystemFont, &FontEntryHook::CreateSystemFont, g_originalCreateSystemFont, kName) &&
                  ro::HookSystem(host, "gdi32.dll", "CreateFontA", &CreateFontHook, g_originalCreateFontA, kName))) {
     return false;

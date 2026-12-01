@@ -1,6 +1,6 @@
 name = "Fonts"
 category = "Interface"
-version = "2.1.0"
+version = "2.2.0"
 description = "Changes the face, height, weight and charset of the game's system fonts and the client's text codepage, and makes the official custom fonts (RixSquirrel, RixLoveangel, ...) work from TrueType files with the service type's charset."
 libs = ["gdi32.lib"]
 
@@ -174,3 +174,9 @@ Western = { label = "Western", description = "Codepage 1252." }
 Cyrillic = { label = "Cyrillic", description = "Codepage 1251." }
 Vietnamese = { label = "Vietnamese", description = "Codepage 1258." }
 Arabic = { label = "Arabic", description = "Codepage 1256." }
+
+[settings.Italic]
+type = "bool"
+label = "Italic text"
+description = "Draws all text with the italic version of the font."
+default = false
