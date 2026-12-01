@@ -1,0 +1,16 @@
+name = "ClientFixes"
+category = "Character"
+version = "1.0.0"
+description = "Fixes for small client bugs: item descriptions with an unclosed bracket and the Tetra Vortex black screen."
+
+[settings.ItemDescBrackets]
+type = "bool"
+label = "Fix bracket wrapping"
+description = "Text with a \"[\" and no closing \"]\" (item descriptions, tooltips) wraps at the right place instead of breaking at a random spot. Brackets are no longer kept together on one line."
+default = false
+
+[settings.TetraVortexBlack]
+type = "bool"
+label = "No Tetra Vortex black screen"
+description = "Tetra Vortex no longer covers the screen with its dark images."
+default = false

@@ -123,6 +123,13 @@ CharacterTweaks.ShowBGEmblem.description=Characters on battleground maps show th
 CharacterTweaks.NpcSitDead.label=Sitting and dead character NPCs
 CharacterTweaks.NpcSitDead.description=NPCs that look like characters appear sitting or lying dead when the server says so, instead of always standing.
 
+# ClientFixes
+ClientFixes.description=Fixes for small client bugs: item descriptions with an unclosed bracket and the Tetra Vortex black screen.
+ClientFixes.ItemDescBrackets.label=Fix bracket wrapping
+ClientFixes.ItemDescBrackets.description=Text with a "[" and no closing "]" (item descriptions, tooltips) wraps at the right place instead of breaking at a random spot. Brackets are no longer kept together on one line.
+ClientFixes.TetraVortexBlack.label=No Tetra Vortex black screen
+ClientFixes.TetraVortexBlack.description=Tetra Vortex no longer covers the screen with its dark images.
+
 # CompanionSkills
 CompanionSkills.description=Which skills count as homunculus, mercenary or player support skills comes from Lua (Lua Files\\SkillInfoz\\SkillType and SkillType_F, which define IsHomunSkill / IsMercenarySkill / IsPlayerSkill) instead of the client's fixed id ranges.
 CompanionSkills.HomunSkills.label=Custom homunculus skills
