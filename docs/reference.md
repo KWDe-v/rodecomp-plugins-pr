@@ -220,8 +220,7 @@ the CLI stays in English (scripts read its output).
   menu's **Language** stores a pick (`language` in eframe storage) that wins from then on; "System language" clears
   it. `RO_PLUGINS_SYSTEM_LOCALE=es-ES` stands in for the system's language, to try one.
 - **The window's texts:** `tools/plugin-manager/crates/ro-plugins/lang/<code>.lang`, embedded in the binary: one
-  `key=value` per line, `#` comments, `
-` for a line break, `{name}` placeholders, `.one` / `.other` plurals. Code
+  `key=value` per line, `#` comments, `\n` for a line break, `{name}` placeholders, `.one` / `.other` plurals. Code
   reads them only through `t!("key")`, `t!("key", name = value)` and `tn!("key", count)` (`key!` marks a key kept to
   be shown later). A key missing from a language falls back to English, then to the key. The tests check that the
   four files share keys and placeholders, that every key the code names exists and every key is used.
