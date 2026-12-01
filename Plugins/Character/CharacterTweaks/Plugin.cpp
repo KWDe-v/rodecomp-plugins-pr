@@ -10,6 +10,10 @@
 // - WalkDelay: CGameMode::ProcessGroundClick sees leftBtnClickTick shifted so its 600 ms test becomes the delay, and
 //   CPlayer::SendMsg(AM_REQ_MOVE_PRIMITIVE) sees standTick shifted so its 350 ms move-request gate becomes
 //   min(delay, 350) (WARP NoWalkDelay/CustomWalkDelay change both).
+// - WalkDelayCommand: "/walkdelay <ms>" typed in chat sets the walk delay above for the session, "/walkdelay" alone
+//   shows it (NEMO SetWalkToDelayCmd). The game sees an unknown command (CGameMode::ExecuteTalkType's TT_UNKNOWN case
+//   prints "invalid command"); the detour reads g_windowMgr.chatInputText first and handles the line instead. The walk
+//   hooks are then installed whatever WalkDelay is.
 // - NoAutoFollow / AutoFollowDelay / AutoFollowStopDelay: CGameMode::ProcessActorPick keeps g_hoverActorGid;
 //   CGameMode::Update sees g_followUpdateTick / g_followLostTick shifted against its 1000 / 10000 ms tests.
 // - AllowPartyLeaderLeave: CGameMode::SendMsg(MM_REQ_LEAVE_GROUP) handles "members online, none on this map" with the
@@ -52,6 +56,7 @@
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
 #include "Resource/MSGSTRINGID.h"
+#include "UI/GameSettings/TalkType.h"
 #include "UI/Guild/UIEmblemWnd.h"
 #include "UI/Items/UISwapEquipmentWnd.h"
 #include "UI/Window/UIEnums.h"
@@ -61,6 +66,8 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 
@@ -413,6 +420,37 @@ namespace {
   };
 }
 
+namespace {
+  void (CGameMode::*g_executeTalkType)(int, std::string*);
+
+  void SetWalkDelay(unsigned delay) {
+    g_walkShift = 600u - delay;
+    g_moveShift = g_walkShift > 250u ? g_walkShift - 250u : 0u;
+  }
+
+  struct WalkCommandHook : CGameMode {
+    void ExecuteTalkTypeDetour(int talkType, std::string* arguments) {
+      const std::string& line = g_windowMgr.chatInputText;
+      if (talkType != TT_UNKNOWN || line.compare(0, 10, "/walkdelay") != 0 || (line.size() > 10 && line[10] != ' ')) {
+        (this->*g_executeTalkType)(talkType, arguments);
+        return;
+      }
+      char text[96];
+      if (line.size() > 11) {
+        const int delay = std::atoi(line.c_str() + 11);
+        if (delay < 10 || delay > 1000) {
+          std::sprintf(text, "walkdelay: %d ms is outside 10..1000", delay);
+          g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0x0000FF, 0, 0, 0);
+          return;
+        }
+        SetWalkDelay(static_cast<unsigned>(delay));
+      }
+      std::sprintf(text, "walkdelay: %u ms", 600u - g_walkShift);
+      g_windowMgr.SendNotice(UIM_PUSHINTOCHATHISTORY, reinterpret_cast<std::intptr_t>(text), 0x00FFFF, 0, 0, 0);
+    }
+  };
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
@@ -424,7 +462,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const std::string res = host->SettingString(kName, "ResurrectionButton");
   g_resMode = res == "Hide" ? 1 : res == "Always" ? 2 : 0;
   g_swapShift = 10000u - static_cast<unsigned>(host->SettingInt(kName, "QuickSwitchDelay")) * 1000u;
-  g_walkShift = 600u - static_cast<unsigned>(host->SettingInt(kName, "WalkDelay"));
+  SetWalkDelay(static_cast<unsigned>(host->SettingInt(kName, "WalkDelay")));
+  const bool walkCommand = host->SettingBool(kName, "WalkDelayCommand");
   g_noAutoFollow = host->SettingBool(kName, "NoAutoFollow");
   g_followShift = 1000u - static_cast<unsigned>(host->SettingInt(kName, "AutoFollowDelay"));
   g_lostShift = 10000u - static_cast<unsigned>(host->SettingInt(kName, "AutoFollowStopDelay"));
@@ -460,10 +499,12 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (g_swapShift) {
     ok = ok && ro::HookVirtual(host, "?Paint@UISwapBitmapButton@@UAEXXZ", &SwapButtonHook::PaintDetour, g_swapPaint, kName);
   }
-  if (g_walkShift) {
+  if (walkCommand) {
+    ok = ok && ro::Hook(host, &CGameMode::ExecuteTalkType, &WalkCommandHook::ExecuteTalkTypeDetour, g_executeTalkType, kName);
+  }
+  if (g_walkShift || walkCommand) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessGroundClick, &ModeHook::ProcessGroundClick, g_processGroundClick, kName);
-    if (g_walkShift > 250u) {
-      g_moveShift = g_walkShift - 250u;
+    if (g_moveShift || walkCommand) {
       ok = ok && ro::HookVirtual(host, "?SendMsg@CPlayer@@UAEXPAVCGameObject@@_J111111@Z", &PlayerMoveHook::SendMsgDetour, g_playerSendMsg,
                                  kName);
     }

@@ -1,6 +1,6 @@
 name = "CharacterTweaks"
 category = "Character"
-version = "1.2.1"
+version = "1.3.0"
 description = "Character and gameplay rules: GM sprite, GvG damage, resurrection button, quick switch / walk / auto-follow delays, party leave, guild while in a clan, look-alike name warnings, model culling, Intravision, battleground emblems."
 
 [settings.NoGMSprite]
@@ -48,6 +48,12 @@ description = "Delay between held walk clicks; the game uses 600. Below 350 it a
 default = 600
 min = 0
 max = 1000
+
+[settings.WalkDelayCommand]
+type = "bool"
+label = "/walkdelay command"
+description = "Typing /walkdelay 100 in chat sets the walk delay (10 to 1000 ms) until the game closes; /walkdelay alone shows it."
+default = false
 
 [settings.NoAutoFollow]
 type = "bool"
