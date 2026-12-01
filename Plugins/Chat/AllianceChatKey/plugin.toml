@@ -1,15 +1,35 @@
 name = "AllianceChatKey"
 category = "Chat"
-version = "1.0.1"
-description = "Changes the prefix that sends a chat line to Alliance chat from '#' to another symbol."
+version = "1.1.0"
+description = "Changes or turns off the symbols that send a chat line to Party (%), Guild ($) or Alliance (#) chat."
 libs = ["user32.lib"]
+
+[settings.PartySymbol]
+type = "enum"
+label = "Party chat prefix"
+description = "Start a chat line with this symbol to send it to Party chat; the game uses %."
+values = ["%", "^", "~", "!", "*", "Off"]
+default = "%"
+
+[settings.PartySymbol.choices]
+Off = { label = "Off", description = "No prefix: a line starting with % is sent as written." }
+
+[settings.GuildSymbol]
+type = "enum"
+label = "Guild chat prefix"
+description = "Start a chat line with this symbol to send it to Guild chat; the game uses $."
+values = ["$", "^", "~", "!", "*", "Off"]
+default = "$"
+
+[settings.GuildSymbol.choices]
+Off = { label = "Off", description = "No prefix: a line starting with $ is sent as written." }
 
 [settings.Symbol]
 type = "enum"
 label = "Alliance chat prefix"
-description = "Start a chat line with this symbol to send it to Alliance chat; the game uses #."
-values = ["#", "^", "~", "!", "%", "*"]
+description = "Start a chat line with this symbol to send it to Alliance chat; the game uses #. If two prefixes are the same symbol, Party wins, then Guild."
+values = ["#", "^", "~", "!", "%", "*", "Off"]
 default = "#"
 
 [settings.Symbol.choices]
-"%" = { label = "%", description = "Also the party chat prefix, which wins: lines starting with % go to the party." }
+Off = { label = "Off", description = "No prefix: a line starting with # is sent as written." }

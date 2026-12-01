@@ -1,7 +1,8 @@
-// CGameMode::ExecuteTalkType's TT_NORMAL / TT_NORMAL_FROM_CHATROOM case strips a leading '#' and sends the rest to
-// Alliance chat (MM_CHAT_ALLY); WARP AllianceChatHotkeySelector changes that compared character. The case is part of
-// a ~1000-line switch, so the detour runs a copy of that case with Symbol in place of '#' and passes every other talk
-// type to the original. Installed only when Symbol is not '#'.
+// CGameMode::ExecuteTalkType's TT_NORMAL / TT_NORMAL_FROM_CHATROOM case strips a leading '%' (party), '$' (guild) or
+// '#' (alliance) and sends the rest to that chat; WARP AllianceChatHotkeySelector and NEMO Change/Disable*QuickChat
+// change or remove those compared characters. The case is part of a ~1000-line switch, so the detour runs a copy of
+// that case with the configured prefixes (0 = no prefix) and passes every other talk type to the original. Installed
+// only when a prefix differs from the game's.
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -19,7 +20,9 @@
 namespace {
   constexpr const char* kName = "AllianceChatKey";
 
-  char g_symbol;
+  char g_party;
+  char g_guild;
+  char g_ally;
 
   void (CGameMode::*g_original)(int, std::string*);
 
@@ -33,13 +36,13 @@ namespace {
       int party = 0;
       int alternate = 0;
       std::strcpy(text, g_windowMgr.chatInputText.c_str());
-      if (text[0] == '%') {
+      if (g_party != 0 && text[0] == g_party) {
         if (std::strlen(text) <= 1) {
           return;
         }
         g_windowMgr.SetChatInputText(text + 1);
         party = 1;
-      } else if (text[0] == '$') {
+      } else if (g_guild != 0 && text[0] == g_guild) {
         if (std::strlen(text) <= 1) {
           return;
         }
@@ -53,7 +56,7 @@ namespace {
         alternate = 1;
       }
       bool clan = false;
-      if (text[0] == g_symbol) {
+      if (g_ally != 0 && text[0] == g_ally) {
         if (std::strlen(text) <= 1) {
           return;
         }
@@ -106,16 +109,24 @@ namespace {
   };
 }
 
+char Prefix(const RoHostApi* host, const char* key) {
+  const std::string value = host->SettingString(kName, key);
+  return value == "Off" ? 0 : value[0];
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
     return false;
   }
-  g_symbol = host->SettingString(kName, "Symbol")[0];
-  if (g_symbol == '#') {
-    host->Log("%s: prefix is the game's '#', nothing to do", kName);
+  g_party = Prefix(host, "PartySymbol");
+  g_guild = Prefix(host, "GuildSymbol");
+  g_ally = Prefix(host, "Symbol");
+  if (g_party == '%' && g_guild == '$' && g_ally == '#') {
+    host->Log("%s: prefixes are the game's, nothing to do", kName);
     return true;
   }
-  host->Log("%s: alliance chat prefix '%c'", kName, g_symbol);
+  host->Log("%s: prefixes party '%c', guild '%c', alliance '%c' (blank = off)", kName, g_party ? g_party : ' ',
+            g_guild ? g_guild : ' ', g_ally ? g_ally : ' ');
   return ro::Hook(host, &CGameMode::ExecuteTalkType, &GameModeHook::ExecuteTalkType, g_original, kName);
 }

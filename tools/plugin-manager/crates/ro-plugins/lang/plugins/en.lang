@@ -148,11 +148,19 @@ CustomHomunculi.MaxId.description=Last id read from ReqJobName and accepted as a
 CustomShields.description=Shield sprite types come from Lua (Lua Files\\DataInfo\\ShieldTable and ShieldTable_F, which define ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) instead of the four built-in types.
 
 # AllianceChatKey
-AllianceChatKey.description=Changes the prefix that sends a chat line to Alliance chat from '#' to another symbol.
+AllianceChatKey.description=Changes or turns off the symbols that send a chat line to Party (%), Guild ($) or Alliance (#) chat.
+AllianceChatKey.PartySymbol.label=Party chat prefix
+AllianceChatKey.PartySymbol.description=Start a chat line with this symbol to send it to Party chat; the game uses %.
+AllianceChatKey.PartySymbol.Off.label=Off
+AllianceChatKey.PartySymbol.Off.description=No prefix: a line starting with % is sent as written.
+AllianceChatKey.GuildSymbol.label=Guild chat prefix
+AllianceChatKey.GuildSymbol.description=Start a chat line with this symbol to send it to Guild chat; the game uses $.
+AllianceChatKey.GuildSymbol.Off.label=Off
+AllianceChatKey.GuildSymbol.Off.description=No prefix: a line starting with $ is sent as written.
 AllianceChatKey.Symbol.label=Alliance chat prefix
-AllianceChatKey.Symbol.description=Start a chat line with this symbol to send it to Alliance chat; the game uses #.
-AllianceChatKey.Symbol.x25.label=%
-AllianceChatKey.Symbol.x25.description=Also the party chat prefix, which wins: lines starting with % go to the party.
+AllianceChatKey.Symbol.description=Start a chat line with this symbol to send it to Alliance chat; the game uses #. If two prefixes are the same symbol, Party wins, then Guild.
+AllianceChatKey.Symbol.Off.label=Off
+AllianceChatKey.Symbol.Off.description=No prefix: a line starting with # is sent as written.
 
 # ChatBoxLimits
 ChatBoxLimits.description=Raises the 70-character limit of the chat, chat room and whisper input boxes, and the 2052-byte limit of NPC dialog text. 70 and 2052 keep the game's limits.

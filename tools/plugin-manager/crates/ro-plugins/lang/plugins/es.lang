@@ -141,11 +141,7 @@ CustomHomunculi.MaxId.description=Último id leído de ReqJobName y aceptado com
 CustomShields.description=Los tipos de sprite de escudo vienen de Lua (Lua Files\\DataInfo\\ShieldTable y ShieldTable_F, que definen ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) en lugar de los cuatro tipos integrados.
 
 # AllianceChatKey
-AllianceChatKey.description=Cambia el prefijo que envía una línea al chat de alianza de '#' a otro símbolo.
 AllianceChatKey.Symbol.label=Prefijo del chat de alianza
-AllianceChatKey.Symbol.description=Empieza una línea de chat con este símbolo para enviarla al chat de alianza; el juego usa #.
-AllianceChatKey.Symbol.x25.label=%
-AllianceChatKey.Symbol.x25.description=También es el prefijo del chat de grupo, que tiene prioridad: las líneas que empiezan por % van al grupo.
 
 # ChatBoxLimits
 ChatBoxLimits.description=Sube el límite de 70 caracteres de los cuadros de texto del chat, de las salas de chat y de los susurros, y el límite de 2052 bytes del texto de los diálogos de NPC. 70 y 2052 mantienen los límites del juego.
