@@ -939,6 +939,8 @@ LoginScreen.ReplayButton.label=Always show the Replay button
 LoginScreen.ReplayButton.description=The Service Select window always has the Replay button, which opens the saved replay list.
 LoginScreen.DisconnectToLogin.label=Return to login on disconnection
 LoginScreen.DisconnectToLogin.description=When the map server bans or disconnects the character, the client goes back to the login window instead of exiting.
+LoginScreen.CancelToLogin.label=Cancel returns to login
+LoginScreen.CancelToLogin.description=Cancel in the character selection window offers to go back to the login window instead of quitting the game.
 
 # PlainPassword
 PlainPassword.description=Sends the login password as typed in the 0x64 login packet for every service type, without the Taiwan (4) and Philippine (7) password ciphers.

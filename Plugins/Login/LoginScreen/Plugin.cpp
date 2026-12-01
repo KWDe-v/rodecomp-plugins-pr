@@ -7,6 +7,10 @@
 // - DisconnectToLogin: CGameMode::ReceiveNotifyBan (the map server's ban/disconnect notice) closes the connection,
 //   shows the reason and sends MM_QUIT. While it runs, the CGameMode::SendMsg detour turns that MM_QUIT into
 //   MM_QUIT_TO_IDENTRY, which switches to the login mode.
+// - CancelToLogin: UINewSelectCharWnd::SendMsg's ID_CANCEL asks "back to the login window?" and sends LMM_GOTO_LOGIN
+//   when CSession::m_loginModeFlag is set, else asks to quit. The detour sets the flag around that one command.
+//   (NEMO's ShowCancelToServiceSelect, RemoveSerialDisplay and Only*LoginBackground target strings and a serial
+//   draw this client no longer has; ShowRegisterButton is DirectRegister.)
 #include "RoPlugin.h"
 
 #include "Client/Application/Launcher.h"
@@ -16,7 +20,9 @@
 #include "Client/Mode/ModeMgr.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "UI/Buttons/UIBitmapButton.h"
+#include "Client/Session/Session.h"
 #include "UI/Login/UILoginWnd.h"
+#include "UI/Login/UINewSelectCharWnd.h"
 #include "UI/Login/UISelectServerWnd.h"
 #include "UI/Window/UIEnums.h"
 
@@ -32,6 +38,20 @@ namespace {
   int (CGameMode::*g_gameModeSendMsg)(int, int, int, int, int);
 
   bool g_inNotifyBan;
+  int (UINewSelectCharWnd::*g_selectCharSendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
+
+  struct SelectCharHook : UINewSelectCharWnd {
+    int SendMsgDetour(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+      if (message != UM_COMMAND || a != ID_CANCEL) {
+        return (this->*g_selectCharSendMsg)(sender, message, a, b, c, d);
+      }
+      const bool flag = g_session.m_loginModeFlag;
+      g_session.m_loginModeFlag = true;
+      const int result = (this->*g_selectCharSendMsg)(sender, message, a, b, c, d);
+      g_session.m_loginModeFlag = flag;
+      return result;
+    }
+  };
 
   struct LoginHook : UILoginWnd {
     int SendMsgDetour(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
@@ -92,11 +112,14 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool reg = host->SettingBool(kName, "DirectRegister");
   const bool replay = host->SettingBool(kName, "ReplayButton");
   const bool disconnect = host->SettingBool(kName, "DisconnectToLogin");
-  if (!reg && !replay && !disconnect) {
-    host->Log("%s: DirectRegister, ReplayButton and DisconnectToLogin are all off, nothing to do", kName);
+  const bool cancel = host->SettingBool(kName, "CancelToLogin");
+  if (!reg && !replay && !disconnect && !cancel) {
+    host->Log("%s: every setting is off, nothing to do", kName);
     return true;
   }
-  return (!reg || ro::HookVirtual(host, "?SendMsg@UILoginWnd@@UAEHPAVUIWindow@@HHHHH@Z", &LoginHook::SendMsgDetour,
+  return (!cancel || ro::HookVirtual(host, "?SendMsg@UINewSelectCharWnd@@UAEHPAVUIWindow@@HHHHH@Z",
+                                     &SelectCharHook::SendMsgDetour, g_selectCharSendMsg, kName)) &&
+         (!reg || ro::HookVirtual(host, "?SendMsg@UILoginWnd@@UAEHPAVUIWindow@@HHHHH@Z", &LoginHook::SendMsgDetour,
                                   g_loginSendMsg, kName)) &&
          (!replay || ro::HookVirtual(host, "?OnCreate@UISelectServerWnd@@UAEXHH@Z", &SelectServerHook::OnCreateDetour,
                                      g_selectServerOnCreate, kName)) &&
