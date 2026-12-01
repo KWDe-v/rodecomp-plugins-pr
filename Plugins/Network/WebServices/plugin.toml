@@ -1,0 +1,29 @@
+name = "WebServices"
+category = "Network"
+version = "1.0.0"
+description = "The address of the server's web service (guild emblems, merchant store backup, user data), the merchant store's paths on it, and opening web pages in your own browser."
+libs = ["shell32.lib"]
+
+[settings.ServiceUrl]
+type = "string"
+label = "Web service address"
+description = "Base URL of the server's web service, e.g. http://127.0.0.1:8888. Empty, as the game does: taken from the Lua setting AssistAddr / AssistAddrTbl, and web features stay off without one."
+default = ""
+
+[settings.MerchantStoreSavePath]
+type = "string"
+label = "Merchant store save path"
+description = "Path on the web service where a vending shop's items are saved; the game uses /MerchantStore/save."
+default = "/MerchantStore/save"
+
+[settings.MerchantStoreLoadPath]
+type = "string"
+label = "Merchant store load path"
+description = "Path on the web service where a vending shop's items are loaded from; the game uses /MerchantStore/load."
+default = "/MerchantStore/load"
+
+[settings.DefaultBrowser]
+type = "bool"
+label = "Open pages in your browser"
+description = "Web pages the game opens (/web, cash shop and NPC links) open in your default browser instead of the game's own browser window."
+default = false

@@ -939,6 +939,17 @@ NetworkTweaks.SendMD5Hash.description=Before the login packet, sends packet 0x20
 NetworkTweaks.PacketKeys.label=Packet encryption keys
 NetworkTweaks.PacketKeys.description=Three hex numbers, e.g. "0x4C17382A, 0x7ED2E7E1, 0x21CA2E1E", matching the server's packet keys. The packet IDs the game sends are then encrypted with them. Empty, as the game does: IDs are sent unencrypted.
 
+# WebServices
+WebServices.description=The address of the server's web service (guild emblems, merchant store backup, user data), the merchant store's paths on it, and opening web pages in your own browser.
+WebServices.ServiceUrl.label=Web service address
+WebServices.ServiceUrl.description=Base URL of the server's web service, e.g. http://127.0.0.1:8888. Empty, as the game does: taken from the Lua setting AssistAddr / AssistAddrTbl, and web features stay off without one.
+WebServices.MerchantStoreSavePath.label=Merchant store save path
+WebServices.MerchantStoreSavePath.description=Path on the web service where a vending shop's items are saved; the game uses /MerchantStore/save.
+WebServices.MerchantStoreLoadPath.label=Merchant store load path
+WebServices.MerchantStoreLoadPath.description=Path on the web service where a vending shop's items are loaded from; the game uses /MerchantStore/load.
+WebServices.DefaultBrowser.label=Open pages in your browser
+WebServices.DefaultBrowser.description=Web pages the game opens (/web, cash shop and NPC links) open in your default browser instead of the game's own browser window.
+
 # AllowMultipleInstances
 AllowMultipleInstances.description=Allows several game clients to run at the same time by ignoring the single-instance "MutexInit" check at startup.
 
