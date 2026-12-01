@@ -12,7 +12,7 @@ SoundSettings.Force44kHz.description=La frecuencia de muestreo del audio digital
 SoundSettings.ContinueWithoutAudio.label=Jugar sin dispositivo de audio
 SoundSettings.ContinueWithoutAudio.description=Si no se puede abrir ninguna salida de audio (p. ej. los altavoces de un monitor en reposo), el juego sigue en silencio en lugar de mostrar "Audio System Init Failed" y cerrarse.
 SoundSettings.AutoMute.label=Silenciar con la ventana inactiva
-SoundSettings.AutoMute.description=El audio del juego se pausa mientras la ventana está inactiva y vuelve cuando se activa de nuevo.
+SoundSettings.AutoMute.description=La música se pausa y los efectos de sonido se silencian mientras la ventana está inactiva; ambos vuelven cuando se activa de nuevo.
 SoundSettings.FirstFrameSounds.label=Reproducir sonidos del primer fotograma
 SoundSettings.FirstFrameSounds.description=Un sonido en el fotograma 0 de una animación que acaba de reemplazar a otra (p. ej. muchos sonidos de muerte de monstruos) se reproduce en lugar de omitirse.
 
@@ -37,7 +37,10 @@ ThirdPerson.Distance.description=A qué distancia detrás de tu personaje empiez
 # Zoom
 Zoom.description=Define cuánto puede alejarse la cámara en exteriores mientras la opción /zoom del juego está activada, al entrar al mapa y con el zoom de la rueda / Ctrl+arrastrar con el botón derecho.
 Zoom.Distance.label=Distancia máxima de alejamiento
-Zoom.Distance.description=Límite de distancia de la cámara con /zoom activado; el juego usa 730 (400 con /zoom desactivado, sin cambios). Valores habituales: 128 (más cerca que el juego), 600, 720, 840 y 1126.8 (lo más lejos). Por encima de unos 1127 los bordes de la pantalla pueden verse negros.
+Zoom.Distance.description=Límite de distancia de la cámara con /zoom activado; el juego usa 480 (400 con /zoom desactivado, sin cambios). Valores habituales: 128 (más cerca que el juego), 600, 720, 840 y 1126.8 (lo más lejos). Por encima de unos 1127 los bordes de la pantalla pueden verse negros.
+
+# AllowSkillSpam
+AllowSkillSpam.description=Mantener pulsada la tecla de una habilidad la sigue usando, en lugar de tener que pulsar la tecla otra vez para cada uso.
 
 # Appearance
 Appearance.description=Nombres de recursos de cuerpo y pelo: paletas de cuerpo / cabeza compartidas, peinados más allá de las tablas del cliente y atuendos alternativos con su propio número de traje.
@@ -94,7 +97,7 @@ CharacterTweaks.ResurrectionButton.Always.description=También se ofrece en mapa
 CharacterTweaks.QuickSwitchDelay.label=Retraso del cambio rápido (segundos)
 CharacterTweaks.QuickSwitchDelay.description=Tiempo de espera del cambio rápido de equipo; el juego usa 10.
 CharacterTweaks.WalkDelay.label=Retraso al caminar (ms)
-CharacterTweaks.WalkDelay.description=Retraso entre clics de caminar mantenidos; el juego usa 600. No bajes de 10.
+CharacterTweaks.WalkDelay.description=Retraso entre clics de caminar mantenidos; el juego usa 600. Por debajo de 350 también acorta la espera de 350 ms del juego entre peticiones de movimiento. No bajes de 10.
 CharacterTweaks.NoAutoFollow.label=Desactivar el seguimiento automático
 CharacterTweaks.NoAutoFollow.description=Shift + clic derecho ya no empieza a seguir.
 CharacterTweaks.AutoFollowDelay.label=Retraso entre pasos del seguimiento (ms)
@@ -117,6 +120,8 @@ CharacterTweaks.Intravision.label=Ver siempre lo oculto / camuflado
 CharacterTweaks.Intravision.description=Los personajes, monstruos y NPC ocultos o camuflados se dibujan como siluetas oscuras, como con un estado Intravision permanente. Una ventaja injusta en PvP.
 CharacterTweaks.ShowBGEmblem.label=Emblemas de clan en campos de batalla
 CharacterTweaks.ShowBGEmblem.description=Los personajes en mapas de campo de batalla muestran el emblema de su clan encima, como en la WoE; experimental.
+CharacterTweaks.NpcSitDead.label=NPC de personaje sentados y muertos
+CharacterTweaks.NpcSitDead.description=Los NPC con aspecto de personaje aparecen sentados o tendidos muertos cuando el servidor lo indica, en lugar de estar siempre de pie.
 
 # CompanionSkills
 CompanionSkills.description=Qué habilidades cuentan como de homúnculo, de mercenario o de apoyo de jugador lo decide Lua (Lua Files\\SkillInfoz\\SkillType y SkillType_F, que definen IsHomunSkill / IsMercenarySkill / IsPlayerSkill) en lugar de los rangos de id fijos del cliente.
@@ -128,7 +133,7 @@ CompanionSkills.PlayerSkills.label=Habilidades de apoyo de jugador personalizada
 CompanionSkills.PlayerSkills.description=IsSupportSkill, la lista del cliente de habilidades que se lanzan sobre aliados (elección de objetivo, inversión con Shift), consulta IsPlayerSkill(id) de Lua.
 
 # CustomHomunculi
-CustomHomunculi.description=Los ids de homúnculo desde 6001 hasta MaxId toman sus nombres de sprite de ReqJobName del Lua jobName, como los monstruos, y cuentan como homúnculos/mercenarios, así que funcionan tipos de homúnculo personalizados.
+CustomHomunculi.description=Los ids de homúnculo de 6001 hasta MaxId toman los nombres de sus sprites de ReqJobName del Lua jobName, como los monstruos, cuentan como homúnculos/mercenarios y cargan sus sprites de la carpeta homun, así que los tipos de homúnculo personalizados funcionan.
 CustomHomunculi.MaxId.label=Id de homúnculo más alto
 CustomHomunculi.MaxId.description=Último id leído de ReqJobName y aceptado como homúnculo.
 
@@ -315,6 +320,8 @@ DataTweaks.CaptchaBufferSize.label=Tamaño del búfer del captcha
 DataTweaks.CaptchaBufferSize.description=Búfer de descompresión de las imágenes del captcha, en bytes. 39600 es el del cliente.
 DataTweaks.HomunAiSkills.label=Cualquier habilidad para la IA de homúnculos y mercenarios
 DataTweaks.HomunAiSkills.description=SkillGround y SkillObject de la IA aceptan cualquier habilidad, no solo las de homúnculo y mercenario; el servidor sigue decidiendo.
+DataTweaks.CpsUncompress.label=Descomprimir con cps.dll
+DataTweaks.CpsUncompress.description=Usa cps.dll de la carpeta del cliente para descomprimir los datos del juego, para servidores cuyos datos lo necesitan. Desactivado: la descompresión propia del juego.
 
 # GrfsEmbedded
 GrfsEmbedded.description=Qué archivos GRF carga el juego en lugar de su único data.grf: las entradas [Data] de DATA.INI o la lista Archives.
@@ -350,7 +357,7 @@ Auras.AuraSprites.description=El aura de nivel 99 usa effect\\auraring.bmp para 
 Auras.AuraLimits.label=Límites de aura
 Auras.AuraLimits.description=Entradas 'firstJob[-lastJob] : minLevel[-maxLevel] = aura' con aura 99, 150, 160, 185 o 4th, p. ej. '4053-4113 : 150-159 = 150'. Un actor cuya clase y nivel base coinciden con la primera entrada recibe esa aura; si no, ninguna. Vacío: las reglas del juego.
 Auras.CostumeAuras.label=Auras de traje
-Auras.CostumeAuras.description=Los efectos 1325-1335 (aura de nivel 99, anillos del color de la clase y destellos effect\\pikapika_<class>.tga) y 1336-1346 (aura de nivel 160 teñida por clase) se pueden generar, p. ej. como efectos de sombrero / traje. Necesita ring_white.tga y las texturas pikapika_<class>.tga en el GRF.
+Auras.CostumeAuras.description=Los efectos 1325-1335 (aura de nivel 99, anillos del color de la clase y destellos effect\\pikapika_<clase>.tga) y 1336-1346 (aura de nivel 160 teñida por clase) se pueden generar, p. ej. como efectos de sombrero o traje. Mientras se lleva uno, el aura de nivel máximo del propio personaje se oculta. Necesita ring_white.tga y las texturas pikapika_<clase>.tga en el GRF.
 
 # DamageNumbers
 DamageNumbers.description=Los números flotantes de daño y curación muestran su valor completo en lugar de quedarse en 999999 cuando la visualización de daño extendida del juego está desactivada.
@@ -364,7 +371,7 @@ DisableEffects.Scream.description=Quita la línea de chat aleatoria de Scream y 
 DisableEffects.Earthquake.label=Sin terremoto
 DisableEffects.Earthquake.description=Desactiva la sacudida de pantalla: se ignoran los inicios de terremoto y los cambios de amplitud.
 DisableEffects.Blindness.label=Sin ceguera
-DisableEffects.Blindness.description=Quita el oscurecimiento de pantalla de Deep Blind y el efecto de ceguera sobre tu propio personaje.
+DisableEffects.Blindness.description=Quita el oscurecimiento de pantalla de Ceguera y Ceguera profunda y el efecto de ceguera en tu propio personaje.
 DisableEffects.RestoreSongs.label=Restaurar efectos de canciones
 DisableEffects.RestoreSongs.description=Muestra los antiguos efectos de suelo bajo las habilidades de canción de Bardo y Bailarina, que este cliente ya no dibuja.
 
@@ -391,6 +398,11 @@ HealthBars.BossWidth.label=Ancho de la barra de jefes
 HealthBars.BossWidth.description=Ancho en píxeles de la barra de HP sobre monstruos jefe (MVP); el juego usa 60.
 HealthBars.BossHeight.label=Alto de la barra de jefes
 HealthBars.BossHeight.description=Alto en píxeles de la barra de HP sobre monstruos jefe (MVP); el juego usa 5.
+
+# MapQuality
+MapQuality.description=Conserva toda la profundidad de color de la luz y las sombras del suelo (lightmaps), quitando las bandas de las texturas de lightmap de 16 bits del juego.
+MapQuality.TrueColorLightmaps.label=Lightmaps del suelo de 32 bits
+MapQuality.TrueColorLightmaps.description=La iluminación y las sombras del suelo usan texturas de 32 bits en lugar de 16: sombreado más suave, un poco más de memoria de vídeo por mapa.
 
 # RendererDX12
 RendererDX12.description=Sistema de renderizado Direct3D 12, ofrecido como "DirectX 12" junto a los motores DirectX 7 y DirectX 9 del juego.
@@ -533,6 +545,28 @@ Fonts.TrueTypeFonts.label=Cargar las fuentes personalizadas desde archivos .ttf
 Fonts.TrueTypeFonts.description=Cada System\\Font\\*.ttf se carga como fuente privada al iniciar y se omite la incrustación .eot; activa CustomFontsCharset. Los archivos .ttf no se incluyen.
 Fonts.CustomFontsCharset.label=Las fuentes personalizadas usan el juego de caracteres del servicio
 Fonts.CustomFontsCharset.description=Las fuentes personalizadas (RixSquirrel, RixLoveangel, ..., familias de fuentes 20+) usan el juego de caracteres del tipo de servicio en lugar de ANSI, así los tipos de servicio no coreanos las muestran bien. Independiente del juego de caracteres del sistema de arriba.
+Fonts.TextLanguage.label=Idioma del texto
+Fonts.TextLanguage.description=El idioma en el que el cliente lee y ajusta todo el texto (información de objetos, chat, interfaz), sea cual sea el tipo de servicio. El texto en inglés se sigue leyendo bien en todos.
+Fonts.TextLanguage.Unchanged.label=Como lo hace el juego
+Fonts.TextLanguage.Unchanged.description=El idioma del tipo de servicio.
+Fonts.TextLanguage.Korean.label=Coreano
+Fonts.TextLanguage.Korean.description=Página de códigos 949.
+Fonts.TextLanguage.Japanese.label=Japonés
+Fonts.TextLanguage.Japanese.description=Página de códigos 932.
+Fonts.TextLanguage.ChineseSimplified.label=Chino simplificado
+Fonts.TextLanguage.ChineseSimplified.description=Página de códigos 936 (GBK).
+Fonts.TextLanguage.ChineseTraditional.label=Chino tradicional
+Fonts.TextLanguage.ChineseTraditional.description=Página de códigos 950 (Big5).
+Fonts.TextLanguage.Thai.label=Tailandés
+Fonts.TextLanguage.Thai.description=Página de códigos 874.
+Fonts.TextLanguage.Western.label=Occidental
+Fonts.TextLanguage.Western.description=Página de códigos 1252.
+Fonts.TextLanguage.Cyrillic.label=Cirílico
+Fonts.TextLanguage.Cyrillic.description=Página de códigos 1251.
+Fonts.TextLanguage.Vietnamese.label=Vietnamita
+Fonts.TextLanguage.Vietnamese.description=Página de códigos 1258.
+Fonts.TextLanguage.Arabic.label=Árabe
+Fonts.TextLanguage.Arabic.description=Página de códigos 1256.
 
 # GoldPcPoints
 GoldPcPoints.description=Cambia el tope de puntos de la ventana de millaje Gold PC. Debe coincidir con el servidor (battle config de rAthena).
@@ -550,6 +584,8 @@ HideFeatures.Roulette.label=Desactivar la Ruleta
 HideFeatures.Roulette.description=Nunca se crean ni la ventana de la Ruleta ni su botón para abrirla.
 HideFeatures.GravityImages.label=Ocultar las imágenes de Gravity del inicio de sesión
 HideFeatures.GravityImages.description=La pantalla de inicio de sesión no muestra el logo de Gravity, la clasificación por edad ni imágenes de publicidad.
+HideFeatures.ShowRoulette.label=Mostrar el botón de la Ruleta
+HideFeatures.ShowRoulette.description=Recupera el botón para abrir la Ruleta que este cliente nunca crea, arriba a la derecha de la pantalla. Necesita "Desactivar la Ruleta" apagado y la opción del juego que muestra el botón de la Ruleta.
 
 # HideWindows
 HideWindows.description=Nunca crea las ventanas del juego elegidas: el mapa World View y cualquier ventana por ID.
@@ -589,7 +625,7 @@ InventoryWindow.MaxWidth.description=Ancho máximo al que se puede arrastrar la 
 InventoryWindow.MaxHeight.label=Alto máximo
 InventoryWindow.MaxHeight.description=Alto máximo al que se puede arrastrar la ventana de inventario; el del juego es 240.
 InventoryWindow.ExpandLimit.label=Límite de ampliación del inventario
-InventoryWindow.ExpandLimit.description=Mayor número de casillas extra aceptado del servidor (ZC_EXTEND_BODYITEM_SIZE en el juego); el del juego es 100.
+InventoryWindow.ExpandLimit.description=Mayor número de espacios extra aceptado del servidor (ZC_EXTEND_BODYITEM_SIZE, en el juego y en la selección de personaje); el del juego es 100.
 
 # ItemDescription
 ItemDescription.description=Quita botones de la ventana de descripción de objetos: la vista previa de equipo y el botón de probabilidad (ayuda).
@@ -599,9 +635,11 @@ ItemDescription.HideProbability.label=Ocultar el botón de probabilidad
 ItemDescription.HideProbability.description=Se oculta el botón de ayuda que abre la ventana de probabilidad del objeto.
 
 # KoreanNotices
-KoreanNotices.description=Quita el aviso coreano de tiempo de juego cada hora y, si quieres, los mensajes de ayuda que salen en el chat tras iniciar sesión en Corea.
+KoreanNotices.description=Quita el banner coreano de tiempo de juego de cada hora y, si quieres, el aviso de tiempo de juego de cada hora y los mensajes de ayuda que salen en el chat tras iniciar sesión en Corea.
 KoreanNotices.HelpMessage.label=Mensajes de ayuda tras iniciar sesión
 KoreanNotices.HelpMessage.description=En Corea (langtype 0), el primer mapa tras iniciar sesión muestra en el chat las líneas de ayuda y el tiempo de juego restante. Desactivado omite ambos.
+KoreanNotices.PlayTimeNotice.label=Aviso de tiempo de juego cada hora
+KoreanNotices.PlayTimeNotice.description=Cada hora completa tras iniciar sesión, el juego muestra un aviso en coreano "han pasado %d horas", sea cual sea el idioma del servidor. Desactivado lo quita.
 
 # KoreanText
 KoreanText.description=Dibuja el cartel con el nombre del mapa al entrar (nombre del mapa y línea de región de mapInfo_true.lub) con una fuente y página de códigos coreanas cuando su texto está en coreano, así los tipos de servicio no coreanos muestran Hangul en lugar de caracteres latinos ilegibles.
@@ -645,14 +683,22 @@ MessageBoxes.Icon.WARN_EXCLAMATION.label=Advertencia
 MessageBoxes.Icon.INFO_ASTERISK.label=Información
 
 # NpcDialogLayout
-NpcDialogLayout.description=Centra el diálogo de NPC y mantiene el menú de opciones del NPC unido justo debajo, moviendo ambos juntos al arrastrar cualquiera de ellos.
+NpcDialogLayout.description=Centra el diálogo de NPC, mantiene el menú de opciones del NPC pegado justo debajo (moviendo ambos juntos cuando se arrastra cualquiera de ellos), deja desplazar el texto del diálogo mientras se muestra un menú de opciones y conserva sus posiciones guardadas.
 NpcDialogLayout.CenterDialog.label=Centrar el diálogo de NPC
-NpcDialogLayout.CenterDialog.description=Cada mensaje de NPC mueve el diálogo al centro de la pantalla, 40 píxeles por encima de la mitad.
+NpcDialogLayout.CenterDialog.description=Centra el diálogo de NPC, mantiene el menú de opciones del NPC pegado justo debajo (moviendo ambos juntos cuando se arrastra cualquiera de ellos), deja desplazar el texto del diálogo mientras se muestra un menú de opciones y conserva sus posiciones guardadas.
 NpcDialogLayout.AttachMenu.label=Unir el menú de opciones al diálogo
-NpcDialogLayout.AttachMenu.description=El menú de opciones del NPC se abre 4 píxeles debajo del diálogo, alineado con su borde izquierdo, y al arrastrar cualquiera de las dos ventanas la otra se mueve con ella.
+NpcDialogLayout.AttachMenu.description=Centra el diálogo de NPC, mantiene el menú de opciones del NPC pegado justo debajo (moviendo ambos juntos cuando se arrastra cualquiera de ellos), deja desplazar el texto del diálogo mientras se muestra un menú de opciones y conserva sus posiciones guardadas.
+NpcDialogLayout.ScrollWithMenu.label=Desplazar el texto del NPC al elegir
+NpcDialogLayout.ScrollWithMenu.description=La rueda del ratón y Re Pág/Av Pág desplazan el texto del diálogo de NPC mientras se muestra su menú de opciones, en lugar de no hacer nada.
+NpcDialogLayout.KeepPosition.label=Conservar las posiciones guardadas
+NpcDialogLayout.KeepPosition.description=El diálogo de NPC y el menú de opciones vuelven a abrirse donde los dejaste aunque hayan crecido para un texto largo o muchas opciones, en lugar de volver a su sitio por defecto.
 
 # NpcSelectMenu
-NpcSelectMenu.description=Los menús de selección de NPC mantienen su tamaño y se desplazan en lugar de crecer para mostrar todas las opciones.
+NpcSelectMenu.description=Los menús de selección de NPC conservan su tamaño y se desplazan en lugar de crecer para cada opción, y los códigos de color ya no los hacen demasiado anchos.
+NpcSelectMenu.FixedHeight.label=Altura fija del menú
+NpcSelectMenu.FixedHeight.description=El menú conserva su altura y se desplaza en lugar de crecer con cada opción. Activado por defecto, como antes de que existiera este ajuste.
+NpcSelectMenu.IgnoreColorCodes.label=Ignorar los códigos de color en el ancho
+NpcSelectMenu.IgnoreColorCodes.description=Las opciones con códigos de color (^RRGGBB) ya no ensanchan el menú con los caracteres del código, que nunca se dibujan.
 
 # NumberFormats
 NumberFormats.description=Cambia cómo algunas ventanas muestran los números: una tilde (~) en lugar de un más entre los dos números de MATK, el límite de objetos del inventario y el zeny del trueque con separadores de miles.
@@ -676,15 +722,18 @@ ShortcutWindow.description=Ajustes de la barra de atajos: restaurar la barra gua
 ShortcutWindow.RestoreAfterLoad.label=Restaurar la barra de atajos tras cargar
 ShortcutWindow.RestoreAfterLoad.description=Tras iniciar sesión o cambiar de mapa, la barra de atajos recupera su posición, tamaño, visibilidad y estado de casillas guardados en lugar de reiniciarse.
 ShortcutWindow.AllItems.label=Cualquier objeto en la barra de atajos
-ShortcutWindow.AllItems.description=Se pueden soltar objetos de cualquier tipo en la barra de atajos, no solo objetos usables y equipo.
+ShortcutWindow.AllItems.description=Se pueden soltar objetos de cualquier tipo en las barras de atajos, no solo objetos usables y equipo.
 ShortcutWindow.HideItemBar.label=Ocultar los botones de la barra de objetos
 ShortcutWindow.HideItemBar.description=Se ocultan los botones para abrir/cerrar la barra de objetos de la ventana de atajos.
 
 # TextDrawHooks
 TextDrawHooks.description=Plugin base: gestiona los hooks de UIWindow::DrawTextAt y UIWindow::DrawRightAlignedText y permite a los plugins que dependen de él reescribir u omitir el texto (y la posición) que dibuja una ventana.
 
+# TranslateText
+TranslateText.description=Muestra en inglés las pocas palabras coreanas que lleva el propio juego: algunos títulos de ventana y botones, la ventana de denuncia de programas ilegales, el aviso de tiempo de juego de cada hora y la fecha de borrado del personaje.
+
 # UiTweaks
-UiTweaks.description=Ajusta pequeñas reglas de la interfaz: tasa de RoDEx por objeto, límite de donación de exp al clan, rango de niveles de la agencia de aventureros, flechas de atajos en inglés y nombres identificados en los drops de MVP, último acceso del clan en blanco para miembros nunca vistos y Esc para cerrar la imagen de NPC.
+UiTweaks.description=Ajusta pequeñas reglas de la interfaz: impuesto de RoDEx por objeto, límite de donación de experiencia al clan, rango de nivel de la agencia de aventureros, flechas de atajos en inglés y nombres identificados de los botines de MVP, último acceso del clan en blanco para miembros nunca vistos, Esc cerrando la ilustración del NPC, caracteres AltGr en el chat y un límite de precio de venta más alto.
 UiTweaks.RodexTax.label=Tasa de RoDEx por objeto
 UiTweaks.RodexTax.description=Zeny cobrado por cada objeto adjunto a un correo RoDEx, mostrado y comprobado por el cliente; 2500 es el del cliente. La tasa del 2% sobre el zeny no cambia.
 UiTweaks.GuildExpLimit.label=Límite de donación de exp al clan
@@ -701,6 +750,12 @@ UiTweaks.HideZeroLastLogin.label=Último acceso del clan en blanco si es cero
 UiTweaks.HideZeroLastLogin.description=La lista de miembros del clan deja vacía la fecha del último acceso cuando el servidor envía 0, en lugar de mostrar 1970-01-01.
 UiTweaks.CloseCutinOnEsc.label=Esc cierra la imagen de NPC
 UiTweaks.CloseCutinOnEsc.description=Esc cierra primero una imagen de NPC abierta antes de cerrar ventanas o abrir el menú de opciones.
+UiTweaks.ChatAltGr.label=Caracteres AltGr en el chat
+UiTweaks.ChatAltGr.description=Los caracteres escritos con AltGr (Ctrl+Alt), como @ en muchas distribuciones de teclado, llegan al chat en lugar de quedarse atrapados por un atajo.
+UiTweaks.VendingLimit.label=Límite de precio de venta
+UiTweaks.VendingLimit.description=Precio más alto que acepta una tienda de venta sin recortarlo (el juego recorta a 1.000.000.000). Como mucho 2.147.483.647; el servidor también debe permitirlo.
+UiTweaks.PlainNameBrackets.label=Corchetes simples en las etiquetas de nombre
+UiTweaks.PlainNameBrackets.description=En el servicio coreano, los nombres de grupo y clan bajo los personajes usan ( ) y [ ] en lugar de los corchetes coreanos 『 』, como en los demás servicios.
 
 # WindowButtons
 WindowButtons.description=Ajustes de las ventanas de grupo, equipo y estado: tamaño de grupo mostrado, sin Adventurer Agency, cambio, pestaña de títulos ni botón de atributos en la ventana de equipo, y un botón de estado de rasgos desactivado u oculto.
@@ -722,6 +777,13 @@ WindowButtons.TraitButton.Disabled.label=No hace nada
 WindowButtons.TraitButton.Disabled.description=Se muestra, pero hacer clic en él no hace nada.
 WindowButtons.TraitButton.Hidden.label=Oculto
 WindowButtons.TraitButton.Hidden.description=La ventana de estado no tiene ese botón.
+WindowButtons.EquipAttributeTabs.label=Pestañas de Atributos de equipo
+WindowButtons.EquipAttributeTabs.Korean.label=Coreano (juego)
+WindowButtons.EquipAttributeTabs.Korean.description=Pestañas verticales estrechas con las etiquetas coreanas del juego.
+WindowButtons.EquipAttributeTabs.English.label=Abreviaturas en inglés
+WindowButtons.EquipAttributeTabs.English.description=Las mismas pestañas verticales con las etiquetas Al, St, Ab, Bt, El, Rc, Sk y Sp.
+WindowButtons.EquipAttributeTabs.Wide.label=Anchas, de msgstringtable
+WindowButtons.EquipAttributeTabs.Wide.description=Pestañas horizontales de 52 píxeles con los nombres de la tabla de mensajes (traducibles); la lista de atributos es más estrecha para dejar sitio.
 
 # CharacterDeletion
 CharacterDeletion.description=Borrado de personajes en la pantalla de selección: confirmar con el e-mail de la cuenta en todos los tipos de servicio y mostrar la espera como una cuenta atrás.
@@ -733,7 +795,7 @@ CharacterDeletion.Countdown.description=Un personaje pendiente de borrado muestr
 # CharCreation
 CharCreation.description=Ajustes de la ventana de creación de personaje: ventana centrada, altura del campo de nombre, más peinados y colores con protección contra paletas que faltan, ids de clase personalizados.
 CharCreation.CenterWindow.label=Centrar la ventana
-CharCreation.CenterWindow.description=Mueve la ventana de creación 64 píxeles hacia abajo, centrándola en la pantalla.
+CharCreation.CenterWindow.description=Baja la ventana de creación 64 píxeles, centrándola en la pantalla, y oculta la gran imagen de fondo que tiene detrás.
 CharCreation.NameHeight.label=Altura del campo de nombre
 CharCreation.NameHeight.description=Altura en píxeles del campo de nombre del personaje; 20 es el del cliente.
 CharCreation.HairStyles.label=Peinados
@@ -766,15 +828,20 @@ ClientInfo.SsoTokenPassword.description=El TC_RESULT de rAthena envía la palabr
 LoginBackground.description=Dibuja la capa oficial de la pantalla de inicio de sesión (paneles del logo y disposición del fondo) en todos los tipos de servicio.
 
 # LoginFlow
-LoginFlow.description=Flujo de la pantalla de inicio de sesión: omitir la selección de servicio, hacer que el botón Opening de la ventana de inicio de sesión vuelva a ella, definir el mensaje de launcher ausente y elegir el único servidor sin mostrar la lista de servidores.
-LoginFlow.SkipServiceSelect.label=Omitir la selección de servicio
-LoginFlow.SkipServiceSelect.description=Actúa como si clientinfo.xml tuviera <hideaccountlist> (leído por el plugin ClientInfo).
+LoginFlow.description=Flujo de la pantalla de inicio de sesión: hace que el botón Opening de la ventana de inicio de sesión vuelva a la selección de servicio, define el mensaje de lanzador ausente y elige el único servidor sin mostrar la lista de servidores.
 LoginFlow.OpeningToServiceSelect.label=El botón Opening vuelve a la selección de servicio
 LoginFlow.OpeningToServiceSelect.description=El botón Opening de la ventana de inicio de sesión actúa como su botón Cancelar: vuelve a la selección de servicio o a la lista de servidores de ClientInfo.
 LoginFlow.MissingLauncherMessage.label=Mensaje de launcher ausente
 LoginFlow.MissingLauncherMessage.description=Mensaje que se muestra cuando el cliente se inicia sin el patcher; vacío mantiene el del juego.
 LoginFlow.AutoSelectSingleServer.label=Elegir automáticamente un único servidor
 LoginFlow.AutoSelectSingleServer.description=Cuando la lista de servidores tiene un solo servidor, se elige al instante y no se muestra la ventana de selección de servidor.
+LoginFlow.StartScreen.label=Primera pantalla de inicio de sesión
+LoginFlow.StartScreen.Game.label=Como decida el juego
+LoginFlow.StartScreen.Game.description=La pantalla de advertencia o el acuerdo de licencia con el que empieza el idioma de tu servidor.
+LoginFlow.StartScreen.Skip.label=Saltar
+LoginFlow.StartScreen.Skip.description=Ir directamente a las pantallas de servidor e inicio de sesión, sin la pantalla de advertencia ni el acuerdo de licencia.
+LoginFlow.StartScreen.License.label=Acuerdo de licencia
+LoginFlow.StartScreen.License.description=Empezar siempre con el acuerdo de licencia (Data\\Licence.txt o el archivo de CustomPaths).
 
 # LoginScreen
 LoginScreen.description=Ajustes del flujo de inicio de sesión: Sign Up abre directamente la página de registro, el botón Replay siempre aparece en Service Select, y un aviso de baneo/desconexión vuelve a la ventana de inicio de sesión en lugar de cerrar el cliente.
@@ -789,16 +856,23 @@ LoginScreen.DisconnectToLogin.description=Cuando el servidor de mapas banea o de
 PlainPassword.description=Envía la contraseña tal como se escribe en el paquete de inicio de sesión 0x64 en todos los tipos de servicio, sin los cifrados de contraseña de Taiwán (4) y Filipinas (7).
 
 # NetworkTweaks
-NetworkTweaks.description=Ajustes de conexión: TCP_NODELAY en el socket del juego, modo proxy que mantiene la dirección del servidor de inicio de sesión y envío del hash MD5 real del cliente al iniciar sesión.
+NetworkTweaks.description=Ajustes de conexión: TCP_NODELAY en el socket del juego, modo proxy que mantiene la dirección del servidor de inicio de sesión, envío del hash MD5 real del cliente al iniciar sesión y claves de cifrado de los ID de paquete.
 NetworkTweaks.NoNagle.label=Desactivar el algoritmo de Nagle
 NetworkTweaks.NoNagle.description=Activa TCP_NODELAY en cada socket de servidor de login/char/map para que los paquetes pequeños se envíen al instante.
 NetworkTweaks.Proxy.label=Modo proxy
 NetworkTweaks.Proxy.description=Cada conexión después de la primera (servidores de personajes y de mapas) va a la IP del servidor de inicio de sesión (de clientinfo.xml o de la lista de servidores elegida), manteniendo el puerto que envió el servidor; para proxies, VPN o servidores que informan direcciones de LAN.
 NetworkTweaks.SendMD5Hash.label=Enviar el hash MD5 del cliente
 NetworkTweaks.SendMD5Hash.description=Antes del paquete de inicio de sesión, envía el paquete 0x204 con el MD5 del exe en ejecución en todos los tipos de servicio, en lugar de solo Corea/tipo 6 con resúmenes fijos.
+NetworkTweaks.PacketKeys.label=Claves de cifrado de paquetes
+NetworkTweaks.PacketKeys.description=Tres números hexadecimales, p. ej. "0x4C17382A, 0x7ED2E7E1, 0x21CA2E1E", iguales a las claves de paquete del servidor. Los ID de paquete que envía el juego se cifran entonces con ellas. Vacío, como hace el juego: los ID se envían sin cifrar.
 
 # AllowMultipleInstances
 AllowMultipleInstances.description=Permite ejecutar varios clientes del juego a la vez ignorando la comprobación de instancia única "MutexInit" al iniciar.
+
+# ExtraDlls
+ExtraDlls.description=Carga en el juego las DLL adicionales que elijas cuando arranca.
+ExtraDlls.Dlls.label=DLL que cargar
+ExtraDlls.Dlls.description=Se cargan en este orden una vez arrancado el juego. El juego no carga ninguna.
 
 # LuaFiles
 LuaFiles.description=Base para plugins que cargan archivos Lua extra: les permite reemplazar un archivo Lua que carga el cliente por otro, cargar más archivos justo después o ignorar un fallo al cargar un archivo.
@@ -811,13 +885,18 @@ LuaOverrides.LoadAfter.label=Archivos cargados después
 LuaOverrides.LoadAfter.description=Original=Extra, ambos dentro de Lua Files\\ sin extensión: el archivo extra se carga justo después del original.
 
 # ProcessPriority
-ProcessPriority.description=Ejecuta el cliente con la prioridad de proceso elegida al iniciar y cada vez que la ventana se activa.
+ProcessPriority.description=Ejecuta el cliente con la prioridad de proceso elegida al arrancar y cada vez que la ventana se activa, y opcionalmente mantiene la prioridad normal mientras está en segundo plano.
 ProcessPriority.Priority.label=Prioridad del proceso
-ProcessPriority.Priority.description=Cuánto favorece Windows al juego sobre otros programas mientras su ventana está activa.
+ProcessPriority.Priority.description=Ejecuta el cliente con la prioridad de proceso elegida al arrancar y cada vez que la ventana se activa, y opcionalmente mantiene la prioridad normal mientras está en segundo plano.
 ProcessPriority.Priority.Normal.label=Normal
 ProcessPriority.Priority.Normal.description=Como cualquier otro programa, como hace el juego.
 ProcessPriority.Priority.High.label=Alta
 ProcessPriority.Priority.High.description=El juego recibe el procesador primero; más fluido cuando otros programas están ocupados.
+ProcessPriority.InactivePriority.label=Prioridad en segundo plano
+ProcessPriority.InactivePriority.Idle.label=Inactiva
+ProcessPriority.InactivePriority.Idle.description=El juego se ralentiza mucho mientras otra ventana está delante, como hace siempre.
+ProcessPriority.InactivePriority.Normal.label=Normal
+ProcessPriority.InactivePriority.Normal.description=El juego sigue funcionando con normalidad detrás de otras ventanas (útil con varios clientes abiertos).
 
 # RelaunchOnRestart
 RelaunchOnRestart.description=Cuando un cambio en Game Settings necesita reiniciar (resolución, modo ventana) y pulsas OK, el cliente se vuelve a iniciar con los mismos argumentos en lugar de abrir la dirección web de reinicio.
@@ -839,13 +918,15 @@ SleepDelays.GameLoopDelay.label=Retraso del bucle del juego (ms)
 SleepDelays.GameLoopDelay.description=Milisegundos que el bucle del juego espera en cada fotograma (su Sleep(1)); menos es más fluido pero usa más CPU.
 
 # SystemTweaks
-SystemTweaks.description=Ajustes del registro en HKEY_CURRENT_USER en lugar de HKEY_LOCAL_MACHINE, sin reaccionar a un depurador conectado e iniciar sin el argumento del launcher.
+SystemTweaks.description=Ajustes del registro en HKEY_CURRENT_USER en lugar de HKEY_LOCAL_MACHINE, ninguna reacción a un depurador conectado, arranque sin el argumento del lanzador y atajos que funcionan en Wine.
 SystemTweaks.HKLMtoHKCU.label=Usar HKEY_CURRENT_USER
 SystemTweaks.HKLMtoHKCU.description=Las claves del registro del cliente se abren y crean en HKEY_CURRENT_USER en lugar de HKEY_LOCAL_MACHINE, así los ajustes se guardan sin permisos de administrador.
 SystemTweaks.IgnoreDebugger.label=Ignorar el depurador
 SystemTweaks.IgnoreDebugger.description=IsDebuggerPresent devuelve false al cliente, así su comprobación antitrampas periódica nunca salta bajo un depurador.
 SystemTweaks.No1and1Arg.label=Iniciar sin el launcher
 SystemTweaks.No1and1Arg.description=El juego se inicia sin el argumento de línea de comandos "1rag1" del launcher en lugar de mostrar un cuadro Error vacío y cerrarse.
+SystemTweaks.ShortcutsInWine.label=Atajos en Wine
+SystemTweaks.ShortcutsInWine.description=En Wine (Linux, macOS) el juego puede rechazar todos los atajos; esto hace que funcionen. Inofensivo en Windows.
 
 # LiveResolution
 LiveResolution.description=Ajustes > Gráficos: una nueva resolución o la pantalla completa activada/desactivada se aplica al instante, sin reiniciar el juego ni cerrar sesión. Cambiar la API gráfica o la tarjeta gráfica sigue reiniciando. Activado por defecto.
@@ -876,7 +957,7 @@ WindowFrame.MiniTitle.description=Crea la ventana principal como ventana de herr
 WindowFrame.SysMenu.label=Marco redimensionable con menú del sistema
 WindowFrame.SysMenu.description=Da al cliente en ventana un marco redimensionable con botones de minimizar, maximizar y cerrar, manteniendo el tamaño del área del cliente.
 WindowFrame.Borderless.label=Pantalla completa sin bordes
-WindowFrame.Borderless.description=Una ventana tan grande como la pantalla o mayor se crea como ventana emergente sin bordes que cubre exactamente la pantalla.
+WindowFrame.Borderless.description=Una ventana tan grande como la pantalla o mayor se crea como una ventana emergente sin bordes que cubre exactamente la pantalla, a su resolución real en pantallas escaladas (alta DPI).
 
 # WindowIcon
 WindowIcon.description=Define el icono de la barra de título y de la barra de tareas de la ventana principal: el icono integrado del cliente incluido en el plugin, o un .ico personalizado del ajuste Icon.

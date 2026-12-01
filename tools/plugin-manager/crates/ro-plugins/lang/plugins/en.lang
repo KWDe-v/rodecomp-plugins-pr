@@ -12,7 +12,7 @@ SoundSettings.Force44kHz.description=The digital audio sample rate is 44.1 kHz w
 SoundSettings.ContinueWithoutAudio.label=Run without an audio device
 SoundSettings.ContinueWithoutAudio.description=When no audio output can be opened (e.g. a monitor's speakers while it sleeps), the game runs silently instead of showing "Audio System Init Failed" and quitting.
 SoundSettings.AutoMute.label=Mute when inactive
-SoundSettings.AutoMute.description=Game audio pauses while the window is inactive and resumes when it becomes active again.
+SoundSettings.AutoMute.description=Music pauses and sound effects are muted while the window is inactive; both come back when it becomes active again.
 SoundSettings.FirstFrameSounds.label=Play first-frame animation sounds
 SoundSettings.FirstFrameSounds.description=A sound on frame 0 of an animation that just replaced another one (e.g. many monster death sounds) is played instead of skipped.
 
@@ -37,7 +37,10 @@ ThirdPerson.Distance.description=How far behind your character the camera starts
 # Zoom
 Zoom.description=Sets how far the outdoor camera can zoom out while the game's /zoom option is on, at map start and for wheel / Ctrl+right-drag zoom.
 Zoom.Distance.label=Maximum zoom-out distance
-Zoom.Distance.description=Camera distance cap with /zoom on; the game uses 730 (400 with /zoom off, left unchanged). Common values: 128 (closer than the game), 600, 720, 840 and 1126.8 (farthest). Past about 1127 the screen edges may draw black.
+Zoom.Distance.description=Camera distance cap with /zoom on; the game uses 480 (400 with /zoom off, left unchanged). Common values: 128 (closer than the game), 600, 720, 840 and 1126.8 (farthest). Past about 1127 the screen edges may draw black.
+
+# AllowSkillSpam
+AllowSkillSpam.description=Holding down a skill hotkey keeps using the skill, instead of having to press the key again for each use.
 
 # Appearance
 Appearance.description=Body and hair resource names: shared body / head palettes, hair styles past the client's tables, and alternate outfits with their own costume number.
@@ -94,7 +97,7 @@ CharacterTweaks.ResurrectionButton.Always.description=Also offered on PvP, GvG a
 CharacterTweaks.QuickSwitchDelay.label=Quick switch delay (seconds)
 CharacterTweaks.QuickSwitchDelay.description=Cooldown of the equipment quick switch; the game uses 10.
 CharacterTweaks.WalkDelay.label=Walk delay (ms)
-CharacterTweaks.WalkDelay.description=Delay between held walk clicks; the game uses 600. Do not go below 10.
+CharacterTweaks.WalkDelay.description=Delay between held walk clicks; the game uses 600. Below 350 it also shortens the game's 350 ms wait between move requests. Do not go below 10.
 CharacterTweaks.NoAutoFollow.label=Disable auto-follow
 CharacterTweaks.NoAutoFollow.description=Shift + right-click no longer starts following.
 CharacterTweaks.AutoFollowDelay.label=Auto-follow step delay (ms)
@@ -117,6 +120,8 @@ CharacterTweaks.Intravision.label=Always see hidden / cloaked actors
 CharacterTweaks.Intravision.description=Hidden and cloaked characters, monsters and NPCs are drawn as dark silhouettes, as with a permanent Intravision status. An unfair advantage in PvP.
 CharacterTweaks.ShowBGEmblem.label=Guild emblems on battleground maps
 CharacterTweaks.ShowBGEmblem.description=Characters on battleground maps show their guild emblem above them as during WoE; experimental.
+CharacterTweaks.NpcSitDead.label=Sitting and dead character NPCs
+CharacterTweaks.NpcSitDead.description=NPCs that look like characters appear sitting or lying dead when the server says so, instead of always standing.
 
 # CompanionSkills
 CompanionSkills.description=Which skills count as homunculus, mercenary or player support skills comes from Lua (Lua Files\\SkillInfoz\\SkillType and SkillType_F, which define IsHomunSkill / IsMercenarySkill / IsPlayerSkill) instead of the client's fixed id ranges.
@@ -128,7 +133,7 @@ CompanionSkills.PlayerSkills.label=Custom player support skills
 CompanionSkills.PlayerSkills.description=IsSupportSkill, the client's list of skills cast on allies (target picking, Shift inversion), asks Lua's IsPlayerSkill(id).
 
 # CustomHomunculi
-CustomHomunculi.description=Homunculus ids from 6001 up to MaxId get their sprite names from the jobName Lua's ReqJobName, like monsters, and count as homunculi/mercenaries, so custom homunculus types work.
+CustomHomunculi.description=Homunculus ids from 6001 up to MaxId get their sprite names from the jobName Lua's ReqJobName, like monsters, and count as homunculi/mercenaries, and load their sprites from the homun folder, so custom homunculus types work.
 CustomHomunculi.MaxId.label=Highest homunculus id
 CustomHomunculi.MaxId.description=Last id read from ReqJobName and accepted as a homunculus.
 
@@ -315,6 +320,8 @@ DataTweaks.CaptchaBufferSize.label=Captcha buffer size
 DataTweaks.CaptchaBufferSize.description=Decompression buffer for captcha images, in bytes. 39600 is the client's.
 DataTweaks.HomunAiSkills.label=Any skill for homunculus and mercenary AI
 DataTweaks.HomunAiSkills.description=The AI's SkillGround and SkillObject accept every skill, not only homunculus and mercenary skills; the server still decides.
+DataTweaks.CpsUncompress.label=Decompress with cps.dll
+DataTweaks.CpsUncompress.description=Uses cps.dll from the client folder to decompress game data, for servers whose data needs it. Off: the game's own decompression.
 
 # GrfsEmbedded
 GrfsEmbedded.description=Which GRF archives the game loads in place of its single data.grf: DATA.INI's [Data] entries, or the Archives list.
@@ -350,7 +357,7 @@ Auras.AuraSprites.description=The level 99 aura uses effect\\auraring.bmp for it
 Auras.AuraLimits.label=Aura limits
 Auras.AuraLimits.description=Entries 'firstJob[-lastJob] : minLevel[-maxLevel] = aura' with aura 99, 150, 160, 185 or 4th, e.g. '4053-4113 : 150-159 = 150'. An actor whose job and base level match the first entry gets that aura, else none. Empty: the game's rules.
 Auras.CostumeAuras.label=Costume auras
-Auras.CostumeAuras.description=Effects 1325-1335 (level 99 aura, class-coloured rings and effect\\pikapika_<class>.tga sparkles) and 1336-1346 (level 160 aura tinted per class) can be spawned, e.g. as hat / costume effects. Needs ring_white.tga and the pikapika_<class>.tga textures in the GRF.
+Auras.CostumeAuras.description=Effects 1325-1335 (level 99 aura, class-coloured rings and effect\\pikapika_<class>.tga sparkles) and 1336-1346 (level 160 aura tinted per class) can be spawned, e.g. as hat / costume effects. While one is worn, the character's own max-level aura is hidden. Needs ring_white.tga and the pikapika_<class>.tga textures in the GRF.
 
 # DamageNumbers
 DamageNumbers.description=Floating damage and heal numbers show their full value instead of stopping at 999999 when the game's extended damage display is off.
@@ -364,7 +371,7 @@ DisableEffects.Scream.description=Removes the random Scream chat line and the ca
 DisableEffects.Earthquake.label=No earthquake
 DisableEffects.Earthquake.description=Disables screen shaking: quake starts and quake amplitude changes are ignored.
 DisableEffects.Blindness.label=No blindness
-DisableEffects.Blindness.description=Removes the Deep Blind screen darkening and blind effect on your own character.
+DisableEffects.Blindness.description=Removes the Blind and Deep Blind screen darkening and blind effect on your own character.
 DisableEffects.RestoreSongs.label=Restore song effects
 DisableEffects.RestoreSongs.description=Shows the old ground effects under Bard and Dancer song skills, which this client no longer draws.
 
@@ -391,6 +398,11 @@ HealthBars.BossWidth.label=Boss bar width
 HealthBars.BossWidth.description=Width in pixels of the HP bar over boss (MVP) monsters; the game uses 60.
 HealthBars.BossHeight.label=Boss bar height
 HealthBars.BossHeight.description=Height in pixels of the HP bar over boss (MVP) monsters; the game uses 5.
+
+# MapQuality
+MapQuality.description=Keeps the full colour depth of the ground's light and shadow (lightmaps), removing the banding of the game's 16-bit lightmap textures.
+MapQuality.TrueColorLightmaps.label=32-bit ground lightmaps
+MapQuality.TrueColorLightmaps.description=Ground lighting and shadows use 32-bit textures instead of 16-bit ones: smoother shading, a little more video memory per map.
 
 # RendererDX12
 RendererDX12.description=Direct3D 12 render system, offered as "DirectX 12" next to the game's DirectX 7 and DirectX 9 backends.
@@ -533,6 +545,28 @@ Fonts.TrueTypeFonts.label=Load the custom fonts from .ttf files
 Fonts.TrueTypeFonts.description=Every System\\Font\\*.ttf is loaded as a private font at start and the .eot embedding is skipped; turns CustomFontsCharset on. The .ttf files are not included.
 Fonts.CustomFontsCharset.label=Custom fonts use the service type's charset
 Fonts.CustomFontsCharset.description=The custom fonts (RixSquirrel, RixLoveangel, ..., font families 20+) use the service type's charset instead of ANSI, so non-Korean service types render them correctly. Independent of the system font charset above.
+Fonts.TextLanguage.label=Text language
+Fonts.TextLanguage.description=The language the client reads and wraps all text in (item info, chat, interface), whatever the service type. English text stays readable in all of them.
+Fonts.TextLanguage.Unchanged.label=As the game does
+Fonts.TextLanguage.Unchanged.description=The service type's language.
+Fonts.TextLanguage.Korean.label=Korean
+Fonts.TextLanguage.Korean.description=Codepage 949.
+Fonts.TextLanguage.Japanese.label=Japanese
+Fonts.TextLanguage.Japanese.description=Codepage 932.
+Fonts.TextLanguage.ChineseSimplified.label=Chinese Simplified
+Fonts.TextLanguage.ChineseSimplified.description=Codepage 936 (GBK).
+Fonts.TextLanguage.ChineseTraditional.label=Chinese Traditional
+Fonts.TextLanguage.ChineseTraditional.description=Codepage 950 (Big5).
+Fonts.TextLanguage.Thai.label=Thai
+Fonts.TextLanguage.Thai.description=Codepage 874.
+Fonts.TextLanguage.Western.label=Western
+Fonts.TextLanguage.Western.description=Codepage 1252.
+Fonts.TextLanguage.Cyrillic.label=Cyrillic
+Fonts.TextLanguage.Cyrillic.description=Codepage 1251.
+Fonts.TextLanguage.Vietnamese.label=Vietnamese
+Fonts.TextLanguage.Vietnamese.description=Codepage 1258.
+Fonts.TextLanguage.Arabic.label=Arabic
+Fonts.TextLanguage.Arabic.description=Codepage 1256.
 
 # GoldPcPoints
 GoldPcPoints.description=Changes the Gold PC mileage window's point cap. Must match the server (rAthena battle config).
@@ -550,6 +584,8 @@ HideFeatures.Roulette.label=Disable the Roulette
 HideFeatures.Roulette.description=Neither the Roulette window nor its open button is ever created.
 HideFeatures.GravityImages.label=Hide the Gravity login images
 HideFeatures.GravityImages.description=The login screen shows no Gravity logo, age-rating or advertisement image.
+HideFeatures.ShowRoulette.label=Show the Roulette button
+HideFeatures.ShowRoulette.description=Brings back the Roulette open button this client never creates, at the top right of the screen. Needs "Disable the Roulette" off, and the game option that shows the Roulette button.
 
 # HideWindows
 HideWindows.description=Never creates chosen in-game windows: the World View map and any window by ID.
@@ -589,7 +625,7 @@ InventoryWindow.MaxWidth.description=Largest width the inventory window can be d
 InventoryWindow.MaxHeight.label=Maximum height
 InventoryWindow.MaxHeight.description=Largest height the inventory window can be dragged to; the game's is 240.
 InventoryWindow.ExpandLimit.label=Inventory expansion limit
-InventoryWindow.ExpandLimit.description=Largest extra-slot count accepted from the server (ZC_EXTEND_BODYITEM_SIZE in game); the game's is 100.
+InventoryWindow.ExpandLimit.description=Largest extra-slot count accepted from the server (ZC_EXTEND_BODYITEM_SIZE, in game and at character select); the game's is 100.
 
 # ItemDescription
 ItemDescription.description=Removes buttons from the item description window: the equipment preview and the probability (help) button.
@@ -599,9 +635,11 @@ ItemDescription.HideProbability.label=Hide the probability button
 ItemDescription.HideProbability.description=The help button that opens the item probability window is hidden.
 
 # KoreanNotices
-KoreanNotices.description=Removes the Korean hourly play-time banner and, optionally, the help messages printed in chat after login on Korea.
+KoreanNotices.description=Removes the Korean hourly play-time banner and, optionally, the hourly play-time notice and the help messages printed in chat after login on Korea.
 KoreanNotices.HelpMessage.label=Help messages after login
 KoreanNotices.HelpMessage.description=On Korea (langtype 0), the first map after login prints the help lines and the remaining play time in chat. Off skips both.
+KoreanNotices.PlayTimeNotice.label=Hourly play-time notice
+KoreanNotices.PlayTimeNotice.description=Every full hour after login the game shows a Korean "%d hours have passed" notice, whatever the server language. Off removes it.
 
 # KoreanText
 KoreanText.description=Draws the map-name banner shown on map entry (map name and region line from mapInfo_true.lub) with a Korean font and codepage when its text is Korean, so non-Korean service types show Hangul instead of garbled Latin characters.
@@ -645,14 +683,22 @@ MessageBoxes.Icon.WARN_EXCLAMATION.label=Warning
 MessageBoxes.Icon.INFO_ASTERISK.label=Information
 
 # NpcDialogLayout
-NpcDialogLayout.description=Centres the NPC dialog and keeps the NPC choice menu attached just below it, moving both together when either is dragged.
+NpcDialogLayout.description=Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown, and keeps their saved positions.
 NpcDialogLayout.CenterDialog.label=Centre the NPC dialog
-NpcDialogLayout.CenterDialog.description=Each NPC message moves the dialog to the centre of the screen, 40 pixels above the middle.
+NpcDialogLayout.CenterDialog.description=Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown, and keeps their saved positions.
 NpcDialogLayout.AttachMenu.label=Attach the choice menu to the dialog
-NpcDialogLayout.AttachMenu.description=The NPC choice menu opens 4 pixels below the dialog, aligned on its left edge, and dragging either window moves the other with it.
+NpcDialogLayout.AttachMenu.description=Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown, and keeps their saved positions.
+NpcDialogLayout.ScrollWithMenu.label=Scroll the NPC text while choosing
+NpcDialogLayout.ScrollWithMenu.description=The mouse wheel and Page Up/Down scroll the NPC dialog text while its choice menu is shown, instead of doing nothing.
+NpcDialogLayout.KeepPosition.label=Keep saved positions
+NpcDialogLayout.KeepPosition.description=The NPC dialog and choice menu reopen where you left them even after they grew to fit long text or many options, instead of jumping back to their default place.
 
 # NpcSelectMenu
-NpcSelectMenu.description=NPC select menus keep their size and scroll instead of growing to fit every option.
+NpcSelectMenu.description=NPC select menus keep their size and scroll instead of growing to fit every option, and colour codes no longer make them too wide.
+NpcSelectMenu.FixedHeight.label=Fixed menu height
+NpcSelectMenu.FixedHeight.description=The menu keeps its height and scrolls instead of growing with every option. On by default, as before this setting existed.
+NpcSelectMenu.IgnoreColorCodes.label=Ignore colour codes in width
+NpcSelectMenu.IgnoreColorCodes.description=Options with colour codes (^RRGGBB) no longer widen the menu by the code's characters, which are never drawn.
 
 # NumberFormats
 NumberFormats.description=Changes how a few windows print numbers: a tilde instead of a plus between the two MATK numbers, the inventory's item limit, barter zeny with thousand separators.
@@ -676,15 +722,18 @@ ShortcutWindow.description=Shortcut bar tweaks: restore the saved bar after load
 ShortcutWindow.RestoreAfterLoad.label=Restore the shortcut bar after loading
 ShortcutWindow.RestoreAfterLoad.description=After login or a map change, the shortcut bar gets back its saved position, size, visibility and item-slot state instead of resetting.
 ShortcutWindow.AllItems.label=Any item on the shortcut bar
-ShortcutWindow.AllItems.description=Items of every type can be dropped on the shortcut bar, not only usable items and equipment.
+ShortcutWindow.AllItems.description=Items of every type can be dropped on the shortcut bars, not only usable items and equipment.
 ShortcutWindow.HideItemBar.label=Hide the item bar buttons
 ShortcutWindow.HideItemBar.description=The shortcut window's item bar open/close buttons are hidden.
 
 # TextDrawHooks
 TextDrawHooks.description=Base plugin: owns the UIWindow::DrawTextAt and UIWindow::DrawRightAlignedText hooks and lets dependent plugins rewrite or skip the text (and position) a window draws.
 
+# TranslateText
+TranslateText.description=Shows in English the few Korean words built into the game itself: some window titles and buttons, the illegal-program report window, the hourly play-time notice and the character deletion date.
+
 # UiTweaks
-UiTweaks.description=Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen and Esc closing the NPC cutin.
+UiTweaks.description=Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen, Esc closing the NPC cutin, AltGr characters in chat and a higher vending price limit.
 UiTweaks.RodexTax.label=RoDEx tax per item
 UiTweaks.RodexTax.description=Zeny charged per item attached to a RoDEx mail, shown and checked by the client; 2500 is the client's. The 2% zeny tax is unchanged.
 UiTweaks.GuildExpLimit.label=Guild exp donation limit
@@ -701,6 +750,12 @@ UiTweaks.HideZeroLastLogin.label=Blank zero guild last login
 UiTweaks.HideZeroLastLogin.description=The guild member list leaves the last login date empty when the server sends 0, instead of showing 1970-01-01.
 UiTweaks.CloseCutinOnEsc.label=Esc closes the NPC cutin
 UiTweaks.CloseCutinOnEsc.description=Esc first closes an open NPC cutin image before closing windows or opening the options menu.
+UiTweaks.ChatAltGr.label=AltGr characters in chat
+UiTweaks.ChatAltGr.description=Characters typed with AltGr (Ctrl+Alt), such as @ on many keyboard layouts, reach the chat box instead of being swallowed by a hotkey.
+UiTweaks.VendingLimit.label=Vending price limit
+UiTweaks.VendingLimit.description=Highest price a vending shop accepts without capping it (the game caps at 1,000,000,000). At most 2,147,483,647; the server must allow it too.
+UiTweaks.PlainNameBrackets.label=Plain brackets in name tags
+UiTweaks.PlainNameBrackets.description=On the Korean service, party and guild names under characters use ( ) and [ ] instead of the Korean 『 』 brackets, as on other services.
 
 # WindowButtons
 WindowButtons.description=Party, equipment and status window tweaks: party size shown, no Adventurer Agency, swap, title tab or attribute button in the equipment window, and a disabled or hidden trait status button.
@@ -722,6 +777,13 @@ WindowButtons.TraitButton.Disabled.label=Does nothing
 WindowButtons.TraitButton.Disabled.description=Shown, but clicking it does nothing.
 WindowButtons.TraitButton.Hidden.label=Hidden
 WindowButtons.TraitButton.Hidden.description=The status window has no such button.
+WindowButtons.EquipAttributeTabs.label=Equipment Attribute tabs
+WindowButtons.EquipAttributeTabs.Korean.label=Korean (game)
+WindowButtons.EquipAttributeTabs.Korean.description=Narrow vertical tabs with the game's Korean labels.
+WindowButtons.EquipAttributeTabs.English.label=English abbreviations
+WindowButtons.EquipAttributeTabs.English.description=Same vertical tabs labelled Al, St, Ab, Bt, El, Rc, Sk and Sp.
+WindowButtons.EquipAttributeTabs.Wide.label=Wide, from msgstringtable
+WindowButtons.EquipAttributeTabs.Wide.description=Horizontal 52-pixel tabs with the message-table names (translatable); the attribute list is narrower to make room.
 
 # CharacterDeletion
 CharacterDeletion.description=Character deletion on the selection screen: confirm with the account e-mail on every service type, and show the wait as a countdown.
@@ -733,7 +795,7 @@ CharacterDeletion.Countdown.description=A character waiting for deletion shows t
 # CharCreation
 CharCreation.description=Character creation window tweaks: centred window, name field height, more hair styles and colours with a missing-palette guard, custom job ids.
 CharCreation.CenterWindow.label=Centre the window
-CharCreation.CenterWindow.description=Moves the creation window 64 pixels down, centring it on the screen.
+CharCreation.CenterWindow.description=Moves the creation window 64 pixels down, centring it on the screen, and hides the large backdrop image behind it.
 CharCreation.NameHeight.label=Name field height
 CharCreation.NameHeight.description=Height in pixels of the character name field; 20 is the client's.
 CharCreation.HairStyles.label=Hair styles
@@ -766,15 +828,20 @@ ClientInfo.SsoTokenPassword.description=rAthena's TC_RESULT supplies the literal
 LoginBackground.description=Draws the official login screen overlay (logo panels and background layout) on every service type.
 
 # LoginFlow
-LoginFlow.description=Login screen flow: skip the service selection, make the login window's Opening button go back to it, set the missing-launcher message, and pick the only server without showing the server list.
-LoginFlow.SkipServiceSelect.label=Skip service selection
-LoginFlow.SkipServiceSelect.description=Acts as if clientinfo.xml had <hideaccountlist> (read by the ClientInfo plugin).
+LoginFlow.description=Login screen flow: make the login window's Opening button go back to the service selection, set the missing-launcher message, and pick the only server without showing the server list.
 LoginFlow.OpeningToServiceSelect.label=Opening button returns to service selection
 LoginFlow.OpeningToServiceSelect.description=The login window's Opening button acts like its Cancel button: back to the service selection, or to the ClientInfo server list.
 LoginFlow.MissingLauncherMessage.label=Missing launcher message
 LoginFlow.MissingLauncherMessage.description=Message shown when the client is started without the patcher; empty keeps the game's.
 LoginFlow.AutoSelectSingleServer.label=Auto-select a single server
 LoginFlow.AutoSelectSingleServer.description=When the server list has exactly one server, it is selected at once and the server selection window is not shown.
+LoginFlow.StartScreen.label=First login screen
+LoginFlow.StartScreen.Game.label=As the game decides
+LoginFlow.StartScreen.Game.description=The warning screen or licence agreement your server language starts with.
+LoginFlow.StartScreen.Skip.label=Skip
+LoginFlow.StartScreen.Skip.description=Go straight to the server and login screens, without the warning screen or licence agreement.
+LoginFlow.StartScreen.License.label=Licence agreement
+LoginFlow.StartScreen.License.description=Always start with the licence agreement (Data\\Licence.txt or the CustomPaths file).
 
 # LoginScreen
 LoginScreen.description=Login flow tweaks: Sign Up opens the registration page directly, the Replay button always shows on Service Select, and a ban/disconnect notice returns to the login window instead of closing the client.
@@ -789,16 +856,23 @@ LoginScreen.DisconnectToLogin.description=When the map server bans or disconnect
 PlainPassword.description=Sends the login password as typed in the 0x64 login packet for every service type, without the Taiwan (4) and Philippine (7) password ciphers.
 
 # NetworkTweaks
-NetworkTweaks.description=Connection tweaks: TCP_NODELAY on the game socket, proxy mode that keeps the login server address, and sending the client's real MD5 hash at login.
+NetworkTweaks.description=Connection tweaks: TCP_NODELAY on the game socket, proxy mode that keeps the login server address, sending the client's real MD5 hash at login, and packet ID encryption keys.
 NetworkTweaks.NoNagle.label=Disable Nagle's algorithm
 NetworkTweaks.NoNagle.description=Sets TCP_NODELAY on every login/char/map server socket so small packets are sent at once.
 NetworkTweaks.Proxy.label=Proxy mode
 NetworkTweaks.Proxy.description=Every connection after the first (char and map servers) goes to the IP of the login server (from clientinfo.xml or the server list picked), keeping the port the server sent; for proxies, VPNs or servers that report LAN addresses.
 NetworkTweaks.SendMD5Hash.label=Send the client MD5 hash
 NetworkTweaks.SendMD5Hash.description=Before the login packet, sends packet 0x204 with the MD5 of the running exe for every service type, instead of only Korea/type 6 with hardcoded digests.
+NetworkTweaks.PacketKeys.label=Packet encryption keys
+NetworkTweaks.PacketKeys.description=Three hex numbers, e.g. "0x4C17382A, 0x7ED2E7E1, 0x21CA2E1E", matching the server's packet keys. The packet IDs the game sends are then encrypted with them. Empty, as the game does: IDs are sent unencrypted.
 
 # AllowMultipleInstances
 AllowMultipleInstances.description=Allows several game clients to run at the same time by ignoring the single-instance "MutexInit" check at startup.
+
+# ExtraDlls
+ExtraDlls.description=Loads extra DLLs of your choice into the game when it starts.
+ExtraDlls.Dlls.label=DLLs to load
+ExtraDlls.Dlls.description=Loaded in this order once the game has started. The game loads none.
 
 # LuaFiles
 LuaFiles.description=Base for plugins that load extra Lua files: lets them replace a Lua file the client loads by another, load more files right after it, or ignore a failed load of a file.
@@ -811,13 +885,18 @@ LuaOverrides.LoadAfter.label=Files loaded after
 LuaOverrides.LoadAfter.description=Original=Extra, both under Lua Files\\ without extension: the extra file is loaded right after the original.
 
 # ProcessPriority
-ProcessPriority.description=Runs the client at the chosen process priority at startup and whenever the window becomes active.
+ProcessPriority.description=Runs the client at the chosen process priority at startup and whenever the window becomes active, and optionally keeps normal priority while it is in the background.
 ProcessPriority.Priority.label=Process priority
-ProcessPriority.Priority.description=How much Windows favours the game over other programs while its window is active.
+ProcessPriority.Priority.description=Runs the client at the chosen process priority at startup and whenever the window becomes active, and optionally keeps normal priority while it is in the background.
 ProcessPriority.Priority.Normal.label=Normal
 ProcessPriority.Priority.Normal.description=Like any other program, as the game does.
 ProcessPriority.Priority.High.label=High
 ProcessPriority.Priority.High.description=The game gets the processor first; smoother when other programs are busy.
+ProcessPriority.InactivePriority.label=Priority in the background
+ProcessPriority.InactivePriority.Idle.label=Idle
+ProcessPriority.InactivePriority.Idle.description=The game slows right down while another window is in front, as it always does.
+ProcessPriority.InactivePriority.Normal.label=Normal
+ProcessPriority.InactivePriority.Normal.description=The game keeps running normally behind other windows (useful with several clients open).
 
 # RelaunchOnRestart
 RelaunchOnRestart.description=When a Game Settings change needs a restart (resolution, window mode) and you press OK, the client starts itself again with the same arguments instead of opening the restart web address.
@@ -839,13 +918,15 @@ SleepDelays.GameLoopDelay.label=Game loop delay (ms)
 SleepDelays.GameLoopDelay.description=Milliseconds the game loop sleeps each frame (its Sleep(1)); lower is more responsive but uses more CPU.
 
 # SystemTweaks
-SystemTweaks.description=Registry settings under HKEY_CURRENT_USER instead of HKEY_LOCAL_MACHINE, no reaction to an attached debugger, and starting without the launcher's argument.
+SystemTweaks.description=Registry settings under HKEY_CURRENT_USER instead of HKEY_LOCAL_MACHINE, no reaction to an attached debugger, starting without the launcher's argument, and working hotkeys under Wine.
 SystemTweaks.HKLMtoHKCU.label=Use HKEY_CURRENT_USER
 SystemTweaks.HKLMtoHKCU.description=The client's registry keys are opened and created under HKEY_CURRENT_USER instead of HKEY_LOCAL_MACHINE, so settings save without administrator rights.
 SystemTweaks.IgnoreDebugger.label=Ignore debugger
 SystemTweaks.IgnoreDebugger.description=IsDebuggerPresent returns false to the client, so its periodic anti-cheat check never fires under a debugger.
 SystemTweaks.No1and1Arg.label=Start without the launcher
 SystemTweaks.No1and1Arg.description=The game starts without the launcher's "1rag1" command-line argument instead of showing an empty Error box and quitting.
+SystemTweaks.ShortcutsInWine.label=Hotkeys under Wine
+SystemTweaks.ShortcutsInWine.description=Under Wine (Linux, macOS) the game can refuse every hotkey; this lets them work. Harmless on Windows.
 
 # LiveResolution
 LiveResolution.description=Settings > Graphics: a new resolution or full screen on/off applies right away, without restarting the game or logging out. Changing the graphics API or graphics card still restarts. On by default.
@@ -876,7 +957,7 @@ WindowFrame.MiniTitle.description=Creates the main window as a tool window (WS_E
 WindowFrame.SysMenu.label=Resizable frame with system menu
 WindowFrame.SysMenu.description=Gives the windowed client a resizable frame with minimize, maximize and close buttons, keeping the client area size.
 WindowFrame.Borderless.label=Borderless full screen
-WindowFrame.Borderless.description=A window as large as the screen or larger is created as a borderless popup covering exactly the screen.
+WindowFrame.Borderless.description=A window as large as the screen or larger is created as a borderless popup covering exactly the screen, at its real resolution on scaled (high-DPI) displays.
 
 # WindowIcon
 WindowIcon.description=Sets the main window's title bar and taskbar icon: the built-in client icon embedded in the plugin, or a custom .ico from the Icon setting.
