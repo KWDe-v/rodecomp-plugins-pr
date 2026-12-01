@@ -27,6 +27,13 @@
 //   imeInputActive and WM_CHAR then drops the typed character. The ProcessKeyDown detour marks the call; the
 //   ProcessShortcutKey detour notes a taken shortcut while both Ctrl and Alt are down; afterwards imeInputActive is set
 //   back to 1, as WARP FixChatAt's "mov byte [esi+25h], 1".
+// - VendingLimit: UIMerchantShopMakeWnd caps a vending price at 1,000,000,000 where it reads the price edits' text while
+//   typing (OnProcess), on leaving an edit and on opening the shop (CommitPrice), and in the chat summary
+//   (PrintSellList). Around those calls, an edit holding more than 1,000,000,000 and at most the limit is set to
+//   1,000,000,000, and its own text is put back afterwards with the game's price colours, so the cap never fires for
+//   prices up to the limit. SendMsg's open-shop path reads and sends the edits' prices, so it is left alone: its own
+//   check above 1,000,000,000 only asks for confirmation (MSI_OVERPRICE_MAX). Prices are 32-bit, so the limit is at
+//   most 2,147,483,647. WARP CustomVendingLimit also raises the trade window's zeny cap; this leaves it alone.
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -50,6 +57,8 @@
 #include "UI/Party/UIAdvenPartyBoardWnd.h"
 #include "UI/Party/UIRegisterPartyWnd.h"
 #include "UI/Rodex/UIRodexComposeWnd.h"
+#include "UI/Shop/PriceColor.h"
+#include "UI/Shop/UIMerchantShopMakeWnd.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindowMgr.h"
 #include "UI/Window/WindowId.h"
@@ -345,6 +354,87 @@ namespace {
       return result;
     }
   };
+
+  // ---- VendingLimit ----
+  constexpr std::int64_t kClientVendingLimit = 1000000000;
+  constexpr int kVendingMode = 0;  // MERCHANT_SHOP_VENDING, private to UIItemWindows.cpp
+  std::int64_t g_vendingLimit;
+  void (UIMerchantShopMakeWnd::*g_shopOnProcess)();
+  int (UIMerchantShopMakeWnd::*g_commitPrice)(int);
+  void (UIMerchantShopMakeWnd::*g_printSellList)();
+
+  // The price edits whose text was swapped for the client's limit, with that text.
+  struct SwappedPrices {
+    UIEditCtrl* edits[13] = {};
+    std::string texts[13];
+    int count = 0;
+  };
+
+  struct ShopHook : UIMerchantShopMakeWnd {
+    SwappedPrices SwapHighPrices() {
+      SwappedPrices swapped;
+      if (this->mode != kVendingMode) {
+        return swapped;
+      }
+      for (int index = 0; index < this->slotCount && index < 13; ++index) {
+        UIEditCtrl* edit = this->priceEdits[index];
+        if (edit == nullptr) {
+          continue;
+        }
+        char text[24] = {};
+        std::strncpy(text, edit->Text(), sizeof(text) - 1);
+        if (!g_session.IsNumberWithCommas(text)) {
+          continue;
+        }
+        const std::int64_t price = _atoi64(text);
+        if (price > kClientVendingLimit && price <= g_vendingLimit) {
+          swapped.edits[swapped.count] = edit;
+          swapped.texts[swapped.count++] = edit->Text();
+          edit->text = "1000000000";
+        }
+      }
+      return swapped;
+    }
+
+    void Restore(const SwappedPrices& swapped) {
+      for (int i = 0; i < swapped.count; ++i) {
+        UIEditCtrl* edit = swapped.edits[i];
+        char text[24] = {};
+        std::strncpy(text, swapped.texts[i].c_str(), sizeof(text) - 1);
+        g_session.IsNumberWithCommas(text);
+        const std::int64_t price = _atoi64(text);
+        const PriceColors colors = this->PriceColor(price);
+        edit->TextColor(GetRValue(colors.primary), GetGValue(colors.primary), GetBValue(colors.primary), colors.secondary);
+        char grouped[32];
+        FormatGroupedInteger(price, grouped, sizeof(grouped));
+        edit->text = grouped;
+        if (this->previousPriceText == "1,000,000,000" || this->previousPriceText == "1000000000") {
+          this->previousPriceText = grouped;
+          this->previousPriceLength = static_cast<int>(edit->text.size());
+        }
+        edit->Invalidate();
+      }
+    }
+
+    void OnProcessDetour() {
+      const SwappedPrices swapped = this->SwapHighPrices();
+      (this->*g_shopOnProcess)();
+      this->Restore(swapped);
+    }
+
+    int CommitPriceDetour(int next) {
+      const SwappedPrices swapped = this->SwapHighPrices();
+      const int result = (this->*g_commitPrice)(next);
+      this->Restore(swapped);
+      return result;
+    }
+
+    void PrintSellListDetour() {
+      const SwappedPrices swapped = this->SwapHighPrices();
+      (this->*g_printSellList)();
+      this->Restore(swapped);
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -362,6 +452,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool cutin = host->SettingBool(kName, "CloseCutinOnEsc");
   const bool altGr = host->SettingBool(kName, "ChatAltGr");
   const bool agency = g_agencyBelow != kClientAgencyRange || g_agencyAbove != kClientAgencyRange;
+  g_vendingLimit = std::min<std::int64_t>(host->SettingInt(kName, "VendingLimit"), 0x7FFFFFFF);
+  const bool vending = g_vendingLimit > kClientVendingLimit;
 
   return (g_rodexTax == kClientRodexTax ||
           ro::HookVirtual<void (UIRodexComposeWnd::*)()>(host, "?Paint@UIRodexComposeWnd@@UAEXXZ", &RodexHook::PaintDetour, g_rodexPaint, kName)) &&
@@ -380,5 +472,9 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          (!cutin || ro::Hook(host, &UIWindowMgr::ProcessHotkeyAction, &WindowMgrHook::ProcessHotkeyActionDetour, g_processHotkeyAction, kName)) &&
          (!altGr ||
           (ro::Hook(host, &UIWindowMgr::ProcessKeyDown, &WindowMgrHook::ProcessKeyDownDetour, g_processKeyDown, kName) &&
-           ro::Hook(host, &UIWindowMgr::ProcessShortcutKey, &WindowMgrHook::ProcessShortcutKeyDetour, g_processShortcutKey, kName)));
+           ro::Hook(host, &UIWindowMgr::ProcessShortcutKey, &WindowMgrHook::ProcessShortcutKeyDetour, g_processShortcutKey, kName))) &&
+         (!vending ||
+          (ro::HookVirtual(host, "?OnProcess@UIMerchantShopMakeWnd@@UAEXXZ", &ShopHook::OnProcessDetour, g_shopOnProcess, kName) &&
+           ro::Hook(host, &UIMerchantShopMakeWnd::CommitPrice, &ShopHook::CommitPriceDetour, g_commitPrice, kName) &&
+           ro::Hook(host, &UIMerchantShopMakeWnd::PrintSellList, &ShopHook::PrintSellListDetour, g_printSellList, kName)));
 }
