@@ -69,7 +69,7 @@
 #include "Utility/Text/GroupedInteger.h"
 #include "Contents/Configuration/ServiceConfiguration.h"
 #include "Contents/Configuration/ServiceEnums.h"
-#include "UI/Text/UIBalloonText.h"
+#include "UI/Text/UINameBalloonText.h"
 
 #include <algorithm>
 #include <cctype>

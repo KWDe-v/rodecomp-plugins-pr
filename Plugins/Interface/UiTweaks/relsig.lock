@@ -35,10 +35,11 @@
 ?SendMsg@UIAdvenPartyBoardWnd@@UAEHPAVUIWindow@@HHHHH@Z d546a96aa9f85cd9
 ?SendMsg@UIGuildPositionManageWnd@@UAEHPAVUIWindow@@HHHHH@Z 2d0a1233f4760264
 ?SendNotice@UIWindowMgr@@QAEHHHHHHH@Z f40d48c42d1f50fd
+?SetName@UINameBalloonText@@UAEXABVCActorNameCard@@_NE@Z 700abf676e00b83f
 ?StringFormat@@YAHPADIIPBDZZ 6625f176c01e5647
 ?Text@UIEditCtrl@@QAEPBDXZ 732e8d2572078e9d
 ?TextColor@UIEditCtrl@@QAEXHHHI@Z 57eb64d8a1d14ecb
-# source 1f814355da25b5d8
+# source 4448e1bca5376cf1
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0ABH$$Z$$V@?$pair@$$CBHUGuildPositionEntry@@@std@@QAE@Upiecewise_construct_t@1@V?$tuple@ABH@1@V?$tuple@$$V@1@@Z d725b9fc1095ce7e
 @ ??$?0ABH$0A@@?$tuple@ABH@std@@QAE@ABH@Z e8f6a3b3591e8dbb
@@ -61,6 +62,7 @@
 @ ??$Address@P8UIHotkeyGuideWnd@@AEXHH@Z@ro@@YAPAXP8UIHotkeyGuideWnd@@AEXHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UIMerchantShopMakeWnd@@AEHH@Z@ro@@YAPAXP8UIMerchantShopMakeWnd@@AEHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UIMerchantShopMakeWnd@@AEXXZ@ro@@YAPAXP8UIMerchantShopMakeWnd@@AEXXZ@Z 93e56a5b52f24625
+@ ??$Address@P8UINameBalloonText@@AEXABVCActorNameCard@@_NE@Z@ro@@YAPAXP8UINameBalloonText@@AEXABVCActorNameCard@@_NE@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UIRegisterPartyWnd@@AEXHH@Z@ro@@YAPAXP8UIRegisterPartyWnd@@AEXHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UIRegisterPartyWnd@@AEXXZ@ro@@YAPAXP8UIRegisterPartyWnd@@AEXXZ@Z 93e56a5b52f24625
 @ ??$Address@P8UIRodexComposeWnd@@AEXXZ@ro@@YAPAXP8UIRodexComposeWnd@@AEXXZ@Z 93e56a5b52f24625
@@ -311,7 +313,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init 8bd6a4930f4801e3
+@ _RoPlugin_Init ab7ce609196cfa2a
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??$Hook@P8ITEM_INFO@@BE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@ZP8ItemInfoHook@?A@@BE?AV23@E@Z@ro@@YA_NPBURoHostApi@@P8ITEM_INFO@@BE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@ZP8ItemInfoHook@?A@@BE?AV34@E@ZAAP82@BE?AV34@E@ZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8UIGuildMemberManageWnd@@AE_NAAUMember@GuildInfo@@AAHH@ZP8GuildMemberHook@?A@@AE_N01H@Z@ro@@YA_NPBURoHostApi@@P8UIGuildMemberManageWnd@@AE_NAAUMember@GuildInfo@@AAHH@ZP8GuildMemberHook@?A@@AE_N12H@ZAAP82@AE_N12H@ZPBD@Z bf1e15ab2fb76d08
@@ -325,6 +327,7 @@
 @ static:??$HookVirtual@P8UIGuildPositionManageWnd@@AEHPAVUIWindow@@HHHHH@ZP8GuildPositionHook@?A@@AEH0HHHHH@Z@ro@@YA_NPBURoHostApi@@PBDP8GuildPositionHook@?A@@AEHPAVUIWindow@@HHHHH@ZAAP8UIGuildPositionManageWnd@@AEH2HHHHH@Z1@Z 8e91c3d762e32e15
 @ static:??$HookVirtual@P8UIHotkeyGuideWnd@@AEXHH@ZP8HotkeyGuideHook@?A@@AEXHH@Z@ro@@YA_NPBURoHostApi@@PBDP8HotkeyGuideHook@?A@@AEXHH@ZAAP8UIHotkeyGuideWnd@@AEXHH@Z1@Z 8e91c3d762e32e15
 @ static:??$HookVirtual@P8UIMerchantShopMakeWnd@@AEXXZP8ShopHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@PBDP8ShopHook@?A@@AEXXZAAP8UIMerchantShopMakeWnd@@AEXXZ1@Z 8e91c3d762e32e15
+@ static:??$HookVirtual@P8UINameBalloonText@@AEXABVCActorNameCard@@_NE@ZP8NameBalloonHook@?A@@AEX01E@Z@ro@@YA_NPBURoHostApi@@PBDP8NameBalloonHook@?A@@AEXABVCActorNameCard@@_NE@ZAAP8UINameBalloonText@@AEX23E@Z1@Z 8e91c3d762e32e15
 @ static:??$HookVirtual@P8UIRegisterPartyWnd@@AEXHH@ZP8RegisterPartyHook@?A@@AEXHH@Z@ro@@YA_NPBURoHostApi@@PBDP8RegisterPartyHook@?A@@AEXHH@ZAAP8UIRegisterPartyWnd@@AEXHH@Z1@Z 8e91c3d762e32e15
 @ static:??$HookVirtual@P8UIRegisterPartyWnd@@AEXXZP8RegisterPartyHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@PBDP8RegisterPartyHook@?A@@AEXXZAAP8UIRegisterPartyWnd@@AEXXZ1@Z 8e91c3d762e32e15
 @ static:??$HookVirtual@P8UIRodexComposeWnd@@AEXXZP8RodexHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@PBDP8RodexHook@?A@@AEXXZAAP8UIRodexComposeWnd@@AEXXZ1@Z 8e91c3d762e32e15
@@ -355,6 +358,7 @@
 @ static:?SendMsgDetour@GuildPositionHook@?A@@QAEHPAVUIWindow@@HHHHH@Z 65a12f0719dc7169
 @ static:?SendMsgDetour@PartyBoardHook@?A@@QAEHPAVUIWindow@@HHHHH@Z 6bd694508aa900ea
 @ static:?SetLevel@?A@@YAXPAVUIEditCtrl@@H@Z c22eb0c6512708c7
+@ static:?SetNameDetour@NameBalloonHook@?A@@QAEXABVCActorNameCard@@_NE@Z 45fc24297e4c3a51
 @ static:?SwapHighPrices@ShopHook@?A@@QAE?AUSwappedPrices@2@XZ 4f2734f5674e5577
 @ static:?Target@GuildMemberHook@?A@@SAP8UIGuildMemberManageWnd@@AE_NAAUMember@GuildInfo@@AAHH@ZXZ 1b227feb6c9f7e99
 @ static:__ehhandler$??$?0ABH$$Z$$V@?$pair@$$CBHUGuildPositionEntry@@@std@@QAE@Upiecewise_construct_t@1@V?$tuple@ABH@1@V?$tuple@$$V@1@@Z fe6ae38f5b6ed612
