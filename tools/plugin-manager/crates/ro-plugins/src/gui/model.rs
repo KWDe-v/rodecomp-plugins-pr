@@ -202,8 +202,8 @@ impl Snapshot {
         let client = Client::new(client);
         let (found, errors) = client.manifests();
         let status = client.status();
-        let predicted = resolve::predict(&client.plugins);
         let disabled = manifest::read_disabled(&client.plugins);
+        let predicted = resolve::predict_from(&found, &manifest::stems(&client.plugins, "dll"), &disabled);
         let freshness = status::freshness_with_image(&client.dir, &client.plugins, &status, recorded_image);
         let mut names: Vec<String> = predicted.keys().cloned().collect();
         names.sort_by_key(|name| name.to_lowercase());
