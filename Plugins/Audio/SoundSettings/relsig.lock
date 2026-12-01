@@ -12,7 +12,7 @@
 ?SetApplicationActive@@YAXH@Z 0c151a35264c9c13
 ?SetSampleVolume@CSoundMgr@@QAEXH@Z ea99cbcba14dc546
 ?Sound@CActRes@@QBEPBDI@Z 32104c6db86d4ea4
-# source 831e1a75f018fb23
+# source 806ff2769d99306e
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$Address@P6AXH@Z@ro@@YAPAXP6AXH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CRenderObject@@AEXXZ@ro@@YAPAXP8CRenderObject@@AEXXZ@Z 93e56a5b52f24625
@@ -20,6 +20,7 @@
 @ ??$Address@P8CSoundMgr@@AEXPBDH_N@Z@ro@@YAPAXP8CSoundMgr@@AEXPBDH_N@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CSoundMgr@@AE_NXZ@ro@@YAPAXP8CSoundMgr@@AE_NXZ@Z 93e56a5b52f24625
 @ ??$Hook@P6AXH@ZP6AXH@Z@ro@@YA_NPBURoHostApi@@P6AXH@Z1AAP6AXH@ZPBD@Z bf1e15ab2fb76d08
+@ ??$HookSystem@P6GPAXIHHI@Z@ro@@YA_NPBURoHostApi@@PBD1P6GPAXIHHI@ZAAP6GPAXIHHI@Z1@Z ed9e1f6c71a7d4e0
 @ ??$_Allocate@$07U_Default_allocate_traits@std@@$0A@@std@@YAPAXI@Z 792ccef319c22ac1
 @ ??$_Allocate_manually_vector_aligned@U_Default_allocate_traits@std@@@std@@YAPAXI@Z bdedce37a59133e9
 @ ??$_Construct_in_place@PADABQAD@std@@YAXAAPADABQAD@Z 074ae1766f7197f8
@@ -127,7 +128,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init ae76b1a10f0d069b
+@ _RoPlugin_Init df08fda7e5e07e3e
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??$Hook@P8CRenderObject@@AEXXZP8RenderObjectHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@P8CRenderObject@@AEXXZP8RenderObjectHook@?A@@AEXXZAAP82@AEXXZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8CSession@@AEPBDPBD@ZP8SessionHook@?A@@AEPBD0@Z@ro@@YA_NPBURoHostApi@@P8CSession@@AEPBDPBD@ZP8SessionHook@?A@@AEPBD1@ZAAP82@AEPBD1@Z1@Z bf1e15ab2fb76d08
@@ -135,8 +136,9 @@
 @ static:??$Hook@P8CSoundMgr@@AE_NXZP8SoundMgrHook@?A@@AE_NXZ@ro@@YA_NPBURoHostApi@@P8CSoundMgr@@AE_NXZP8SoundMgrHook@?A@@AE_NXZAAP82@AE_NXZPBD@Z bf1e15ab2fb76d08
 @ static:??__Eg_bound@?A@@YAXXZ 5bec7a7193b1c4b0
 @ static:?GetBgmFileNameDetour@SessionHook@?A@@QAEPBDPBD@Z 24ccf775e105d507
-@ static:?InitializeDetour@SoundMgrHook@?A@@QAE_NXZ b9111f04c6ad2636
+@ static:?InitializeDetour@SoundMgrHook@?A@@QAE_NXZ 623249289a7f00b5
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
+@ static:?OpenDigitalDriverDetour@?A@@YGPAXIHHI@Z c864e81caec28f05
 @ static:?PlayFrameSoundsDetour@RenderObjectHook@?A@@QAEXXZ 4e01f9cd849d1382
 @ static:?PlayStreamDetour@SoundMgrHook@?A@@QAEXPBDH_N@Z bf882c6448377503
 @ static:?SetApplicationActiveDetour@?A@@YAXH@Z cb91ac5324a264a2

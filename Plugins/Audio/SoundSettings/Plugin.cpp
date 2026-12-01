@@ -2,8 +2,9 @@
 // - NoBgm: CSession::GetBgmFileName (map BGM: mp3NameTable.txt lookup, default bgm\01.mp3) returns an empty name, and
 //   CSoundMgr::PlayStream replaces the literal bgm\01.mp3 (CLoginMode::Initialize) with an empty name, as the original
 //   patch blanked those strings. Server-driven BGM (CGameMode::PlayBgm types 0/1, ReceiveNpcBgm) still plays.
-// - Force44kHz: CSoundMgr::Initialize, the only reader of g_soundConfiguration.digitalRateType, runs with the type set
-//   to 0 (44100 Hz) and the configured value is restored afterwards.
+// - Force44kHz: CSoundMgr::Initialize maps g_soundConfiguration.digitalRateType to 22050 / 11025 / 8000 Hz (no 44100
+//   case) and passes it to mss32!AIL_open_digital_driver, its one call. That import is hooked and, while Initialize runs
+//   (a flag set by its detour), opens the driver at 44100 Hz and stores 44100 in CSoundMgr::rate (WARP Enable44kHzAudio).
 // - ContinueWithoutAudio: when CSoundMgr::Initialize fails (no usable output device, e.g. a sleeping HDMI monitor),
 //   g_soundConfiguration.mode becomes 0, the game's own "no sound" mode, and Initialize runs again: in mode 0 it
 //   returns true right away, so CSoundMgr::Create keeps g_soundMgr, WinMain does not show "Audio System Init Failed"
@@ -39,6 +40,16 @@ namespace {
   void (CSoundMgr::*g_playStream)(const char*, int, bool);
   bool (CSoundMgr::*g_initialize)();
   bool g_force44kHz;
+  bool g_initializing;
+  using OpenDigitalDriver = void*(__stdcall*)(unsigned int, int, int, unsigned int);
+  OpenDigitalDriver g_openDigitalDriver;
+
+  void* __stdcall OpenDigitalDriverDetour(unsigned int rate, int bits, int channels, unsigned int flags) {
+    if (g_initializing) {
+      rate = 44100;
+    }
+    return g_openDigitalDriver(rate, bits, channels, flags);
+  }
   bool g_continueWithoutAudio;
   const RoHostApi* g_host;
   decltype(&SetApplicationActive) g_setApplicationActive;
@@ -59,12 +70,12 @@ namespace {
     }
 
     bool InitializeDetour() {
-      const int configured = g_soundConfiguration.digitalRateType;
-      if (g_force44kHz) {
-        g_soundConfiguration.digitalRateType = 0;
-      }
+      g_initializing = g_force44kHz;
       bool result = (this->*g_initialize)();
-      g_soundConfiguration.digitalRateType = configured;
+      g_initializing = false;
+      if (result && g_force44kHz && this->driver != nullptr) {
+        this->rate = 44100;
+      }
       if (!result && g_continueWithoutAudio && g_soundConfiguration.mode != 0) {
         g_host->Log("%s: audio initialization failed, the game runs without sound", kName);
         g_soundConfiguration.mode = 0;
@@ -142,6 +153,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
            ro::Hook(host, &CSoundMgr::PlayStream, &SoundMgrHook::PlayStreamDetour, g_playStream, kName))) &&
          (!(g_force44kHz || g_continueWithoutAudio) ||
           ro::Hook(host, &CSoundMgr::Initialize, &SoundMgrHook::InitializeDetour, g_initialize, kName)) &&
+         (!g_force44kHz || ro::HookSystem(host, "mss32.dll", "_AIL_open_digital_driver@16", &OpenDigitalDriverDetour,
+                                          g_openDigitalDriver, kName)) &&
          (!autoMute || ro::Hook(host, &SetApplicationActive, &SetApplicationActiveDetour, g_setApplicationActive, kName)) &&
          (!firstFrameSounds ||
           ro::Hook(host, &CRenderObject::PlayFrameSounds, &RenderObjectHook::PlayFrameSoundsDetour, g_playFrameSounds, kName));
