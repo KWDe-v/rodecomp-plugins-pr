@@ -210,6 +210,34 @@ MyEffects     0.1.0    RendererDX12 >=1.1.0 <2.0.0-0  disabled  disabled   needs
 RendererDX12  1.1.0    -                              off       off        turned off in plugins\disabled.txt
 ```
 
+### Languages of the manager
+
+The window speaks English (`en`), Spanish (`es`), Brazilian Portuguese (`pt-BR`) and European Portuguese (`pt-PT`);
+the CLI stays in English (scripts read its output).
+
+- **Choice:** the first start follows the Windows display language (`GetUserPreferredUILanguages`, else the regional
+  format's locale) when it is one of the four, else English; Portuguese outside Brazil reads as `pt-PT`. The gear
+  menu's **Language** stores a pick (`language` in eframe storage) that wins from then on; "System language" clears
+  it. `RO_PLUGINS_SYSTEM_LOCALE=es-ES` stands in for the system's language, to try one.
+- **The window's texts:** `tools/plugin-manager/crates/ro-plugins/lang/<code>.lang`, embedded in the binary: one
+  `key=value` per line, `#` comments, `
+` for a line break, `{name}` placeholders, `.one` / `.other` plurals. Code
+  reads them only through `t!("key")`, `t!("key", name = value)` and `tn!("key", count)` (`key!` marks a key kept to
+  be shown later). A key missing from a language falls back to English, then to the key. The tests check that the
+  four files share keys and placeholders, that every key the code names exists and every key is used.
+- **The plugins' own texts** (plugin.toml descriptions, setting and choice labels and descriptions) are in
+  `lang/plugins/<code>.lang`. `lang/plugins/en.lang` is a snapshot of the English they translate, written by
+  `python scripts/plugin_texts.py`; a translation shows only while the plugin's English equals the snapshot's, so a
+  changed text shows its new English, never an outdated translation. After changing plugin texts, run the script: it
+  rewrites the snapshot and drops the outdated translations, listing what is left to translate; `--check` only says
+  whether the snapshot is current.
+- **Core messages:** `ro-plugins-core` gives what the window shows as data (`Refused::reason` / `ops::Reason`,
+  `PlanProblem`, `settings::ValueError`, `status::Note`, `profile::Skipped`), with `Display` and `Refused::message`
+  printing the CLI's English as before; the elevated run carries a refusal's reason in its result file. Paths, the
+  operating system's error text, TOML parser messages and plugin.toml declaration errors stay as given.
+- **A new language:** a `lang/<code>.lang` with every key of `en.lang` and a `lang/plugins/<code>.lang`, then a
+  `Lang` variant in `i18n.rs` (its code, its own name, its files and the locales that map to it).
+
 ## Writing a plugin
 
 1. Create `Plugins/<Category>/<Name>/plugin.toml` and one or more `.cpp` files. Include `RoPlugin.h` and any `rodecomp/Source`

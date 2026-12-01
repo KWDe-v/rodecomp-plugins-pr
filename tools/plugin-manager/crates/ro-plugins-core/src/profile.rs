@@ -10,14 +10,15 @@
 //! DragShape = "Corners"
 //! ```
 
+use std::fmt;
 use std::fs;
 use std::path::Path;
 
 use toml_edit::{DocumentMut, Item, Table};
 
 use crate::manifest::{self, is_disabled};
-use crate::ops::{Client, EXIT_OK, Outcome, Refused};
-use crate::settings::{Kind, Value};
+use crate::ops::{Client, EXIT_OK, Outcome, Reason, Refused, io_refused};
+use crate::settings::{Kind, Value, ValueError};
 use crate::status::Processes;
 
 /// The key of a plugin's on/off state; a setting with this key could not be told apart, so it is refused.
@@ -68,7 +69,31 @@ pub struct ImportPlan {
     pub turn_off: Vec<String>,
     pub changes: Vec<Change>,
     /// What is left out, with why: plugins not installed here, settings that no longer exist or are invalid.
-    pub skipped: Vec<String>,
+    pub skipped: Vec<Skipped>,
+}
+
+/// One entry of a settings file that an import leaves out, as data; `Display` is the English the CLI prints.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Skipped {
+    NotInstalled { name: String },
+    /// The plugin's entry is not a table.
+    NotATable { name: String },
+    /// `enabled` is not true or false.
+    BadEnabled { name: String },
+    NoSetting { name: String, key: String },
+    Invalid { name: String, key: String, error: ValueError },
+}
+
+impl fmt::Display for Skipped {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Skipped::NotInstalled { name } => write!(f, "{name}: not installed here"),
+            Skipped::NotATable { name } => write!(f, "{name}: not a table"),
+            Skipped::BadEnabled { name } => write!(f, "{name}: enabled must be true or false"),
+            Skipped::NoSetting { name, key } => write!(f, "{name} {key}: no longer a setting"),
+            Skipped::Invalid { name, key, error } => write!(f, "{name} {key}: {error}"),
+        }
+    }
 }
 
 impl ImportPlan {
@@ -89,11 +114,11 @@ pub fn plan_import(client: &Client, text: &str) -> Result<ImportPlan, String> {
     let mut plan = ImportPlan::default();
     for (name, item) in plugins.iter() {
         let Some(name) = manifest::canonical(&found, name).map(str::to_owned) else {
-            plan.skipped.push(format!("{name}: not installed here"));
+            plan.skipped.push(Skipped::NotInstalled { name: name.to_owned() });
             continue;
         };
         let Some(table) = item.as_table_like() else {
-            plan.skipped.push(format!("{name}: not a table"));
+            plan.skipped.push(Skipped::NotATable { name: name.clone() });
             continue;
         };
         let manifest = &found[&name];
@@ -103,12 +128,12 @@ pub fn plan_import(client: &Client, text: &str) -> Result<ImportPlan, String> {
                     Some(true) if is_disabled(&disabled, &name) => plan.turn_on.push(name.clone()),
                     Some(false) if !is_disabled(&disabled, &name) => plan.turn_off.push(name.clone()),
                     Some(_) => {}
-                    None => plan.skipped.push(format!("{name}: enabled must be true or false")),
+                    None => plan.skipped.push(Skipped::BadEnabled { name: name.clone() }),
                 }
                 continue;
             }
             let Some(setting) = manifest.setting(key) else {
-                plan.skipped.push(format!("{name} {key}: no longer a setting"));
+                plan.skipped.push(Skipped::NoSetting { name: name.clone(), key: key.to_owned() });
                 continue;
             };
             match setting.kind.check(value) {
@@ -125,7 +150,7 @@ pub fn plan_import(client: &Client, text: &str) -> Result<ImportPlan, String> {
                     });
                 }
                 Ok(_) => {}
-                Err(why) => plan.skipped.push(format!("{name} {}: {why}", setting.key)),
+                Err(error) => plan.skipped.push(Skipped::Invalid { name: name.clone(), key: setting.key.clone(), error }),
             }
         }
     }
@@ -140,7 +165,7 @@ pub fn apply_import(client: &Client, plan: &ImportPlan, processes: &Processes, o
         disabled.retain(|name| !plan.turn_on.iter().any(|on| on.eq_ignore_ascii_case(name)));
         disabled.extend(plan.turn_off.iter().cloned());
         manifest::write_disabled(&client.plugins, &disabled)
-            .map_err(|error| Refused::new(format!("writing {}: {error}", client.plugins.join(manifest::DISABLED_FILE).display())))?;
+            .map_err(|error| io_refused("writing", &client.plugins.join(manifest::DISABLED_FILE), error))?;
         for name in &plan.turn_on {
             out.push(format!("{name} turned on"));
         }
@@ -150,7 +175,9 @@ pub fn apply_import(client: &Client, plan: &ImportPlan, processes: &Processes, o
     }
     let (found, _) = client.manifests();
     for change in &plan.changes {
-        let manifest = found.get(&change.plugin).ok_or_else(|| Refused::new(format!("{}: not installed", change.plugin)))?;
+        let manifest = found
+            .get(&change.plugin)
+            .ok_or_else(|| Refused::because(Reason::NotInstalled { name: change.plugin.clone() }, format!("{}: not installed", change.plugin)))?;
         manifest.write_value(&change.key, Some(&Item::Value(change.to.to_toml()))).map_err(Refused::new)?;
         out.push(format!("{} {} = {}", change.plugin, change.key, change.to));
     }
@@ -164,13 +191,15 @@ pub fn apply_import(client: &Client, plan: &ImportPlan, processes: &Processes, o
 
 /// Writes the settings file of `client` to `path`.
 pub fn export_to(client: &Client, path: &Path) -> Result<(), Refused> {
-    fs::write(path, export(client)).map_err(|error| Refused::new(format!("writing {}: {error}", path.display())))
+    fs::write(path, export(client)).map_err(|error| io_refused("writing", path, error))
 }
 
 /// Reads and plans the settings file at `path`.
 pub fn plan_import_from(client: &Client, path: &Path) -> Result<ImportPlan, Refused> {
-    let text = fs::read_to_string(path).map_err(|error| Refused::new(format!("reading {}: {error}", path.display())))?;
-    plan_import(client, &text).map_err(|why| Refused::new(format!("{}: {why}", path.display())))
+    let text = fs::read_to_string(path).map_err(|error| io_refused("reading", path, error))?;
+    plan_import(client, &text).map_err(|why| {
+        Refused::because(Reason::NotSettingsFile { path: path.display().to_string() }, format!("{}: {why}", path.display()))
+    })
 }
 
 #[cfg(test)]
@@ -226,7 +255,7 @@ mod tests {
         let text = "[plugins.Zoom]\nMax = 1000\nGone = 1\nMode = \"B\"\n[plugins.Missing]\nenabled = true\n[plugins.Fps]\nenabled = \"yes\"\n";
         let plan = plan_import(&game, text).unwrap();
         assert_eq!(plan.changes.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(), ["Mode"]);
-        let skipped = plan.skipped.join("\n");
+        let skipped = plan.skipped.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n");
         for expected in ["Zoom Max", "Zoom Gone: no longer a setting", "Missing: not installed here", "Fps: enabled must be true or false"] {
             assert!(skipped.contains(expected), "{expected} in:\n{skipped}");
         }
