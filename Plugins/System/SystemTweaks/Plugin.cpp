@@ -11,21 +11,22 @@
 //   strstr(commandLine, "1rag1") with the decrypted name; "1rag1" is searched nowhere else. vcruntime140!strstr
 //   called by the exe with that needle answers as if the argument were there, so the whole chain is skipped, as
 //   WARP's jump over it did.
-// - ShortcutsInWine: UIWindowMgr::ProcessShortcutKey refuses every hotkey when g_modalFrameOptions.Get(5) > 0. Nothing
-//   in this client writes that table, but under Wine the read comes back positive and no hotkey works (WARP
-//   AllowShortcutsInWine NOPs that jg). The detour empties the table for the call, so Get(5) is 0.
+// - ShortcutsInWine: UIWindowMgr::ProcessShortcutKey refuses every hotkey while g_session.m_options.Get(5) > 0, which
+//   CGameMode::InitializeState sets after sending CZ_NOTIFY_ACTORINIT and ReceiveDeferredReset / CConnection::Close
+//   clear. Under Wine it can stay set and no hotkey works (WARP AllowShortcutsInWine NOPs that jg). The detour runs the
+//   call with option 5 at 0 and puts its value back, so nothing else that reads it sees a change.
 #include "RoPlugin.h"
 
-#include "Contents/InstantVar.h"
+#include "Client/Session/Session.h"
 #include "UI/Window/UIWindowMgr.h"
 
 #include <windows.h>
 
+#include <cstdint>
 #include <cstring>
+#include <map>
 
 #include <intrin.h>
-
-extern CInstantVar g_modalFrameOptions;
 
 namespace {
   constexpr const char* kName = "SystemTweaks";
@@ -98,8 +99,22 @@ namespace {
 
   struct WindowMgrHook : UIWindowMgr {
     bool ProcessShortcutKeyDetour(int action) {
-      g_modalFrameOptions.Values().clear();
-      return (this->*g_processShortcutKey)(action);
+      std::map<int, std::int64_t>& options = g_session.m_options.Values();
+      const auto found = options.find(5);
+      if (found == options.end() || found->second <= 0) {
+        return (this->*g_processShortcutKey)(action);
+      }
+      // ProcessShortcutKey only tests Get(5) > 0; a negative value passes that test as 0 does. The value the game had
+      // goes back afterwards unless the call wrote option 5 itself (CConnection::Close, a deferred reset).
+      constexpr std::int64_t kMarker = -0x5EC0DE;
+      const std::int64_t saved = found->second;
+      found->second = kMarker;
+      const bool taken = (this->*g_processShortcutKey)(action);
+      const auto after = options.find(5);
+      if (after != options.end() && after->second == kMarker) {
+        after->second = saved;
+      }
+      return taken;
     }
   };
 }
