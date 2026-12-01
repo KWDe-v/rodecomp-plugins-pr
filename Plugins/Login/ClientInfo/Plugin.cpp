@@ -17,7 +17,9 @@
 //   that list was asked for or the char-server list has no 1..8 entries, as the kit did, then sets each <balloon> on
 //   the list box after the original. LMM_SELECTSVR on that list applies the chosen connection and returns to the
 //   login window (state 3). While OnChangeState(4) runs, CConnection::Connect gets the clientinfo address, domain and
-//   port instead of kRO's.
+//   port instead of kRO's. Connect only resolves a host name in overrideAddress, and only as "host:port" (otherwise it
+//   passes the text to inet_addr), so the detour always writes "<domain or address>:<port>" there: a host name in
+//   <address> or a <domain> without a port then connects too (WARP AllowHostnameAddress).
 // - Agency: with a clientinfo address, LMM_SET_STATE_GET_EMAIL_ADDRESS to LOGIN_STATE_CONNECT_AGENCY (the login
 //   window's OK on service type 0: Gravity's original sends 0x2735 with 38, which connects to kro-agency) asks for
 //   LOGIN_STATE_CONNECT_ACCOUNT_SERVER instead, so the account login above goes to the clientinfo server.
@@ -464,11 +466,13 @@ namespace {
       std::strncpy(redirected.address, g_address.c_str(), sizeof(redirected.address) - 1);
       redirected.address[sizeof(redirected.address) - 1] = '\0';
       const std::string& host = g_hasDomain ? g_domain : g_address;
-      std::strncpy(redirected.overrideAddress, host.c_str(), sizeof(redirected.overrideAddress) - 1);
-      redirected.overrideAddress[sizeof(redirected.overrideAddress) - 1] = '\0';
       if (g_hasPort) {
         redirected.port = std::atoi(g_port.c_str());
       }
+      // A host that already names its port (a <domain> of "name:port") is kept as is.
+      const std::string target = host.find(':') == std::string::npos ? host + ":" + std::to_string(redirected.port) : host;
+      std::strncpy(redirected.overrideAddress, target.c_str(), sizeof(redirected.overrideAddress) - 1);
+      redirected.overrideAddress[sizeof(redirected.overrideAddress) - 1] = '\0';
       return (this->*g_connect)(redirected);
     }
 
