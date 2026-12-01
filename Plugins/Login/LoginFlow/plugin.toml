@@ -1,16 +1,10 @@
 name = "LoginFlow"
 category = "Login"
-version = "1.3.0"
-description = "Login screen flow: skip the service selection, make the login window's Opening button go back to it, set the missing-launcher message, and pick the only server without showing the server list."
+version = "2.0.0"
+description = "Login screen flow: make the login window's Opening button go back to the service selection, set the missing-launcher message, and pick the only server without showing the server list."
 
 [dependencies]
 ClientInfo = "^1.0.0"
-
-[settings.SkipServiceSelect]
-type = "bool"
-label = "Skip service selection"
-description = "Acts as if clientinfo.xml had <hideaccountlist> (read by the ClientInfo plugin)."
-default = false
 
 [settings.OpeningToServiceSelect]
 type = "bool"

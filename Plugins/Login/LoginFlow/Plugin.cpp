@@ -1,5 +1,3 @@
-// - SkipServiceSelect: after InitializeServiceStrings (the ClientInfo plugin sets g_hideAccountList from clientinfo.xml
-//   just before it), g_hideAccountList is forced on.
 // - MissingLauncherMessage: WinMain shows ShowErrorDialog(g_runPatcherMessage, 0) when no launcher argument is given,
 //   before InitializeServiceStrings has set g_runPatcherMessage (so the game's own text is still ""). g_runPatcherMessage
 //   has no other reader, so the ShowErrorDialog detour swaps the text when it is that pointer.
@@ -29,27 +27,18 @@
 #include <cstdint>
 #include <cstring>
 
-extern bool g_hideAccountList;
-
 namespace {
   constexpr const char* kName = "LoginFlow";
   constexpr std::intptr_t kOpeningButton = 285;
   constexpr int kSelectServerState = 6;
 
-  bool g_skip;
   int g_startScreen;  // -1 game's, else the state to start in instead of the warning or licence screen
   const char* g_message;
 
-  decltype(&InitializeServiceStrings) g_initializeServiceStrings;
   int (*g_showErrorDialog)(const char*, UINT);
   int (UILoginWnd::*g_sendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
   void (CLoginMode::*g_onChangeState)(int);
   void (CLoginMode::*g_initialize)(const char*);
-
-  void InitializeServiceStringsDetour(char* protection) {
-    g_initializeServiceStrings(protection);
-    g_hideAccountList = true;
-  }
 
   int ShowErrorDialogDetour(const char* text, UINT type) {
     return g_showErrorDialog(text == g_runPatcherMessage ? g_message : text, type);
@@ -90,15 +79,13 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
     return false;
   }
-  g_skip = host->SettingBool(kName, "SkipServiceSelect");
   const char* message = host->SettingString(kName, "MissingLauncherMessage");
   g_message = message[0] != '\0' ? message : nullptr;
   const bool opening = host->SettingBool(kName, "OpeningToServiceSelect");
   const bool autoSelect = host->SettingBool(kName, "AutoSelectSingleServer");
   const char* start = host->SettingString(kName, "StartScreen");
   g_startScreen = std::strcmp(start, "Skip") == 0 ? LOGIN_STATE_SELECT_ACCOUNT : std::strcmp(start, "License") == 0 ? LOGIN_STATE_LICENSE : -1;
-  return (!g_skip || ro::Hook(host, &InitializeServiceStrings, &InitializeServiceStringsDetour, g_initializeServiceStrings, kName)) &&
-         (g_message == nullptr ||
+  return (g_message == nullptr ||
           ro::Hook(host, static_cast<int (*)(const char*, UINT)>(&ShowErrorDialog), &ShowErrorDialogDetour, g_showErrorDialog, kName)) &&
          (!opening || ro::HookVirtual(host, "?SendMsg@UILoginWnd@@UAEHPAVUIWindow@@HHHHH@Z", &LoginWndHook::SendMsgDetour, g_sendMsg, kName)) &&
          (!autoSelect || ro::HookVirtual(host, "?OnChangeState@CLoginMode@@UAEXH@Z", &LoginModeHook::OnChangeStateDetour, g_onChangeState, kName)) &&
