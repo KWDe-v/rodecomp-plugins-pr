@@ -12,7 +12,14 @@
 //   the setting the detour parses WARP's 0x19-byte records, which add the sprite (+0Dh) and location (+0Fh). They go
 //   into RawItemBasic, which CSession::AddShopItem copies into the shop item. (WARP writes them into an unnamed list at
 //   0x015D4818 instead; Gravity's source has no name for it.) The original is not called.
+// - BuyLimit: UICashShopWnd_Cart::SendMsg's UM_ADDITEM for an item already in the cart caps its quantity at 100
+//   (MSI_LIMIT_BUY_ITEM2). The detour handles that one branch with BuyLimit (the limited-sale purchaseCount check and
+//   the total-price update are the same as the original's); a new item and every other message go to the original
+//   (NEMO SetCashShopBuyAmountLimit).
 #include "RoPlugin.h"
+#include "Contents/Tables/MessageTable.h"
+#include "Resource/MSGSTRINGID.h"
+#include "Utility/Text/FormatString.h"
 
 #include "Client/Application/Launcher.h"
 #include "Client/Mode/CGameMode.h"
@@ -168,6 +175,55 @@ namespace {
   };
 }
 
+namespace {
+  int g_buyLimit;
+  int (UICashShopWnd_Cart::*g_cartSendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
+
+  struct CartHook : UICashShopWnd_Cart {
+    int SendMsgDetour(UIWindow* sender, int message, std::intptr_t a, std::intptr_t b, std::intptr_t c, std::intptr_t d) {
+      if (message != UM_ADDITEM || a == 0 || b == 0) {
+        return (this->*g_cartSendMsg)(sender, message, a, b, c, d);
+      }
+      const ITEM_INFO& item = *reinterpret_cast<const ITEM_INFO*>(a);
+      auto it = this->m_cartItems.begin();
+      for (; it != this->m_cartItems.end(); ++it) {
+        if (std::atoi(it->itemId.c_str()) == std::atoi(item.itemId.c_str())) {
+          break;
+        }
+      }
+      if (it == this->m_cartItems.end()) {
+        return (this->*g_cartSendMsg)(sender, message, a, b, c, d);
+      }
+      int count = static_cast<int>(b);
+      if (it->saleData.purchaseCount != 0 && it->quantity + count > it->saleData.purchaseCount) {
+        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_BARGAINSALE_CASHSHOP_CHECK_COUNT_MSG), it->saleData.purchaseCount).c_str(),
+                            0, true, false, 0, "메시지", 0x118, 0x78, 0);
+        count = it->saleData.purchaseCount - it->quantity;
+        if (count == 0) {
+          return -1;
+        }
+      }
+      const int total = it->quantity + count;
+      if (total > g_buyLimit) {
+        g_windowMgr.Confirm(FormatOwnedString(LookupMessage(MSI_LIMIT_BUY_ITEM2), g_buyLimit).c_str(), 0, true, false, 0, "메시지",
+                            0x118, 0x78, 0);
+        it->quantity = g_buyLimit;
+      } else {
+        it->quantity = total <= 0 ? 1 : total;
+      }
+      this->SendMsg(this, UM_SCROLLVERT, 0, 0, 0, 0);
+      if (this->parent != nullptr) {
+        int price = 0;
+        for (const ITEM_INFO& entry : this->m_cartItems) {
+          price += entry.prices[0] * entry.quantity;
+        }
+        this->parent->SendMsg(this, UM_SET_CASHSHOP_TOTAL_PRICE, price, 0, 0, 0);
+      }
+      return 0;
+    }
+  };
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
@@ -179,7 +235,9 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool previewTrader = host->SettingBool(kName, "PreviewInTrader");
   g_iconX = static_cast<int>(host->SettingInt(kName, "IconX"));
   g_iconY = static_cast<int>(host->SettingInt(kName, "IconY"));
-  if (!moveIcon && !zero && !previewShop && !previewTrader) {
+  g_buyLimit = static_cast<int>(host->SettingInt(kName, "BuyLimit"));
+  const bool buyLimit = g_buyLimit > 0 && g_buyLimit != 100;
+  if (!moveIcon && !zero && !previewShop && !previewTrader && !buyLimit) {
     host->Log("%s: every setting is off, nothing to do", kName);
     return true;
   }
@@ -189,5 +247,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          (!previewShop || ro::Hook(host, &CGameMode::ReceiveTypedItemList, &GameModeHook::ReceiveTypedItemListDetour,
                                    g_receiveTypedItemList, kName)) &&
          (!previewTrader || ro::Hook(host, &CGameMode::ReceivePendingItem1718List,
-                                     &GameModeHook::ReceivePendingItem1718ListDetour, g_receivePendingItem1718List, kName));
+                                     &GameModeHook::ReceivePendingItem1718ListDetour, g_receivePendingItem1718List, kName)) &&
+         (!buyLimit || ro::HookVirtual(host, "?SendMsg@UICashShopWnd_Cart@@UAEHPAVUIWindow@@HHHHH@Z", &CartHook::SendMsgDetour,
+                                       g_cartSendMsg, kName));
 }

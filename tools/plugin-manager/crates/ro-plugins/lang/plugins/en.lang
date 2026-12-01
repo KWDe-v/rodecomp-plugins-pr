@@ -528,6 +528,8 @@ CashShop.PreviewInShop.label=Preview layout for the Cash Shop list
 CashShop.PreviewInShop.description=Reads the Cash Shop item list (ZC_ACK_SCHEDULER_CASHITEM) as 14-byte records with view sprite and equip location, for the equipment preview, instead of the game's 8-byte records. The server must send that layout; a mismatch garbles the list.
 CashShop.PreviewInTrader.label=Preview layout for the trader shop list
 CashShop.PreviewInTrader.description=Reads the cash-point trader item list (ZC_PC_CASH_POINT_ITEMLIST) as 0x19-byte records with sprite and equip location, for the equipment preview, instead of the game's 0x0D-byte records. The server must send that layout; a mismatch garbles the list.
+CashShop.BuyLimit.label=Most of one item per purchase
+CashShop.BuyLimit.description=The largest quantity of one item the cash shop cart accepts; the game allows 100.
 
 # ClickArea
 ClickArea.description=Shrinks the minimum clickable rectangle the client forces on actors (40 px per 640 px of width), items and skill units (34), keeping its scaling with the window width.

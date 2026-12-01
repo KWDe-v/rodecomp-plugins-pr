@@ -1,6 +1,6 @@
 name = "CashShop"
 category = "Interface"
-version = "1.1.0"
+version = "1.2.0"
 description = "Cash Shop tweaks: moves the Cash Shop icon, shows 0 instead of the unused second point balance and reads the equipment-preview item list layouts."
 
 [settings.MoveIcon]
@@ -42,3 +42,11 @@ type = "bool"
 label = "Preview layout for the trader shop list"
 description = "Reads the cash-point trader item list (ZC_PC_CASH_POINT_ITEMLIST) as 0x19-byte records with sprite and equip location, for the equipment preview, instead of the game's 0x0D-byte records. The server must send that layout; a mismatch garbles the list."
 default = false
+
+[settings.BuyLimit]
+type = "int"
+label = "Most of one item per purchase"
+description = "The largest quantity of one item the cash shop cart accepts; the game allows 100."
+default = 100
+min = 1
+max = 30000

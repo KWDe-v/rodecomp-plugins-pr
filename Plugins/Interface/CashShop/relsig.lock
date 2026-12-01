@@ -4,19 +4,24 @@
 ??0ITEM_INFO@@QAE@XZ 3c945a8aa953cc2c
 ?AddShopItem@CSession@@QAEXABURawItemBasic@@H@Z 79ee05945f2e814a
 ?ClearTradeItems@CSession@@QAEXXZ 8c5e65100d80c389
+?Confirm@UIWindowMgr@@QAEHPBDHHHH0HHE@Z 82fc66e4ac47ab0c
 ?EnsureWindow@UIWindowMgr@@QAEPAVUIWindow@@H@Z ee839eedfd543118
+?FormatOwnedString@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PBDZZ 1d16c390ae70b467
 ?GetIdDisplayName@ITEM_INFO@@QBEHPADAAHE@Z 9ffc27aac3c0f516
+?LookupMessage@@YAPBDH@Z dc6e12be29c10a63
 ?LookupWindow@UIWindowMgr@@QAEPAVUIWindow@@W4WindowId@@@Z 5aa58ca86c078d9a
 ?Paint@UICashShopWnd@@UAEXXZ 6e58d59563a0f76c
 ?ReceivePendingItem1718List@CGameMode@@QAEXPBE@Z 3a899f8d604b1d71
 ?ReceiveTypedItemList@CGameMode@@QAEXPBE@Z bc0ae8b787ca9e04
+?SendMsg@UICashShopWnd_Cart@@UAEHPAVUIWindow@@HHHHH@Z 720083eaa8105c92
 ?SetItemId@ITEM_INFO@@QAEXH@Z a7cb6a6ce4a94cba
 ?SetName@ITEM_INFO@@QAE_NPBD@Z 465044fa5d443411
-# source 8855be630a641cd1
+# source 6620f30a75d49ec7
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0ABUITEM_INFO@@@?$_List_node_emplace_op2@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@@std@@QAE@AAV?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@1@ABUITEM_INFO@@@Z fac77974c6dedd26
 @ ??$Address@P8CGameMode@@AEXPBE@Z@ro@@YAPAXP8CGameMode@@AEXPBE@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UICashShopWnd@@AEXXZ@ro@@YAPAXP8UICashShopWnd@@AEXXZ@Z 93e56a5b52f24625
+@ ??$Address@P8UICashShopWnd_Cart@@AEHPAVUIWindow@@HHHHH@Z@ro@@YAPAXP8UICashShopWnd_Cart@@AEHPAVUIWindow@@HHHHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UIWindowMgr@@AEPAVUIWindow@@H@Z@ro@@YAPAXP8UIWindowMgr@@AEPAVUIWindow@@H@Z@Z 93e56a5b52f24625
 @ ??$_Allocate@$07U_Default_allocate_traits@std@@$0A@@std@@YAPAXI@Z 792ccef319c22ac1
 @ ??$_Allocate_manually_vector_aligned@U_Default_allocate_traits@std@@@std@@YAPAXI@Z bdedce37a59133e9
@@ -41,6 +46,7 @@
 @ ??$addressof@PAD@std@@YAPAPADAAPAD@Z 93e56a5b52f24625
 @ ??$addressof@PAU?$_List_node@UITEM_INFO@@PAX@std@@@std@@YAPAPAU?$_List_node@UITEM_INFO@@PAX@0@AAPAU10@@Z 93e56a5b52f24625
 @ ??$addressof@UITEM_INFO@@@std@@YAPAUITEM_INFO@@AAU1@@Z 93e56a5b52f24625
+@ ??$addressof@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@YAPAV?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@0@AAV10@@Z 93e56a5b52f24625
 @ ??$construct@UITEM_INFO@@ABU1@@?$_Default_allocator_traits@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@@std@@SAXAAV?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@1@QAUITEM_INFO@@ABU3@@Z ad663caf85d63ac7
 @ ??$construct_at@DABDX@std@@YAPADQADABD@Z 43497c97a4a07aa1
 @ ??$construct_at@PADABQADX@std@@YAPAPADQAPADABQAD@Z 074ae1766f7197f8
@@ -56,6 +62,8 @@
 @ ??$min@I@std@@YAABIABI0@Z 7f549c6b1d8a1903
 @ ??0?$_Alloc_construct_ptr@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@@std@@QAE@AAV?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@1@@Z 38e3e992b9c11bf4
 @ ??0?$_String_val@U?$_Simple_types@D@std@@@std@@QAE@XZ 1f04288bc2f6f591
+@ ??0?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QAE@PAUITEM_INFO@@PBU_Container_base0@1@@Z c0d23861e141edd4
+@ ??0?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QAE@PAUITEM_INFO@@PBU_Container_base0@1@@Z c0d23861e141edd4
 @ ??0?$allocator@D@std@@QAE@XZ 03ca90960a9ca28f
 @ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@QBD@Z 1c31e5629375f555
 @ ??0RawItemBasic@@QAE@XZ f94fe8b3abffc54d
@@ -83,8 +91,12 @@
 @ ??1error_category@std@@UAE@XZ a1e928dac7d269cb
 @ ??1exception@std@@UAE@XZ e397ffeb5ce3ad89
 @ ??2@YAPAXIPAX@Z 6df3a864d1e4c451
+@ ??8?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QBE_NABV01@@Z 0a7cdf859787700b
 @ ??8error_category@std@@QBE_NABV01@@Z 086f96e3d09afec1
 @ ??8std@@YA_NABVerror_condition@0@0@Z 6787011dd4c1eb9c
+@ ??C?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QBEPAUITEM_INFO@@XZ afd9af5832996bc9
+@ ??E?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QAEAAV01@XZ b78a6e0f87a48362
+@ ??E?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QAEAAV01@XZ b78a6e0f87a48362
 @ ??R<lambda_1>@?1??assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV23@QBDI@Z@QBE@QADI0@Z 7527b0a8c6925fce
 @ ??_GITEM_INFO@@QAEPAXI@Z db4b919d95c6a947
 @ ??_Gbad_alloc@std@@UAEPAXI@Z 0f31b4cb32c9057c
@@ -94,10 +106,12 @@
 @ ??_H@YGXPAXIIP6EPAX0@Z@Z d73ec0f7fa80cd8f
 @ ??__Finstance@?1??conv_error_category@jsoncons@@YAABVerror_category@std@@XZ@YAXXZ a1e928dac7d269cb
 @ ?_Adjust_manually_vector_aligned@std@@YAXAAPAXAAI@Z 978dd3dcbdfe1495
+@ ?_Adopt@_Iterator_base0@std@@QAEXPBX@Z 6d2a7422bc832ab4
 @ ?_Allocate@?$_Alloc_construct_ptr@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@@std@@QAEXXZ 3079fe2bba0ed2ea
 @ ?_Allocate@_Default_allocate_traits@std@@SAPAXI@Z be65f361e2ed74bc
 @ ?_Calculate_growth@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@ABEII@Z bc12d0ab4d696750
 @ ?_Calculate_growth@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@CAIIII@Z c9d1f49aa5b7e415
+@ ?_Compat@?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@std@@QBEXABV12@@Z 6d2a7422bc832ab4
 @ ?_Get_first@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAEAAV?$allocator@D@2@XZ 03ca90960a9ca28f
 @ ?_Get_first@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QBEABV?$allocator@D@2@XZ 03ca90960a9ca28f
 @ ?_Get_first@?$_Compressed_pair@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@V?$_List_val@U?$_List_simple_types@UITEM_INFO@@@std@@@2@$00@std@@QAEAAV?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@2@XZ 03ca90960a9ca28f
@@ -109,12 +123,15 @@
 @ ?_Large_string_engaged@?$_String_val@U?$_Simple_types@D@std@@@std@@QBE_NXZ 9cdcb05990d4fec7
 @ ?_Maklocwcs@std@@YAPA_WPB_W@Z 6120cc16d44e6130
 @ ?_Myptr@?$_String_val@U?$_Simple_types@D@std@@@std@@QAEPADXZ d1573a3edfcb1490
+@ ?_Myptr@?$_String_val@U?$_Simple_types@D@std@@@std@@QBEPBDXZ d1573a3edfcb1490
 @ ?_Orphan_all@_Container_base0@std@@QAEXXZ a1e928dac7d269cb
 @ ?_Release@_Fake_proxy_ptr_impl@std@@QAEXXZ a1e928dac7d269cb
 @ ?_Throw_bad_array_new_length@std@@YAXXZ b502460e2902656f
 @ ?_Tidy_deallocate@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ 6f95119d4cb709d8
 @ ?_Tidy_init@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ 30cef2349a404a1d
 @ ?_Transfer_before@?$_List_node_emplace_op2@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@@std@@QAEPAU?$_List_node@UITEM_INFO@@PAX@2@QAU32@@Z 05c2ebd4d8cd233b
+@ ?_Unchecked_begin@?$vector@UITEM_INFO@@V?$allocator@UITEM_INFO@@@std@@@std@@QAEPAUITEM_INFO@@XZ afd9af5832996bc9
+@ ?_Unchecked_end@?$vector@UITEM_INFO@@V?$allocator@UITEM_INFO@@@std@@@std@@QAEPAUITEM_INFO@@XZ 78e4fbf1d9d96d3d
 @ ?_Xlen_string@std@@YAXXZ d4f96b6931b0c976
 @ ?__empty_global_delete@@YAXPAX@Z a1e928dac7d269cb
 @ ?__empty_global_delete@@YAXPAXI@Z a1e928dac7d269cb
@@ -127,6 +144,8 @@
 @ ?assign@?$_Narrow_char_traits@DH@std@@SAXAADABD@Z 43497c97a4a07aa1
 @ ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@QBD@Z 78d77a8551b15433
 @ ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@QBDI@Z 2e815ad7a550973e
+@ ?begin@?$vector@UITEM_INFO@@V?$allocator@UITEM_INFO@@@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@2@XZ 787c5b0f5a5f8401
+@ ?c_str@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEPBDXZ d1573a3edfcb1490
 @ ?category@error_code@std@@QBEABVerror_category@2@XZ 78e4fbf1d9d96d3d
 @ ?category@error_condition@std@@QBEABVerror_category@2@XZ 78e4fbf1d9d96d3d
 @ ?conv_error_category@jsoncons@@YAABVerror_category@std@@XZ b6c007cc5d7c60f3
@@ -134,6 +153,7 @@
 @ ?deallocate@?$allocator@D@std@@QAEXQADI@Z c85411fd1da3ed4b
 @ ?deallocate@?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@QAEXQAU?$_List_node@UITEM_INFO@@PAX@2@I@Z 3f2957981b7c2224
 @ ?default_error_condition@error_category@std@@UBE?AVerror_condition@2@H@Z f4ceec2f672b9a63
+@ ?end@?$vector@UITEM_INFO@@V?$allocator@UITEM_INFO@@@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@UITEM_INFO@@@std@@@std@@@2@XZ 06a1f5823d73868f
 @ ?equivalent@error_category@std@@UBE_NABVerror_code@2@H@Z 05cad28c7b0594e0
 @ ?equivalent@error_category@std@@UBE_NHABVerror_condition@2@@Z e1928fc54a02df56
 @ ?is_constant_evaluated@std@@YA_NXZ bbc58e31feeae2a8
@@ -150,18 +170,20 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init eb19260d1139cc06
+@ _RoPlugin_Init 4bf9daeb0903e601
 @ _RtlSecureZeroMemory 6e3beda188c0c49e
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??$Hook@P8CGameMode@@AEXPBE@ZP8GameModeHook@?A@@AEX0@Z@ro@@YA_NPBURoHostApi@@P8CGameMode@@AEXPBE@ZP8GameModeHook@?A@@AEX1@ZAAP82@AEX1@ZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8UIWindowMgr@@AEPAVUIWindow@@H@ZP8WindowMgrHook@?A@@AEPAV2@H@Z@ro@@YA_NPBURoHostApi@@P8UIWindowMgr@@AEPAVUIWindow@@H@ZP8WindowMgrHook@?A@@AEPAV3@H@ZAAP82@AEPAV3@H@ZPBD@Z bf1e15ab2fb76d08
 @ static:??$HookVirtual@P8UICashShopWnd@@AEXXZP8CashShopHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@PBDP8CashShopHook@?A@@AEXXZAAP8UICashShopWnd@@AEXXZ1@Z 8e91c3d762e32e15
+@ static:??$HookVirtual@P8UICashShopWnd_Cart@@AEHPAVUIWindow@@HHHHH@ZP8CartHook@?A@@AEH0HHHHH@Z@ro@@YA_NPBURoHostApi@@PBDP8CartHook@?A@@AEHPAVUIWindow@@HHHHH@ZAAP8UICashShopWnd_Cart@@AEH2HHHHH@Z1@Z 8e91c3d762e32e15
 @ static:??__Eg_bound@?A@@YAXXZ 5bec7a7193b1c4b0
 @ static:?EnsureWindowDetour@WindowMgrHook@?A@@QAEPAVUIWindow@@H@Z 720a8c8fd8fe9db5
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
 @ static:?PaintDetour@CashShopHook@?A@@QAEXXZ 64ddf17c4afaadf2
 @ static:?ReceivePendingItem1718ListDetour@GameModeHook@?A@@QAEXPBE@Z 515dcc5112fa4270
 @ static:?ReceiveTypedItemListDetour@GameModeHook@?A@@QAEXPBE@Z 803f3e69fb01195f
+@ static:?SendMsgDetour@CartHook@?A@@QAEHPAVUIWindow@@HHHHH@Z df192093dc7a4b74
 @ static:__ehhandler$??$?0ABUITEM_INFO@@@?$_List_node_emplace_op2@V?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@std@@@std@@QAE@AAV?$allocator@U?$_List_node@UITEM_INFO@@PAX@std@@@1@ABUITEM_INFO@@@Z cc3608d9a0f3ae83
 @ static:__ehhandler$??$_Deallocate@$07$0A@@std@@YAXPAXI@Z 181c3af07ec6dfac
 @ static:__ehhandler$??$_Emplace@ABUITEM_INFO@@@?$list@UITEM_INFO@@V?$allocator@UITEM_INFO@@@std@@@std@@QAEPAU?$_List_node@UITEM_INFO@@PAX@1@QAU21@ABUITEM_INFO@@@Z 3ed6b0e68505e652
@@ -183,6 +205,7 @@
 @ static:__ehhandler$??_Gbad_array_new_length@std@@UAEPAXI@Z 07e7236f23239636
 @ static:__ehhandler$??_Gexception@std@@UAEPAXI@Z 2a69b55f23d4da86
 @ static:__ehhandler$?ReceiveTypedItemListDetour@GameModeHook@?A@@QAEXPBE@Z 3e97bb3a1b77177e
+@ static:__ehhandler$?SendMsgDetour@CartHook@?A@@QAEHPAVUIWindow@@HHHHH@Z fb276d535f90f60e
 @ static:__ehhandler$?_Tidy_deallocate@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ 2a69b55f23d4da86
 @ static:__ehhandler$?_Tidy_init@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ 181c3af07ec6dfac
 @ static:__ehhandler$?conv_error_category@jsoncons@@YAABVerror_category@std@@XZ 7c89924b3103d654
@@ -221,6 +244,8 @@
 @ static:__unwindfunclet$?ReceiveTypedItemListDetour@GameModeHook@?A@@QAEXPBE@Z$3 3e97bb3a1b77177e
 @ static:__unwindfunclet$?ReceiveTypedItemListDetour@GameModeHook@?A@@QAEXPBE@Z$6 3e97bb3a1b77177e
 @ static:__unwindfunclet$?ReceiveTypedItemListDetour@GameModeHook@?A@@QAEXPBE@Z$7 3e97bb3a1b77177e
+@ static:__unwindfunclet$?SendMsgDetour@CartHook@?A@@QAEHPAVUIWindow@@HHHHH@Z$0 fb276d535f90f60e
+@ static:__unwindfunclet$?SendMsgDetour@CartHook@?A@@QAEHPAVUIWindow@@HHHHH@Z$1 fb276d535f90f60e
 @ static:__unwindfunclet$?conv_error_category@jsoncons@@YAABVerror_category@std@@XZ$0 7c89924b3103d654
 @ static:__unwindfunclet$?message@conv_error_category_impl@detail@jsoncons@@UBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z$0 32bae3fe61cd8606
 @ static:__unwindfunclet$?push_back@?$list@UITEM_INFO@@V?$allocator@UITEM_INFO@@@std@@@std@@QAEXABUITEM_INFO@@@Z$0 53150d189616a7f4
