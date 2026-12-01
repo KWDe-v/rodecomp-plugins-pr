@@ -1,8 +1,11 @@
 // CSession::InitJobNameTable gives ids 6001..6016 fixed homunculus names (6017..6052 the mercenaries). After it, ids
 // 6001..MaxId take ReqJobName(id) from g_session.m_hotkeyScript when it answers a non-empty name (the strings are kept
 // here: LuaScript::Call returns Lua's own, which it pops). CSession::IsCompanionJob (6001..6052, the id check WARP
-// widened) accepts 6001..MaxId.
+// widened) accepts 6001..MaxId. CNpc::SetSprJob loads homun\<name>.spr only for 6001..6052 (else monster folder,
+// with spriteJob set); for 6053..MaxId the detour does what its homun branch does, as WARP's widened compare.
 #include "RoPlugin.h"
+
+#include "Contents/Actors/Npc.h"
 
 #include "Client/Session/Session.h"
 #include "Contents/Jobs/JobId.h"
@@ -10,6 +13,7 @@
 
 #include <deque>
 #include <string>
+#include <cstdio>
 
 namespace {
   constexpr const char* kName = "CustomHomunculi";
@@ -38,6 +42,25 @@ namespace {
       return (this->*g_isCompanionJob)(id) || id - JT_MER_LIF <= static_cast<unsigned>(g_maxId - JT_MER_LIF);
     }
   };
+
+  void (CNpc::*g_setSprJob)(int);
+
+  struct NpcHook : CNpc {
+    void SetSprJobDetour(int job) {
+      if (job <= JT_MER_ELEANOR || job > g_maxId) {
+        (this->*g_setSprJob)(job);
+        return;
+      }
+      this->render.spriteJob = 0;
+      this->render.shadowScale = g_session.GetNpcLocationRadius(job, false);
+      char spriteName[128];
+      char actionName[128];
+      std::sprintf(spriteName, "homun\\%s.spr", g_session.GetJobName(job, -1));
+      std::sprintf(actionName, "homun\\%s.act", g_session.GetJobName(job, -1));
+      this->SetSpriteName(spriteName);
+      this->SetActionName(actionName);
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -47,5 +70,6 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   g_maxId = static_cast<int>(host->SettingInt(kName, "MaxId"));
   return ro::Hook(host, &CSession::InitJobNameTable, &SessionHook::InitJobNameTable, g_initJobNameTable, kName) &&
-         ro::Hook(host, &CSession::IsCompanionJob, &SessionHook::IsCompanionJob, g_isCompanionJob, kName);
+         ro::Hook(host, &CSession::IsCompanionJob, &SessionHook::IsCompanionJob, g_isCompanionJob, kName) &&
+         ro::HookVirtual(host, "?SetSprJob@CNpc@@UAEXH@Z", &NpcHook::SetSprJobDetour, g_setSprJob, kName);
 }
