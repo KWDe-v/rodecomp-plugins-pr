@@ -1,0 +1,41 @@
+name = "DebugTools"
+category = "System"
+version = "1.0.0"
+description = "Tools for server developers: a /crash command, opening any window by number, ping and resource logs, a chat line for packets the client does not know, and an FPS counter. All off by default."
+libs = ["winmm.lib"]
+
+[settings.CrashCommand]
+type = "bool"
+label = "/crash command"
+description = "Typing /crash makes the game crash on purpose, to test the crash report."
+default = false
+
+[settings.MakeWindowCommand]
+type = "bool"
+label = "/makewindow command"
+description = "Typing /makewindow <number> opens the window with that internal number."
+default = false
+
+[settings.PingLog]
+type = "bool"
+label = "Ping log"
+description = "The game writes its connection timing to PingLog.txt in the client folder."
+default = false
+
+[settings.ResourceLog]
+type = "bool"
+label = "Resource log"
+description = "Every file the game loads is listed in resources.log in the client folder. The file can grow very large."
+default = false
+
+[settings.PacketErrors]
+type = "bool"
+label = "Report unknown packets"
+description = "A chat line names each packet number the server sends that the client does not know, once per number."
+default = false
+
+[settings.Fps]
+type = "bool"
+label = "FPS counter"
+description = "Once a second the chat window shows how many frames the game drew."
+default = false

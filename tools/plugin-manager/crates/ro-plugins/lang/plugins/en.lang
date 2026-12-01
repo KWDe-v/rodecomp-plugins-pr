@@ -942,6 +942,21 @@ NetworkTweaks.PacketKeys.description=Three hex numbers, e.g. "0x4C17382A, 0x7ED2
 # AllowMultipleInstances
 AllowMultipleInstances.description=Allows several game clients to run at the same time by ignoring the single-instance "MutexInit" check at startup.
 
+# DebugTools
+DebugTools.description=Tools for server developers: a /crash command, opening any window by number, ping and resource logs, a chat line for packets the client does not know, and an FPS counter. All off by default.
+DebugTools.CrashCommand.label=/crash command
+DebugTools.CrashCommand.description=Typing /crash makes the game crash on purpose, to test the crash report.
+DebugTools.MakeWindowCommand.label=/makewindow command
+DebugTools.MakeWindowCommand.description=Typing /makewindow <number> opens the window with that internal number.
+DebugTools.PingLog.label=Ping log
+DebugTools.PingLog.description=The game writes its connection timing to PingLog.txt in the client folder.
+DebugTools.ResourceLog.label=Resource log
+DebugTools.ResourceLog.description=Every file the game loads is listed in resources.log in the client folder. The file can grow very large.
+DebugTools.PacketErrors.label=Report unknown packets
+DebugTools.PacketErrors.description=A chat line names each packet number the server sends that the client does not know, once per number.
+DebugTools.Fps.label=FPS counter
+DebugTools.Fps.description=Once a second the chat window shows how many frames the game drew.
+
 # ExtraDlls
 ExtraDlls.description=Loads extra DLLs of your choice into the game when it starts.
 ExtraDlls.Dlls.label=DLLs to load
