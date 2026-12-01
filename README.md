@@ -35,11 +35,11 @@ cd rodecomp-plugins
 python scripts/build.py --toolchain <toolchain dir> --install C:/Games/Ragnarok
 ```
 
-After a `git pull`, run `git submodule update --init rodecomp` too, so `rodecomp/` matches what the plugins were
-built against.
-
 That builds the game, the host and every plugin, then installs them into your client.
 Add `--exe-name Ragexe.plugins.exe` if you'd rather keep your original `Ragexe.exe` untouched.
+
+After a `git pull`, run `git submodule update --init rodecomp` too, so `rodecomp/` matches what the plugins were
+built against.
 
 Then use the manager to pick what you want:
 
