@@ -1,4 +1,4 @@
-// Disables four effects and restores one, one bool setting each; a hook is installed only when a switch on needs it.
+// Disables five effects and restores one, one bool setting each; a hook is installed only when a switch on needs it.
 // - RestoreSongs: CSkill::OnProcess has no case for the Bard/Dancer song units 158-175, so their ground effect is
 //   never launched. After the original, a song unit without an effect launches its EF_BOTTOM_* effect and keeps it
 //   alive exactly as the Land Protector case does (WARP's patch routes those units into that case with the song's id).
@@ -19,7 +19,12 @@
 //   Ordinary Blind comes as OPT2_BLIND in CGameActor::SetStatusStates' effectState, which darkens the screen
 //   (g_overrideColor = 1) and launches EF_BLIND for your own character: the bit is cleared for your character before
 //   the original, which then takes its not-blind branch (WARP NoBlindness).
+// - Hallucination: CGameActor::SendMsg's AM_STATUS_CHANGE / EFST_ILLUSION case on your own character starts the wavy,
+//   upside-down screen (g_screenShakeMode = SCREEN_SHAKE_ILLUSION, camera up vector flipped). That message is dropped
+//   for your character, so the screen stays still; the damage numbers still scramble (NEMO DisableHallucinationWavyScreen).
+//   NEMO EnableEffects (effects on whatever /effect says) has no counterpart: this client draws them by the option.
 // Shared hooks, one detour each:
+// - CGameActor::SendMsg (Blindness or Hallucination).
 // - NotifyGameMode (FrostJoke or Scream): drops value 1 when FrostJoke is on, value 0 when Scream is on.
 // - ReceiveSkillUse (FrostJoke or Scream): marks BA_FROSTJOKE only when FrostJoke is on, DC_SCREAM only when Scream is on.
 // - SetFrameSequence (FrostJoke or Scream) / SetSequenceInterval (FrostJoke): skip by the marked skill's exact arguments.
@@ -45,6 +50,8 @@
 #include <cstdint>
 
 namespace {
+  bool g_blindness;
+  bool g_hallucination;
   constexpr const char* kName = "DisableEffects";
 
   bool g_frostJoke;
@@ -167,7 +174,10 @@ namespace {
 
   struct GameActorHook : CGameActor {
     void SendMsgHook(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e, std::int64_t f, std::int64_t g) {
-      if (message != AM_STATUS_CHANGE || b != EFST_HANDICAPSTATE_DEEPBLIND) {
+      if (g_hallucination && message == AM_STATUS_CHANGE && b == EFST_ILLUSION && this->render.accountId == g_session.m_aid) {
+        return;
+      }
+      if (!g_blindness || message != AM_STATUS_CHANGE || b != EFST_HANDICAPSTATE_DEEPBLIND) {
         (this->*g_originalSendMsg)(sender, message, b, c, d, e, f, g);
         return;
       }
@@ -202,8 +212,7 @@ namespace {
   };
 
   bool HookBlindness(const RoHostApi* host) {
-    return ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &GameActorHook::SendMsgHook, g_originalSendMsg, kName) &&
-           ro::Hook(host, &CPlayer::ReapplySkillEffects, &PlayerHook::ReapplySkillEffects, g_originalReapplySkillEffects, kName) &&
+    return ro::Hook(host, &CPlayer::ReapplySkillEffects, &PlayerHook::ReapplySkillEffects, g_originalReapplySkillEffects, kName) &&
            ro::Hook(host, &CGameActor::SetStatusStates, &GameActorHook::SetStatusStatesDetour, g_originalSetStatusStates, kName);
   }
 
@@ -251,14 +260,17 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_frostJoke = host->SettingBool(kName, "FrostJoke");
   g_scream = host->SettingBool(kName, "Scream");
   const bool earthquake = host->SettingBool(kName, "Earthquake");
-  const bool blindness = host->SettingBool(kName, "Blindness");
+  const bool blindness = g_blindness = host->SettingBool(kName, "Blindness");
+  g_hallucination = host->SettingBool(kName, "Hallucination");
   const bool restoreSongs = host->SettingBool(kName, "RestoreSongs");
-  if (!g_frostJoke && !g_scream && !earthquake && !blindness && !restoreSongs) {
-    host->Log("%s: FrostJoke, Scream, Earthquake, Blindness and RestoreSongs are all off, nothing to do", kName);
+  if (!g_frostJoke && !g_scream && !earthquake && !blindness && !g_hallucination && !restoreSongs) {
+    host->Log("%s: every setting is off, nothing to do", kName);
     return true;
   }
   const bool skillTalk = g_frostJoke || g_scream;
   return (!skillTalk || HookSkillTalk(host)) && (!(skillTalk || blindness) || HookLaunchEffect(host)) &&
          (!earthquake || HookEarthquake(host)) && (!blindness || HookBlindness(host)) &&
-         (!restoreSongs || HookRestoreSongs(host));
+         (!restoreSongs || HookRestoreSongs(host)) &&
+         (!(blindness || g_hallucination) ||
+          ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &GameActorHook::SendMsgHook, g_originalSendMsg, kName));
 }
