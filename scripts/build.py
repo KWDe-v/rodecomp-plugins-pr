@@ -214,10 +214,12 @@ def compile_sources(tc, env, flags, sources, obj_dir):
 def link_dll(tc, objects, libs, out: Path):
     """/DEBUG:FASTLINK: link.exe's /DEBUG:FULL PDB writer hangs on the absolute symbols of RagexeGlobals.obj. A
     fastlink PDB references the debug info in the plugin's objects (build/obj), which debuggers read from there.
-    Skipped when the arguments and every input (objects, .lib files given by path) are unchanged since the last link."""
+    /PDBALTPATH: the DLL records only its PDB's file name, not the build machine's path to it (the debugger finds it
+    next to the DLL). Skipped when the arguments and every input (objects, .lib files given by path) are unchanged
+    since the last link."""
     out.parent.mkdir(parents=True, exist_ok=True)
     args = ["/nologo", "/DLL", "/MACHINE:X86", "/DEBUG:FASTLINK", f"/PDB:{tc.path(out.with_suffix('.pdb'))}",
-            "/INCREMENTAL:NO", "/OPT:REF", f"/OUT:{tc.path(out)}", *map(tc.path, objects), *libs]
+            "/PDBALTPATH:%_PDB%", "/INCREMENTAL:NO", "/OPT:REF", f"/OUT:{tc.path(out)}", *map(tc.path, objects), *libs]
     stamp = out.with_suffix(".link")
     key = inputs_key(args, objects)
     if up_to_date(stamp, out, key):
