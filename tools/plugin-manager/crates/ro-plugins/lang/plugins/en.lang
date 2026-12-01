@@ -1077,11 +1077,17 @@ LiveResolution.DragShape.Free.label=Free
 LiveResolution.DragShape.Free.description=Any width and height; maximize fills the screen.
 
 # MinResolution
-MinResolution.description=Changes the client's minimum screen resolution: a HEIGHT more than 104 pixels below the minimum is replaced by the minimum size, 1024x768 by default.
+MinResolution.description=Changes the client's smallest and largest screen resolution: a HEIGHT more than 104 pixels below the minimum is replaced by the minimum size, 1024x768 by default.
 MinResolution.MinWidth.label=Minimum width
 MinResolution.MinWidth.description=Width used when the configured resolution is too small.
 MinResolution.MinHeight.label=Minimum height
 MinResolution.MinHeight.description=Height used when the configured resolution is too small; smaller heights are replaced by it. At least 584 (the game needs 480 lines).
+MinResolution.CheckWidth.label=Check the width too
+MinResolution.CheckWidth.description=A width below the minimum also falls back to the minimum size; the game only checks the height.
+MinResolution.MaxWidth.label=Maximum width
+MinResolution.MaxWidth.description=Wider resolutions are lowered to this width; 0 for no limit, as in the game.
+MinResolution.MaxHeight.label=Maximum height
+MinResolution.MaxHeight.description=Taller resolutions are lowered to this height; 0 for no limit, as in the game.
 
 # WindowFrame
 WindowFrame.description=Main window tweaks: custom title, small tool-window title bar, resizable frame with minimize/maximize buttons, borderless full screen.

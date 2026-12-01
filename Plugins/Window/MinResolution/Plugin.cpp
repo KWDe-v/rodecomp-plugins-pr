@@ -6,6 +6,8 @@
 // (height - 169) / 35 in CGameMode::ProcessStatusIconTooltip (the original exe too), which is 0 below 204: a status
 // icon on a shorter screen crashes it. So the accepted HEIGHT never goes below 480 (MinHeight at least 584), whatever
 // the setting says.
+// CheckWidth: a WIDTH below MinWidth falls back too (the game only tests HEIGHT; NEMO LimitMinResolutionWidth).
+// MaxWidth / MaxHeight: a larger WIDTH / HEIGHT is lowered to it, 0 for no limit (NEMO LimitMaxResolutionWidth/Height).
 // MinResolution_SmallestHeight / MinResolution_MinWidth (MinResolutionApi.h) tell other plugins that threshold and
 // the width, e.g. a window resizer that must not let the user pick a size the next start would reject.
 #include "RoPlugin.h"
@@ -21,6 +23,9 @@ namespace {
 
   int g_minWidth;
   int g_minHeight;
+  bool g_checkWidth;
+  int g_maxWidth;
+  int g_maxHeight;
 
   void (CSession::*g_loadOptionInfo)();
 
@@ -29,9 +34,16 @@ namespace {
       (this->*g_loadOptionInfo)();
       int width = this->GetOptionInteger("WIDTH", g_minWidth);
       int height = this->GetOptionInteger("HEIGHT", g_minHeight);
-      if (static_cast<unsigned>(height) < static_cast<unsigned>(g_minHeight - kHeightMargin)) {
+      if (static_cast<unsigned>(height) < static_cast<unsigned>(g_minHeight - kHeightMargin) ||
+          (g_checkWidth && width < g_minWidth)) {
         width = g_minWidth;
         height = g_minHeight;
+      }
+      if (g_maxWidth > 0 && width > g_maxWidth) {
+        width = g_maxWidth;
+      }
+      if (g_maxHeight > 0 && height > g_maxHeight) {
+        height = g_maxHeight;
       }
       g_configuredScreenWidth = width;
       g_configuredScreenHeight = height;
@@ -56,6 +68,16 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   g_minWidth = static_cast<int>(host->SettingInt(kName, "MinWidth"));
   g_minHeight = std::max(static_cast<int>(host->SettingInt(kName, "MinHeight")), kSmallestHeight + kHeightMargin);
-  host->Log("%s: minimum %dx%d, heights from %d kept", kName, g_minWidth, g_minHeight, g_minHeight - kHeightMargin);
+  g_checkWidth = host->SettingBool(kName, "CheckWidth");
+  g_maxWidth = static_cast<int>(host->SettingInt(kName, "MaxWidth"));
+  g_maxHeight = static_cast<int>(host->SettingInt(kName, "MaxHeight"));
+  if (g_maxWidth > 0 && g_maxWidth < g_minWidth) {
+    g_maxWidth = g_minWidth;
+  }
+  if (g_maxHeight > 0 && g_maxHeight < g_minHeight) {
+    g_maxHeight = g_minHeight;
+  }
+  host->Log("%s: minimum %dx%d, heights from %d kept, width checked %d, maximum %dx%d (0 = none)", kName, g_minWidth,
+            g_minHeight, g_minHeight - kHeightMargin, g_checkWidth, g_maxWidth, g_maxHeight);
   return ro::Hook(host, &CSession::LoadOptionInfo, &SessionHook::LoadOptionInfoDetour, g_loadOptionInfo, kName);
 }

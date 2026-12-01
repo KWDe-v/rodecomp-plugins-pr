@@ -935,7 +935,6 @@ LiveResolution.DragShape.Free.label=Libre
 LiveResolution.DragShape.Free.description=Cualquier ancho y alto; maximizar llena la pantalla.
 
 # MinResolution
-MinResolution.description=Cambia la resolución mínima de pantalla del cliente: una HEIGHT más de 104 píxeles por debajo del mínimo se reemplaza por el tamaño mínimo, 1024x768 por defecto.
 MinResolution.MinWidth.label=Ancho mínimo
 MinResolution.MinWidth.description=Ancho que se usa cuando la resolución configurada es demasiado pequeña.
 MinResolution.MinHeight.label=Alto mínimo

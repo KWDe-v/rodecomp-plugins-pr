@@ -935,7 +935,6 @@ LiveResolution.DragShape.Free.label=Livre
 LiveResolution.DragShape.Free.description=Qualquer largura e altura; maximizar ocupa o ecrã inteiro.
 
 # MinResolution
-MinResolution.description=Muda a resolução de ecrã mínima do cliente: uma HEIGHT mais de 104 píxeis abaixo do mínimo é substituída pelo tamanho mínimo, 1024x768 por predefinição.
 MinResolution.MinWidth.label=Largura mínima
 MinResolution.MinWidth.description=Largura usada quando a resolução configurada é demasiado pequena.
 MinResolution.MinHeight.label=Altura mínima

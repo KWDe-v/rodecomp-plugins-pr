@@ -1,7 +1,7 @@
 name = "MinResolution"
 category = "Window"
-version = "1.2.1"
-description = "Changes the client's minimum screen resolution: a HEIGHT more than 104 pixels below the minimum is replaced by the minimum size, 1024x768 by default."
+version = "1.3.0"
+description = "Changes the client's smallest and largest screen resolution: a HEIGHT more than 104 pixels below the minimum is replaced by the minimum size, 1024x768 by default."
 
 [settings.MinWidth]
 type = "int"
@@ -17,4 +17,26 @@ label = "Minimum height"
 description = "Height used when the configured resolution is too small; smaller heights are replaced by it. At least 584 (the game needs 480 lines)."
 default = 768
 min = 584
+max = 10000
+
+[settings.CheckWidth]
+type = "bool"
+label = "Check the width too"
+description = "A width below the minimum also falls back to the minimum size; the game only checks the height."
+default = false
+
+[settings.MaxWidth]
+type = "int"
+label = "Maximum width"
+description = "Wider resolutions are lowered to this width; 0 for no limit, as in the game."
+default = 0
+min = 0
+max = 10000
+
+[settings.MaxHeight]
+type = "int"
+label = "Maximum height"
+description = "Taller resolutions are lowered to this height; 0 for no limit, as in the game."
+default = 0
+min = 0
 max = 10000
