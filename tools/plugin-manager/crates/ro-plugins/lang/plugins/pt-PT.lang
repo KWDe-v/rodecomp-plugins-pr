@@ -415,9 +415,6 @@ SkillAttackAnimation.SonicBlow.description=Repor a animação do atacante de Son
 SkillAttackAnimation.ArrowVulcan.label=Arrow Vulcan
 SkillAttackAnimation.ArrowVulcan.description=Repor a animação do atacante de Arrow Vulcan.
 
-# ApBarAllJobs
-ApBarAllJobs.description=Mostra a barra de AP na janela de informação básica e no medidor do jogador para todas as classes, não só para as 4.ª classes.
-
 # BerserkChat
 BerserkChat.description=Permite falar em todos os canais enquanto Berserk está ativo; só é removido o bloqueio do lado do cliente, o servidor pode continuar a descartar a mensagem.
 

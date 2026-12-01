@@ -441,7 +441,12 @@ SkillAttackAnimation.ArrowVulcan.label=Arrow Vulcan
 SkillAttackAnimation.ArrowVulcan.description=Restore Arrow Vulcan's attacker animation.
 
 # ApBarAllJobs
-ApBarAllJobs.description=Shows the AP bar in the basic info window and the player gauge for every job, not only 4th jobs.
+ApBarAllJobs.description=Shows the AP bar in the basic info window and the player gauge for every job, or for none; the game shows it for 4th jobs only.
+ApBarAllJobs.Mode.label=AP bar
+ApBarAllJobs.Mode.AllJobs.label=Every job
+ApBarAllJobs.Mode.AllJobs.description=Every job gets the AP bar, not only 4th jobs.
+ApBarAllJobs.Mode.Never.label=No job
+ApBarAllJobs.Mode.Never.description=No job gets the AP bar, 4th jobs included.
 
 # BalloonText
 BalloonText.description=Changes the default look of the game's text balloons: text, shadow and border colours, font size and colour codes for tooltips and the character select info box, and the size, weight, width and icon of names over characters.

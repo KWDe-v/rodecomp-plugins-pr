@@ -1,4 +1,14 @@
 name = "ApBarAllJobs"
 category = "Interface"
-version = "1.0.2"
-description = "Shows the AP bar in the basic info window and the player gauge for every job, not only 4th jobs."
+version = "1.1.0"
+description = "Shows the AP bar in the basic info window and the player gauge for every job, or for none; the game shows it for 4th jobs only."
+
+[settings.Mode]
+type = "enum"
+label = "AP bar"
+values = ["AllJobs", "Never"]
+default = "AllJobs"
+
+[settings.Mode.choices]
+AllJobs = { label = "Every job", description = "Every job gets the AP bar, not only 4th jobs." }
+Never = { label = "No job", description = "No job gets the AP bar, 4th jobs included." }
