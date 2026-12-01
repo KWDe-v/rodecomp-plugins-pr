@@ -11,13 +11,21 @@
 //   strstr(commandLine, "1rag1") with the decrypted name; "1rag1" is searched nowhere else. vcruntime140!strstr
 //   called by the exe with that needle answers as if the argument were there, so the whole chain is skipped, as
 //   WARP's jump over it did.
+// - ShortcutsInWine: UIWindowMgr::ProcessShortcutKey refuses every hotkey when g_modalFrameOptions.Get(5) > 0. Nothing
+//   in this client writes that table, but under Wine the read comes back positive and no hotkey works (WARP
+//   AllowShortcutsInWine NOPs that jg). The detour empties the table for the call, so Get(5) is 0.
 #include "RoPlugin.h"
+
+#include "Contents/InstantVar.h"
+#include "UI/Window/UIWindowMgr.h"
 
 #include <windows.h>
 
 #include <cstring>
 
 #include <intrin.h>
+
+extern CInstantVar g_modalFrameOptions;
 
 namespace {
   constexpr const char* kName = "SystemTweaks";
@@ -85,6 +93,15 @@ namespace {
     }
     return found;
   }
+
+  bool (UIWindowMgr::*g_processShortcutKey)(int);
+
+  struct WindowMgrHook : UIWindowMgr {
+    bool ProcessShortcutKeyDetour(int action) {
+      g_modalFrameOptions.Values().clear();
+      return (this->*g_processShortcutKey)(action);
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -95,7 +112,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool hklmToHkcu = host->SettingBool(kName, "HKLMtoHKCU");
   const bool ignoreDebugger = host->SettingBool(kName, "IgnoreDebugger");
   const bool no1and1Arg = host->SettingBool(kName, "No1and1Arg");
-  if (!hklmToHkcu && !ignoreDebugger && !no1and1Arg) {
+  const bool wineShortcuts = host->SettingBool(kName, "ShortcutsInWine");
+  if (!hklmToHkcu && !ignoreDebugger && !no1and1Arg && !wineShortcuts) {
     host->Log("%s: every setting is off, nothing to do", kName);
     return true;
   }
@@ -103,5 +121,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
           (ro::HookSystem(host, "advapi32.dll", "RegOpenKeyExA", &RegOpenKeyExDetour, g_regOpenKeyEx, kName) &&
            ro::HookSystem(host, "advapi32.dll", "RegCreateKeyExA", &RegCreateKeyExDetour, g_regCreateKeyEx, kName))) &&
          (!ignoreDebugger || ro::HookSystem(host, "kernel32.dll", "IsDebuggerPresent", &IsDebuggerPresentDetour, g_isDebuggerPresent, kName)) &&
-         (!no1and1Arg || ro::HookSystem(host, "vcruntime140.dll", "strstr", &StrstrDetour, g_strstr, kName));
+         (!no1and1Arg || ro::HookSystem(host, "vcruntime140.dll", "strstr", &StrstrDetour, g_strstr, kName)) &&
+         (!wineShortcuts ||
+          ro::Hook(host, &UIWindowMgr::ProcessShortcutKey, &WindowMgrHook::ProcessShortcutKeyDetour, g_processShortcutKey, kName));
 }
