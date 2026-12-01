@@ -1,0 +1,10 @@
+name = "MapQuality"
+category = "Graphics"
+version = "1.0.0"
+description = "Keeps the full colour depth of the ground's light and shadow (lightmaps), removing the banding of the game's 16-bit lightmap textures."
+
+[settings.TrueColorLightmaps]
+type = "bool"
+label = "32-bit ground lightmaps"
+description = "Ground lighting and shadows use 32-bit textures instead of 16-bit ones: smoother shading, a little more video memory per map."
+default = false
