@@ -34,6 +34,9 @@
 //   prices up to the limit. SendMsg's open-shop path reads and sends the edits' prices, so it is left alone: its own
 //   check above 1,000,000,000 only asks for confirmation (MSI_OVERPRICE_MAX). Prices are 32-bit, so the limit is at
 //   most 2,147,483,647. WARP CustomVendingLimit also raises the trade window's zeny cap; this leaves it alone.
+// - PlainNameBrackets: UINameBalloonText::SetName writes "name『party』" and "guild『position』" when g_serviceType is
+//   ServiceKorea, else "name (party)" and "guild [position]"; those are its only service-type checks. It runs with
+//   g_serviceType moved off Korea, so Korea gets the plain brackets too (WARP GuildBrackets).
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -64,6 +67,9 @@
 #include "UI/Window/WindowId.h"
 #include "Utility/Text/FormatString.h"
 #include "Utility/Text/GroupedInteger.h"
+#include "Contents/Configuration/ServiceConfiguration.h"
+#include "Contents/Configuration/ServiceEnums.h"
+#include "UI/Text/UIBalloonText.h"
 
 #include <algorithm>
 #include <cctype>
@@ -435,6 +441,19 @@ namespace {
       this->Restore(swapped);
     }
   };
+
+  void (UINameBalloonText::*g_setName)(const CActorNameCard&, bool, unsigned char);
+
+  struct NameBalloonHook : UINameBalloonText {
+    void SetNameDetour(const CActorNameCard& info, bool stripHash, unsigned char monsterType) {
+      const int serviceType = g_serviceType;
+      if (serviceType == ServiceKorea) {
+        g_serviceType = ServiceAmerica;
+      }
+      (this->*g_setName)(info, stripHash, monsterType);
+      g_serviceType = serviceType;
+    }
+  };
 }
 
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
@@ -454,6 +473,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool agency = g_agencyBelow != kClientAgencyRange || g_agencyAbove != kClientAgencyRange;
   g_vendingLimit = std::min<std::int64_t>(host->SettingInt(kName, "VendingLimit"), 0x7FFFFFFF);
   const bool vending = g_vendingLimit > kClientVendingLimit;
+  const bool plainBrackets = host->SettingBool(kName, "PlainNameBrackets");
 
   return (g_rodexTax == kClientRodexTax ||
           ro::HookVirtual<void (UIRodexComposeWnd::*)()>(host, "?Paint@UIRodexComposeWnd@@UAEXXZ", &RodexHook::PaintDetour, g_rodexPaint, kName)) &&
@@ -476,5 +496,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          (!vending ||
           (ro::HookVirtual(host, "?OnProcess@UIMerchantShopMakeWnd@@UAEXXZ", &ShopHook::OnProcessDetour, g_shopOnProcess, kName) &&
            ro::Hook(host, &UIMerchantShopMakeWnd::CommitPrice, &ShopHook::CommitPriceDetour, g_commitPrice, kName) &&
-           ro::Hook(host, &UIMerchantShopMakeWnd::PrintSellList, &ShopHook::PrintSellListDetour, g_printSellList, kName)));
+           ro::Hook(host, &UIMerchantShopMakeWnd::PrintSellList, &ShopHook::PrintSellListDetour, g_printSellList, kName))) &&
+         (!plainBrackets ||
+          ro::HookVirtual(host, "?SetName@UINameBalloonText@@UAEXABVCActorNameCard@@_NE@Z", &NameBalloonHook::SetNameDetour,
+                          g_setName, kName));
 }

@@ -1,6 +1,6 @@
 name = "UiTweaks"
 category = "Interface"
-version = "1.3.0"
+version = "1.4.0"
 description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen, Esc closing the NPC cutin, AltGr characters in chat and a higher vending price limit."
 libs = ["user32.lib"]
 
@@ -72,3 +72,9 @@ description = "Highest price a vending shop accepts without capping it (the game
 default = 1000000000
 min = 1000000000
 max = 2147483647
+
+[settings.PlainNameBrackets]
+type = "bool"
+label = "Plain brackets in name tags"
+description = "On the Korean service, party and guild names under characters use ( ) and [ ] instead of the Korean 『 』 brackets, as on other services."
+default = false
