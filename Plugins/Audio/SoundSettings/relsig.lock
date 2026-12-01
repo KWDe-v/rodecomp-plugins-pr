@@ -8,9 +8,11 @@
 ?PlayFrameSounds@CRenderObject@@QAEXXZ 8be1092557008c26
 ?PlayStream@CSoundMgr@@QAEXPBDH_N@Z 6c1c215bfff4c9cb
 ?PlayWave@CSoundMgr@@QAEXPBDMMMHHMH@Z e0c92a9a201ca3c9
+?Set3DVolume@CSoundMgr@@QAEXH@Z 7e23409384bbaa20
 ?SetApplicationActive@@YAXH@Z 0c151a35264c9c13
+?SetSampleVolume@CSoundMgr@@QAEXH@Z ea99cbcba14dc546
 ?Sound@CActRes@@QBEPBDI@Z 32104c6db86d4ea4
-# source 0df1fd62248acbc2
+# source 831e1a75f018fb23
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$Address@P6AXH@Z@ro@@YAPAXP6AXH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CRenderObject@@AEXXZ@ro@@YAPAXP8CRenderObject@@AEXXZ@Z 93e56a5b52f24625
@@ -125,7 +127,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init 8c2db4105ff34fbf
+@ _RoPlugin_Init ae76b1a10f0d069b
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??$Hook@P8CRenderObject@@AEXXZP8RenderObjectHook@?A@@AEXXZ@ro@@YA_NPBURoHostApi@@P8CRenderObject@@AEXXZP8RenderObjectHook@?A@@AEXXZAAP82@AEXXZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8CSession@@AEPBDPBD@ZP8SessionHook@?A@@AEPBD0@Z@ro@@YA_NPBURoHostApi@@P8CSession@@AEPBDPBD@ZP8SessionHook@?A@@AEPBD1@ZAAP82@AEPBD1@Z1@Z bf1e15ab2fb76d08
@@ -137,7 +139,7 @@
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
 @ static:?PlayFrameSoundsDetour@RenderObjectHook@?A@@QAEXXZ 4e01f9cd849d1382
 @ static:?PlayStreamDetour@SoundMgrHook@?A@@QAEXPBDH_N@Z bf882c6448377503
-@ static:?SetApplicationActiveDetour@?A@@YAXH@Z 2800852a63164c1e
+@ static:?SetApplicationActiveDetour@?A@@YAXH@Z cb91ac5324a264a2
 @ static:__ehhandler$??$_Deallocate@$07$0A@@std@@YAXPAXI@Z 181c3af07ec6dfac
 @ static:__ehhandler$??0bad_alloc@std@@AAE@QBD@Z c224bd148281feab
 @ static:__ehhandler$??0bad_alloc@std@@QAE@ABV01@@Z 1e676d94890876ae

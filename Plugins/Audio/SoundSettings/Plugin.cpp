@@ -8,8 +8,10 @@
 //   g_soundConfiguration.mode becomes 0, the game's own "no sound" mode, and Initialize runs again: in mode 0 it
 //   returns true right away, so CSoundMgr::Create keeps g_soundMgr, WinMain does not show "Audio System Init Failed"
 //   and quit, and every sound call checks the mode and does nothing. Shares the Initialize detour with Force44kHz.
-// - AutoMute: SetApplicationActive (called by WindowProc on activation changes): after the original, pauses g_soundMgr
-//   when the window becomes inactive and resumes it when it becomes active.
+// - AutoMute: SetApplicationActive (called by WindowProc on activation changes): after the original, pauses g_soundMgr's
+//   music stream when the window becomes inactive and resumes it when it becomes active. Sound effects are muted too
+//   (WARP AutoMute): sampleVolume / volume3D are saved and set to 0 on deactivation and put back on activation, unless
+//   the player changed them meanwhile.
 // - FirstFrameSounds: CRenderObject::PlayFrameSounds rewinds its last-sounded-frame cursor to 0 when the animation
 //   changed and then plays frames 1..curMotion, skipping frame 0. WARP rewinds it to -1 instead; the detour plays the
 //   frame-0 sound itself (same lookup and PlayWave call as the original) in exactly that case (animation changed and
@@ -72,10 +74,28 @@ namespace {
     }
   };
 
+  int g_savedSample = -1;
+  int g_saved3D = -1;
+
   void SetApplicationActiveDetour(int value) {
     g_setApplicationActive(value);
-    if (g_soundMgr != nullptr) {
-      g_soundMgr->Pause(value != 0 ? 0 : 1);
+    if (g_soundMgr == nullptr) {
+      return;
+    }
+    g_soundMgr->Pause(value != 0 ? 0 : 1);
+    if (value == 0) {
+      if (g_savedSample < 0) {
+        g_savedSample = g_soundMgr->sampleVolume;
+        g_saved3D = g_soundMgr->volume3D;
+        g_soundMgr->SetSampleVolume(0);
+        g_soundMgr->Set3DVolume(0);
+      }
+    } else if (g_savedSample >= 0) {
+      if (g_soundMgr->sampleVolume == 0 && g_soundMgr->volume3D == 0) {
+        g_soundMgr->SetSampleVolume(g_savedSample);
+        g_soundMgr->Set3DVolume(g_saved3D);
+      }
+      g_savedSample = -1;
     }
   }
 
