@@ -1,0 +1,4 @@
+name = "AllowSkillSpam"
+category = "Character"
+version = "1.0.0"
+description = "Lets a skill hotkey be used repeatedly on the same target: every targeted skill remembers its target, not only Monster Information."

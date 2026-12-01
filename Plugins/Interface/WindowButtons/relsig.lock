@@ -3,7 +3,7 @@
 ?AddTab@UITabControl@@QAEXPBD0@Z 11f70acab7f4a418
 ?LayoutButtons@UIMessengerGroupWnd@@QAEXXZ e4b3a9470fccbe2b
 ?LookupMessage@@YAPBDH@Z dc6e12be29c10a63
-?OnCreate@UIEquipWnd@@UAEXHH@Z 759b1db4725ecc89
+?OnCreate@UIEquipWnd@@UAEXHH@Z 0fe9e3a48ac1a53e
 ?OnCreate@UIMessengerGroupWnd@@UAEXHH@Z 800c4750eafabb7a
 ?OnCreate@UIStatusWnd@@UAEXHH@Z 474a729938277ca4
 ?Paint@UIMessengerGroupWnd@@UAEXXZ 5512ef00cca14a44
