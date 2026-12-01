@@ -1,13 +1,13 @@
 name = "CharCreation"
 category = "Login"
-version = "1.0.1"
+version = "1.0.2"
 description = "Character creation window tweaks: centred window, name field height, more hair styles and colours with a missing-palette guard, custom job ids."
 libs = ["winmm.lib"]
 
 [settings.CenterWindow]
 type = "bool"
 label = "Centre the window"
-description = "Moves the creation window 64 pixels down, centring it on the screen."
+description = "Moves the creation window 64 pixels down, centring it on the screen, and hides the large backdrop image behind it."
 default = true
 
 [settings.NameHeight]
