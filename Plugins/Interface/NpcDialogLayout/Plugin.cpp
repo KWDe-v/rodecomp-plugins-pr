@@ -11,9 +11,13 @@
 // - ScrollWithMenu: UITagTextViewer::SendMsg ignores the scroll messages (wheel, page up/down) of the NPC dialog's text
 //   while that dialog has no Next or Close button, i.e. while a choice menu is shown. The detour clears the parent's
 //   window id for the call, so that WID_SAYDIALOGWND test is skipped, as WARP NpcDialogueScrolling's jnz -> jmp.
+// - KeepPosition: the saved placement of the choice menu and the NPC dialog only counts when its size is exactly the
+//   default (ChooseWndInfo::IsValid 280x120, SayDialogWndInfo::IsValid 280x180); a menu that grew with its options is
+//   reset to its default position. The detours accept any saved size that is still on screen (WARP FixSelectMenuReset).
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
+#include "Contents/UserData/NormalItemSlots.h"
 #include "Render/Renderer.h"
 #include "UI/Dialogs/UIChooseWnd.h"
 #include "UI/Dialogs/UISayDialogWnd.h"
@@ -32,6 +36,22 @@ namespace {
   bool g_center, g_attach;
 
   int (UITagTextViewer::*g_viewerSendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
+  int (ChooseWndInfo::*g_chooseIsValid)() const;
+  int (SayDialogWndInfo::*g_sayIsValid)() const;
+
+  // The original rule without the exact-size test: a positive size that fits the viewport at (x, y).
+  bool OnScreen(const WindowPlacement& placement) {
+    return placement.width > 0 && placement.height > 0 && placement.x >= 0 && placement.y >= 0 &&
+           placement.x <= g_renderer->viewport.width - placement.width && placement.y <= g_renderer->viewport.height - placement.height;
+  }
+
+  struct ChooseInfoHook : ChooseWndInfo {
+    int IsValidDetour() const { return OnScreen(*this) ? 1 : 0; }
+  };
+
+  struct SayInfoHook : SayDialogWndInfo {
+    int IsValidDetour() const { return OnScreen(*this) ? 1 : 0; }
+  };
 
   struct ViewerHook : UITagTextViewer {
     int SendMsgDetour(UIWindow* sender, int message, std::intptr_t a1, std::intptr_t a2, std::intptr_t a3, std::intptr_t a4) {
@@ -121,10 +141,13 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_center = host->SettingBool(kName, "CenterDialog");
   g_attach = host->SettingBool(kName, "AttachMenu");
   const bool scroll = host->SettingBool(kName, "ScrollWithMenu");
+  const bool keep = host->SettingBool(kName, "KeepPosition");
   return ((!g_center && !g_attach) ||
           ro::HookVirtual(host, "?SendMsg@UISayDialogWnd@@UAEHPAVUIWindow@@HHHHH@Z", &SayDialogHook::SendMsgDetour, g_sayDialogSendMsg, kName)) &&
          (!g_attach || (ro::Hook(host, &CGameMode::ReceiveWindow17Entries, &GameModeHook::ReceiveMenuDetour, g_receiveMenu, kName) &&
                         ro::HookVirtual(host, "?OnMouseMove@UIFrameWnd@@UAEXHH@Z", &FrameHook::OnMouseMoveDetour, g_onMouseMove, kName))) &&
          (!scroll ||
-          ro::HookVirtual(host, "?SendMsg@UITagTextViewer@@UAEHPAVUIWindow@@HHHHH@Z", &ViewerHook::SendMsgDetour, g_viewerSendMsg, kName));
+          ro::HookVirtual(host, "?SendMsg@UITagTextViewer@@UAEHPAVUIWindow@@HHHHH@Z", &ViewerHook::SendMsgDetour, g_viewerSendMsg, kName)) &&
+         (!keep || (ro::Hook(host, &ChooseWndInfo::IsValid, &ChooseInfoHook::IsValidDetour, g_chooseIsValid, kName) &&
+                    ro::Hook(host, &SayDialogWndInfo::IsValid, &SayInfoHook::IsValidDetour, g_sayIsValid, kName)));
 }

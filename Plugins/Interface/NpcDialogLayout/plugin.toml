@@ -1,22 +1,28 @@
 name = "NpcDialogLayout"
 category = "Interface"
-version = "1.1.0"
-description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown."
+version = "1.2.0"
+description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown, and keeps their saved positions."
 
 [settings.CenterDialog]
 type = "bool"
 label = "Centre the NPC dialog"
-description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown."
+description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown, and keeps their saved positions."
 default = false
 
 [settings.AttachMenu]
 type = "bool"
 label = "Attach the choice menu to the dialog"
-description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown."
+description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown, and keeps their saved positions."
 default = false
 
 [settings.ScrollWithMenu]
 type = "bool"
 label = "Scroll the NPC text while choosing"
 description = "The mouse wheel and Page Up/Down scroll the NPC dialog text while its choice menu is shown, instead of doing nothing."
+default = false
+
+[settings.KeepPosition]
+type = "bool"
+label = "Keep saved positions"
+description = "The NPC dialog and choice menu reopen where you left them even after they grew to fit long text or many options, instead of jumping back to their default place."
 default = false
