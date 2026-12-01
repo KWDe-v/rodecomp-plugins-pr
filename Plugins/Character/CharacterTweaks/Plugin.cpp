@@ -24,6 +24,11 @@
 //   entry handlers that call CGameMode::ShowGuildEmblem, CGameActor::RefreshGuildEmblemWindow / ClearSiegeNameWindow /
 //   ReleaseAttachments (creation and removal of the emblem window), and UIEmblemWnd::Paint, where GetBattleFieldMode
 //   also answers 0 so the emblem is drawn.
+// - NpcSitDead: a character-look NPC (CCharacterNpc) enters through CGameActor::SendMsg(AM_INITSTANDENTRY /
+//   AM_STANDENTRY), which always sets ST_STAND and reads the entry's sit/dead state only in replays; CNpc::SetState
+//   has no sitting state. After CCharacterNpc::SendMsg for those two messages, an entry state of PCSTATE_SIT /
+//   PCSTATE_DEAD puts the NPC in ST_SIT / ST_DEAD with the player sprite's sit / dead action, as CPc::SetState does
+//   (WARP NpcDeadSit).
 // A shifted tick is put back after the call unless the game stored a new one.
 #include "RoPlugin.h"
 
@@ -91,6 +96,32 @@ namespace {
   void (CPc::*g_loadEquipAction)(int, const char*);
   void (CPc::*g_loadEquipSprite)(int, const char*);
   void (CPc::*g_setSprWeapon)(int, int);
+  void (CCharacterNpc::*g_characterNpcSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
+                                                std::int64_t, std::int64_t);
+
+  constexpr int kEntryStateOffset = 0x34;  // PcStandEntry::state (struct private to GameObject.cpp)
+  constexpr int kStateDead = 1;            // PCSTATE_DEAD
+  constexpr int kStateSit = 2;             // PCSTATE_SIT
+
+  struct CharacterNpcHook : CCharacterNpc {
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e,
+                       std::int64_t f, std::int64_t g) {
+      (this->*g_characterNpcSendMsg)(sender, message, b, c, d, e, f, g);
+      if ((message != AM_INITSTANDENTRY && message != AM_STANDENTRY) || b == 0) {
+        return;
+      }
+      int state;
+      std::memcpy(&state, reinterpret_cast<const char*>(static_cast<std::intptr_t>(b)) + kEntryStateOffset, sizeof(state));
+      if (state == kStateSit) {
+        this->render.state = ST_SIT;
+        this->CGameActor::SetAction(SPRITE_ACTION_SIT, 4, 1);
+        this->render.isMotionFinished = true;
+      } else if (state == kStateDead) {
+        this->render.state = ST_DEAD;
+        this->CGameActor::SetAction(SPRITE_ACTION_DEAD, 4, 0);
+      }
+    }
+  };
   void (CPc::*g_setSprWeapon2)(int, int);
   void (CPc::*g_setSprShield)(int);
   void (CGameActor::*g_actorSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t);
@@ -389,6 +420,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_officialPal = host->SettingBool(kName, "OfficialPal");
   const bool intravision = host->SettingBool(kName, "Intravision");
   const bool bgEmblem = host->SettingBool(kName, "ShowBGEmblem");
+  const bool npcSitDead = host->SettingBool(kName, "NpcSitDead");
 
   bool ok = true;
   if (g_noGmSprite) {
@@ -438,6 +470,10 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          ro::HookVirtual(host, "?Render@CNpc@@UAEXH@Z", &IntravisionNpcHook::RenderDetour, g_npcRender, kName) &&
          ro::Hook(host, &CPc::ApplyLayerEffects, &IntravisionPcHook::ApplyLayerEffects, g_applyLayerEffects, kName) &&
          ro::Hook(host, &CRenderObject::DrawSpriteEffects, &IntravisionObjectHook::DrawSpriteEffects, g_drawSpriteEffects, kName);
+  }
+  if (npcSitDead) {
+    ok = ok && ro::HookVirtual(host, "?SendMsg@CCharacterNpc@@UAEXPAVCGameObject@@_J111111@Z", &CharacterNpcHook::SendMsgDetour,
+                               g_characterNpcSendMsg, kName);
   }
   if (bgEmblem) {
     ok = ok && HookEmblemCallers(host);
