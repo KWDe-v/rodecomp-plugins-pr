@@ -3,6 +3,8 @@
 //! files sit under "Technical details". Changes go through the same core rules as the CLI. It repaints only on
 //! input, file events and process changes.
 
+#[cfg(windows)]
+mod throttle;
 mod model;
 mod search;
 mod theme;
@@ -54,6 +56,8 @@ pub fn run(client: Option<PathBuf>, exe: Option<PathBuf>, build: Option<PathBuf>
             .with_inner_size([1080.0, 700.0])
             .with_min_inner_size([860.0, 520.0]),
         centered: true,
+        #[cfg(windows)]
+        event_loop_builder: Some(Box::new(throttle::install)),
         ..Default::default()
     };
     eframe::run_native(
@@ -144,12 +148,17 @@ struct SetupDialog {
     op: Op,
 }
 
-/// The chosen exe: whether it loads plugins, its backup, and why it should be updated from the build output.
+/// The chosen exe: whether it loads plugins, its backup, and why it should be updated from the build output. Read at
+/// each reload, never per frame: the file system is slow under Wine.
 #[derive(Default)]
 struct ExeInfo {
     kind: Option<ExeKind>,
     backup: Option<PathBuf>,
     update: Option<String>,
+    /// The exe file exists.
+    exists: bool,
+    /// The client folder holds more than one `*.exe`.
+    several_exes: bool,
 }
 
 struct Toast {
@@ -432,8 +441,9 @@ impl App {
     }
 
     fn read_exe_info(&self) -> ExeInfo {
+        let several_exes = exe_count(&self.client) > 1;
         if self.exe.as_os_str().is_empty() || !self.exe.is_file() {
-            return ExeInfo::default();
+            return ExeInfo { several_exes, ..ExeInfo::default() };
         }
         let kind = exe_kind(&self.exe);
         let backup = Some(exe_setup::backup_of(&self.exe)).filter(|path| path.is_file());
@@ -441,7 +451,7 @@ impl App {
             (ExeKind::PluginBuild, Ok(set), Some(snapshot)) => exe_setup::update_reason(&self.exe, &set, &snapshot.status),
             _ => None,
         };
-        ExeInfo { kind: Some(kind), backup, update }
+        ExeInfo { kind: Some(kind), backup, update, exists: true, several_exes }
     }
 
     fn reload(&mut self) {
@@ -959,7 +969,7 @@ impl App {
         }
         let missing = if self.exe.as_os_str().is_empty() {
             Some("Choose the game executable first".to_owned())
-        } else if !self.exe.is_file() {
+        } else if !self.exe_info.exists {
             Some(format!("{} does not exist", self.exe.display()))
         } else if self.no_loader() {
             Some(format!("{} is the original game: turn on plugins first", folder_name(&self.exe)))
@@ -987,7 +997,7 @@ impl App {
         let gear = RichText::new(icon::GEAR_SIX).size(16.0).color(theme::MUTED);
         let can_go_back = matches!(self.exe_info.kind, Some(ExeKind::PluginBuild)) && self.exe_info.backup.is_some();
         let running = self.running();
-        let several_exes = exe_count(&self.client) > 1;
+        let several_exes = self.exe_info.several_exes;
         let mut picked = None;
         let mut reload = false;
         let mut go_back = false;
