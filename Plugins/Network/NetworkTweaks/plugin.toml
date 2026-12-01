@@ -1,7 +1,7 @@
 name = "NetworkTweaks"
 category = "Network"
-version = "2.0.1"
-description = "Connection tweaks: TCP_NODELAY on the game socket, proxy mode that keeps the login server address, and sending the client's real MD5 hash at login."
+version = "2.1.0"
+description = "Connection tweaks: TCP_NODELAY on the game socket, proxy mode that keeps the login server address, sending the client's real MD5 hash at login, and packet ID encryption keys."
 libs = ["ws2_32.lib"]
 
 [dependencies]
@@ -24,3 +24,9 @@ type = "bool"
 label = "Send the client MD5 hash"
 description = "Before the login packet, sends packet 0x204 with the MD5 of the running exe for every service type, instead of only Korea/type 6 with hardcoded digests."
 default = false
+
+[settings.PacketKeys]
+type = "string"
+label = "Packet encryption keys"
+description = "Three hex numbers, e.g. \"0x4C17382A, 0x7ED2E7E1, 0x21CA2E1E\", matching the server's packet keys. The packet IDs the game sends are then encrypted with them. Empty, as the game does: IDs are sent unencrypted."
+default = ""
