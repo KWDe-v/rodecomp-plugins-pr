@@ -153,45 +153,64 @@ impl Pe {
         self.read(offset, buffer)
     }
 
-    /// Whether the export table names `RoLoaderEntry` and the entry point is that export's code.
+    /// Whether the export table names `RoLoaderEntry` and the entry point is that export's code. The directory (with
+    /// the name tables and names, where MSVC puts them) is read in one go: the plugin exe exports ~20k names, and one
+    /// read per name made this the slowest step of a reload. Anything outside the directory is read from the file.
     fn loader_entry(mut self) -> Result<bool, String> {
         let (directory, size) = self.exports;
         if directory == 0 || size == 0 {
             return Ok(false);
         }
-        let mut header = [0u8; 40];
-        self.read_rva(directory, &mut header)?;
-        let functions = u32_at(&header, 20);
-        let names = u32_at(&header, 24) as usize;
-        let functions_rva = u32_at(&header, 28);
-        let names_rva = u32_at(&header, 32);
-        let ordinals_rva = u32_at(&header, 36);
+        let mut blob = vec![0u8; size as usize];
+        self.read_rva(directory, &mut blob)?;
+        if blob.len() < 40 {
+            return Err("truncated export directory".to_owned());
+        }
+        let functions = u32_at(&blob, 20);
+        let names = u32_at(&blob, 24) as usize;
+        let functions_rva = u32_at(&blob, 28);
+        let names_rva = u32_at(&blob, 32);
+        let ordinals_rva = u32_at(&blob, 36);
         if names == 0 {
             return Ok(false);
         }
-        let mut name_rvas = vec![0u8; names * 4];
-        self.read_rva(names_rva, &mut name_rvas)?;
-        let mut ordinals = vec![0u8; names * 2];
-        self.read_rva(ordinals_rva, &mut ordinals)?;
+        let name_rvas = self.table(&blob, directory, names_rva, names * 4)?;
+        let ordinals = self.table(&blob, directory, ordinals_rva, names * 2)?;
         let wanted = LOADER_EXPORT.as_bytes();
         let mut name = vec![0u8; wanted.len() + 1];
         for index in 0..names {
-            // A name shorter than the wanted one may sit at the very end of its section: read what fits.
-            if self.read_rva(u32_at(&name_rvas, index * 4), &mut name).is_err() || &name[..wanted.len()] != wanted || name[wanted.len()] != 0 {
+            let rva = u32_at(&name_rvas, index * 4);
+            // In the directory: compare in memory. Elsewhere, read what fits (a name shorter than the wanted one may
+            // sit at the very end of its section).
+            let matches = match rva.checked_sub(directory).map(|at| at as usize).filter(|at| *at < blob.len()) {
+                Some(at) => blob[at..].starts_with(wanted) && blob.get(at + wanted.len()) == Some(&0),
+                None => self.read_rva(rva, &mut name).is_ok() && &name[..wanted.len()] == wanted && name[wanted.len()] == 0,
+            };
+            if !matches {
                 continue;
             }
             let ordinal = u32::from(u16_at(&ordinals, index * 2));
             if ordinal >= functions {
                 return Err(format!("{LOADER_EXPORT}: ordinal out of range"));
             }
-            let mut target = [0u8; 4];
-            self.read_rva(functions_rva + ordinal * 4, &mut target)?;
-            let target = u32::from_le_bytes(target);
+            let target = u32_at(&self.table(&blob, directory, functions_rva + ordinal * 4, 4)?, 0);
             // A forwarder points back into the export directory; it is not code of this image.
             let forwarder = target >= directory && target < directory.saturating_add(size);
             return Ok(!forwarder && target != 0 && target == self.entry_rva);
         }
         Ok(false)
+    }
+
+    /// `len` bytes at `rva`: from `blob` (the export directory, at `directory`) when they lie in it, else from the file.
+    fn table(&mut self, blob: &[u8], directory: u32, rva: u32, len: usize) -> Result<Vec<u8>, String> {
+        if let Some(at) = rva.checked_sub(directory).map(|at| at as usize) {
+            if let Some(bytes) = at.checked_add(len).and_then(|end| blob.get(at..end)) {
+                return Ok(bytes.to_vec());
+            }
+        }
+        let mut bytes = vec![0u8; len];
+        self.read_rva(rva, &mut bytes)?;
+        Ok(bytes)
     }
 }
 
