@@ -8,6 +8,9 @@
 //   effect\emp shock.tga / effect\cir0002.tga, same motion), tinted with the class colour.
 // Both draw with alpha blending (source 5, destination 6) at full ring / sparkle alpha, and live while their actor
 // exists. The textures must be in the GRF.
+// While an actor wears one of them (CGameActor::SetHatEffect on, its GetHatEffectID result in 1325-1346), its own
+// max-level aura is hidden as WARP's patch does: ResetJobEffects removes it and UpdateMaxLevelAura does nothing for
+// that actor. When the costume aura comes off, UpdateMaxLevelAura runs again to restore it.
 #include "CostumeAuras.h"
 
 #include "Client/Mode/CGameMode.h"
@@ -25,6 +28,13 @@
 #include <new>
 #include <string>
 #include <vector>
+#include <cstdint>
+#include <unordered_set>
+
+#include "Client/Session/Session.h"
+#include "Contents/Actors/GameActor.h"
+#include "Contents/Effects/Core/EffectTypes.h"
+#include "Script/LuaScript.h"
 
 namespace {
   constexpr const char* kName = "Auras";
@@ -468,8 +478,39 @@ namespace {
       return true;
     }
   };
+
+  void (CGameActor::*g_setHatEffect)(int, bool);
+  void (CGameActor::*g_updateMaxLevelAura)();
+  std::unordered_set<std::uint32_t> g_wearing;  // account ids wearing a costume aura
+
+  struct ActorHook : CGameActor {
+    void SetHatEffectDetour(int effectId, bool on) {
+      (this->*g_setHatEffect)(effectId, on);
+      int hatEffect = 0;
+      g_session.m_hotkeyScript->Call("GetHatEffectID", "d>d", effectId - EF_HAT_EFFECT_BASE, &hatEffect);
+      if (hatEffect < kFirst99 || hatEffect >= kFirst160 + kClassCount) {
+        return;
+      }
+      const std::uint32_t aid = this->render.accountId;
+      if (on) {
+        if (g_wearing.insert(aid).second) {
+          this->ResetJobEffects();
+        }
+      } else if (g_wearing.erase(aid) != 0) {
+        this->UpdateMaxLevelAura();
+      }
+    }
+
+    void UpdateMaxLevelAuraDetour() {
+      if (g_wearing.count(this->render.accountId) == 0) {
+        (this->*g_updateMaxLevelAura)();
+      }
+    }
+  };
 }
 
 bool InstallCostumeAuras(const RoHostApi* host) {
-  return ro::Hook(host, &EffectLists::RegisterAllocators, &EffectListsHook::RegisterAllocatorsDetour, g_registerAllocators, kName);
+  return ro::Hook(host, &EffectLists::RegisterAllocators, &EffectListsHook::RegisterAllocatorsDetour, g_registerAllocators, kName) &&
+         ro::Hook(host, &CGameActor::SetHatEffect, &ActorHook::SetHatEffectDetour, g_setHatEffect, kName) &&
+         ro::Hook(host, &CGameActor::UpdateMaxLevelAura, &ActorHook::UpdateMaxLevelAuraDetour, g_updateMaxLevelAura, kName);
 }
