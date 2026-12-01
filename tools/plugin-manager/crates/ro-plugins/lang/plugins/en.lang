@@ -902,7 +902,9 @@ CharacterDeletion.Countdown.description=A character waiting for deletion shows t
 # CharCreation
 CharCreation.description=Character creation window tweaks: centred window, name field height, more hair styles and colours with a missing-palette guard, custom job ids.
 CharCreation.CenterWindow.label=Centre the window
-CharCreation.CenterWindow.description=Moves the creation window 64 pixels down, centring it on the screen, and hides the large backdrop image behind it.
+CharCreation.CenterWindow.description=Moves the creation window 64 pixels down, centring it on the screen. On by default.
+CharCreation.HideBackdrop.label=Hide the blurred backdrop
+CharCreation.HideBackdrop.description=Hides the large blurred image behind the creation window. On by default.
 CharCreation.NameHeight.label=Name field height
 CharCreation.NameHeight.description=Height in pixels of the character name field; 20 is the client's.
 CharCreation.HairStyles.label=Hair styles

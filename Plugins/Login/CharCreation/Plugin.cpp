@@ -1,7 +1,7 @@
 // Hooks per setting, all on the character creation window (UINewMakeCharWnd):
-// - CenterWindow: UIWindowMgr::EnsureWindow moves the WID_NEWMAKECHARWND window 64 pixels down after creating it, and
-//   hides the bg_back2.tga backdrop it adds to `rendered` just before the window (WARP FixLatestNCWin drops it). The
-//   backdrop stays owned and freed by the manager.
+// - CenterWindow: UIWindowMgr::EnsureWindow moves the WID_NEWMAKECHARWND window 64 pixels down after creating it.
+// - HideBackdrop: the same detour hides the blurred bg_back2.tga backdrop it adds to `rendered` just before the window
+//   (WARP FixLatestNCWin, NEMO RemoveNewCharCreationBluredBackground). The backdrop stays owned and freed by the manager.
 // - NameHeight: UINewMakeCharWnd::OnCreate resizes the name edit to 130 x NameHeight after the original.
 // - JobId: CLoginMode::OnChangeState(10), which sends the creation request from g_charInfo, runs with g_charInfo.job
 //   set to JobId, restored afterwards.
@@ -59,6 +59,7 @@ namespace {
   constexpr int kColourValue = 0x1EF;
 
   bool g_center;
+  bool g_hideBackdrop;
   int g_nameHeight;
   int g_jobId;
   int g_secondJob;
@@ -302,10 +303,12 @@ namespace {
     UIWindow* EnsureWindowDetour(int id) {
       UIWindow* window = (this->*g_ensureWindow)(id);
       if (id == WID_NEWMAKECHARWND && window != nullptr) {
-        window->Move(window->geometry.x, window->geometry.y + 0x40);
+        if (g_center) {
+          window->Move(window->geometry.x, window->geometry.y + 0x40);
+        }
         // The backdrop is pushed just before the window when it is created, at 1028 x 768.
         auto it = std::find(this->rendered.begin(), this->rendered.end(), window);
-        if (it != this->rendered.begin() && it != this->rendered.end()) {
+        if (g_hideBackdrop && it != this->rendered.begin() && it != this->rendered.end()) {
           UIWindow* backdrop = *std::prev(it);
           if (backdrop->geometry.width == 1028 && backdrop->geometry.height == 768) {
             backdrop->Show(0);
@@ -430,6 +433,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     return false;
   }
   g_center = host->SettingBool(kName, "CenterWindow");
+  g_hideBackdrop = host->SettingBool(kName, "HideBackdrop");
   g_nameHeight = static_cast<int>(host->SettingInt(kName, "NameHeight"));
   g_jobId = static_cast<int>(host->SettingInt(kName, "JobId"));
   g_secondJob = static_cast<int>(host->SettingInt(kName, "SecondJob"));
@@ -443,11 +447,11 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool secondJob = g_secondJob != kDoramJob;
   const bool onCreate = g_nameHeight != 20 || g_hairColours != kColoursPerPage;
   const bool sendMsg = g_styleHook || g_colourHook || secondJob;
-  if (!g_center && !onCreate && !sendMsg && g_jobId < 0) {
+  if (!g_center && !g_hideBackdrop && !onCreate && !sendMsg && g_jobId < 0) {
     host->Log("%s: every setting is at the client's value, nothing to do", kName);
     return true;
   }
-  return (!g_center ||
+  return (!(g_center || g_hideBackdrop) ||
           ro::Hook(host, &UIWindowMgr::EnsureWindow, &WindowMgrHook::EnsureWindowDetour, g_ensureWindow, kName)) &&
          (!onCreate || ro::HookVirtual(host, "?OnCreate@UINewMakeCharWnd@@UAEXHH@Z", &MakeCharHook::OnCreateDetour,
                                        g_onCreate, kName)) &&

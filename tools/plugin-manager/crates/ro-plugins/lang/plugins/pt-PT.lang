@@ -788,7 +788,6 @@ CharacterDeletion.Countdown.description=Uma personagem à espera de eliminação
 # CharCreation
 CharCreation.description=Ajustes da janela de criação de personagem: janela centrada, altura do campo do nome, mais penteados e cores com proteção contra paletas em falta, ids de classe personalizados.
 CharCreation.CenterWindow.label=Centrar a janela
-CharCreation.CenterWindow.description=Desce a janela de criação 64 píxeis, centrando-a no ecrã, e esconde a grande imagem de fundo atrás dela.
 CharCreation.NameHeight.label=Altura do campo do nome
 CharCreation.NameHeight.description=Altura em píxeis do campo do nome da personagem; 20 é o do cliente.
 CharCreation.HairStyles.label=Penteados
