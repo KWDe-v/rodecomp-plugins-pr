@@ -1,5 +1,5 @@
 // Sets the outdoor camera's maximum distance while the game's zoom-out option (/zoom, TT_EXPAND_SIGHT_ON_OFF) is on,
-// the cap the game keeps in g_serviceOptionJitterScale (730 with the option on, 400 with it off). Like the WARP
+// the cap the game keeps in g_serviceOptionJitterScale (480 with the option on, 400 with it off). Like the WARP
 // IncrZoom patches, which repoint only the option-on cap, the option-off cap is left alone.
 // CGameMode::InitializeCamera: after the original, an outdoor map without view parameters re-clamps
 // g_outdoorCameraDistance to [minimum, Distance] (only distance fields are written).
@@ -15,6 +15,7 @@
 
 namespace {
   constexpr const char* kName = "Zoom";
+  constexpr float kGameMaxDistance = 480.0f;  // the exe's option-on cap (ApplyServiceOptionJitterScale, LoadOptionInfo)
 
   float g_maxDistance;
 
@@ -85,6 +86,10 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     return false;
   }
   g_maxDistance = static_cast<float>(host->SettingFloat(kName, "Distance"));
+  if (g_maxDistance == kGameMaxDistance) {
+    host->Log("%s: distance is the game's %.0f, nothing to do", kName, kGameMaxDistance);
+    return true;
+  }
   host->Log("%s: maximum distance %.1f with the zoom-out option on", kName, g_maxDistance);
   return ro::Hook(host, &CGameMode::InitializeCamera, &GameModeHook::InitializeCamera, g_originalInitializeCamera, kName) &&
          ro::Hook(host, &CGameMode::ProcessMouseWheel, &GameModeHook::ProcessMouseWheel, g_originalProcessMouseWheel, kName) &&
