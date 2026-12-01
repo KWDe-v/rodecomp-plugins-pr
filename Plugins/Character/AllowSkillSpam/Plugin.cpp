@@ -8,22 +8,18 @@
 #include "Client/Session/Session.h"
 #include "Network/Connection/Connection.h"
 #include "Network/Packets/PacketId.h"
-
-#include <cstdint>
-#include <cstring>
+#include "Network/Packets/UseSkillPacket.h"
 
 namespace {
   constexpr const char* kName = "AllowSkillSpam";
-  constexpr int kUseSkillSize = 10;  // id, level, skill, target
 
   bool (CConnection::*g_send)(int, const void*);
 
   struct ConnectionHook : CConnection {
     bool SendDetour(int bytes, const void* data) {
-      if (bytes == kUseSkillSize && *static_cast<const std::uint16_t*>(data) == ID_CZ_USE_SKILL2) {
-        std::uint32_t target;
-        std::memcpy(&target, static_cast<const unsigned char*>(data) + 6, sizeof(target));
-        g_session.m_monsterInfoActorId = target;
+      const auto* packet = static_cast<const PACKET_CZ_USE_SKILL2*>(data);
+      if (bytes == sizeof(PACKET_CZ_USE_SKILL2) && packet->packetType == ID_CZ_USE_SKILL2) {
+        g_session.m_monsterInfoActorId = packet->targetId;
       }
       return (this->*g_send)(bytes, data);
     }
