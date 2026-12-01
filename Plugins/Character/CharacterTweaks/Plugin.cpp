@@ -7,7 +7,9 @@
 //   flags cleared (Always).
 // - QuickSwitchDelay: CGameMode::SendMsg(MM_SWAP_EQUIPMENT[_BY_INDEX]) and UISwapBitmapButton::Paint see
 //   m_swapEquipmentTick shifted so the game's 10 s test becomes the configured delay.
-// - WalkDelay: CGameMode::ProcessGroundClick sees leftBtnClickTick shifted so its 600 ms test becomes the delay.
+// - WalkDelay: CGameMode::ProcessGroundClick sees leftBtnClickTick shifted so its 600 ms test becomes the delay, and
+//   CPlayer::SendMsg(AM_REQ_MOVE_PRIMITIVE) sees standTick shifted so its 350 ms move-request gate becomes
+//   min(delay, 350) (WARP NoWalkDelay/CustomWalkDelay change both).
 // - NoAutoFollow / AutoFollowDelay / AutoFollowStopDelay: CGameMode::ProcessActorPick keeps g_hoverActorGid;
 //   CGameMode::Update sees g_followUpdateTick / g_followLostTick shifted against its 1000 / 10000 ms tests.
 // - AllowPartyLeaderLeave: CGameMode::SendMsg(MM_REQ_LEAVE_GROUP) handles "members online, none on this map" with the
@@ -96,6 +98,20 @@ namespace {
   void (CPc::*g_loadEquipAction)(int, const char*);
   void (CPc::*g_loadEquipSprite)(int, const char*);
   void (CPc::*g_setSprWeapon)(int, int);
+  unsigned g_moveShift;
+  void (CPlayer::*g_playerSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
+                                   std::int64_t);
+
+  struct PlayerMoveHook : CPlayer {
+    void SendMsgDetour(CGameObject* sender, std::int64_t message, std::int64_t b, std::int64_t c, std::int64_t d, std::int64_t e,
+                       std::int64_t f, std::int64_t g) {
+      if (message != AM_REQ_MOVE_PRIMITIVE) {
+        (this->*g_playerSendMsg)(sender, message, b, c, d, e, f, g);
+        return;
+      }
+      Shifted(this->standTick, g_moveShift, [&] { (this->*g_playerSendMsg)(sender, message, b, c, d, e, f, g); });
+    }
+  };
   void (CCharacterNpc::*g_characterNpcSendMsg)(CGameObject*, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
                                                 std::int64_t, std::int64_t);
 
@@ -446,6 +462,11 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   if (g_walkShift) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessGroundClick, &ModeHook::ProcessGroundClick, g_processGroundClick, kName);
+    if (g_walkShift > 250u) {
+      g_moveShift = g_walkShift - 250u;
+      ok = ok && ro::HookVirtual(host, "?SendMsg@CPlayer@@UAEXPAVCGameObject@@_J111111@Z", &PlayerMoveHook::SendMsgDetour, g_playerSendMsg,
+                                 kName);
+    }
   }
   if (g_noAutoFollow) {
     ok = ok && ro::Hook(host, &CGameMode::ProcessActorPick, &ModeHook::ProcessActorPick, g_processActorPick, kName);
