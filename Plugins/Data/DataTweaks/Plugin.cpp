@@ -17,6 +17,9 @@
 //   again reloads: the Lua description lines of the reloaded items replace the previous ones.
 // - CaptchaBufferSize: the two AddImageData functions are reimplemented with the decompression buffer size as setting.
 // - HomunAiSkills: the AI's SkillGround / SkillObject accept every skill, not only homunculus and mercenary skills.
+// - CpsUncompress: zlib's uncompress (GRF entries, emblems, captcha images) is forwarded to cps.dll's "uncompress",
+//   loaded from the client folder on first use, for servers whose data needs Gravity's old cps.dll (WARP
+//   RestoreCpsDll). If cps.dll or its export is missing, that is logged once and the exe's zlib is kept.
 extern "C" {
 #include "../ThirdParty/lua/src/lua.h"
 #include "../ThirdParty/lua/src/lauxlib.h"
@@ -355,6 +358,25 @@ namespace {
   }
 }
 
+namespace {
+  using Uncompress = int(__cdecl*)(unsigned char*, unsigned long*, const unsigned char*, unsigned long);
+  Uncompress g_uncompress;
+  Uncompress g_cpsUncompress;
+  const RoHostApi* g_host;
+  bool g_cpsTried;
+
+  int __cdecl UncompressDetour(unsigned char* destination, unsigned long* length, const unsigned char* source, unsigned long sourceLength) {
+    if (!g_cpsTried) {
+      g_cpsTried = true;
+      const HMODULE cps = LoadLibraryA("cps.dll");
+      g_cpsUncompress = cps != nullptr ? reinterpret_cast<Uncompress>(GetProcAddress(cps, "uncompress")) : nullptr;
+      g_host->Log(g_cpsUncompress != nullptr ? "%s: using cps.dll uncompress" : "%s: cps.dll or its uncompress missing, keeping zlib",
+                  kName);
+    }
+    return (g_cpsUncompress != nullptr ? g_cpsUncompress : g_uncompress)(destination, length, source, sourceLength);
+  }
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
@@ -368,6 +390,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool itemInfoPerServer = host->SettingBool(kName, "ItemInfoPerServer");
   g_captchaSize = static_cast<uLongf>(host->SettingInt(kName, "CaptchaBufferSize"));
   const bool homunSkills = host->SettingBool(kName, "HomunAiSkills");
+  const bool cpsUncompress = host->SettingBool(kName, "CpsUncompress");
+  g_host = host;
   void (UICaptchaPreviewWnd::*previewAddImageData)(const void*, int) = &UICaptchaPreviewWnd::AddImageData;
   void (UIMacroDetectorWnd::*detectorAddImageData)(const void*, int) = &UIMacroDetectorWnd::AddImageData;
   int (*showErrorDialog)(const char*, UINT) = &ShowErrorDialog;
@@ -390,5 +414,6 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
            ro::Hook(host, detectorAddImageData, &MacroDetectorHook::AddImageDataDetour, g_detectorAddImageData, kName))) &&
          (!homunSkills ||
           (ro::Hook(host, &AiSkillGround, &AiSkillGroundDetour, g_aiSkillGround, kName) &&
-           ro::Hook(host, &AiSkillObject, &AiSkillObjectDetour, g_aiSkillObject, kName)));
+           ro::Hook(host, &AiSkillObject, &AiSkillObjectDetour, g_aiSkillObject, kName))) &&
+         (!cpsUncompress || ro::Hook(host, &uncompress, &UncompressDetour, g_uncompress, kName));
 }
