@@ -8,6 +8,11 @@
 // - AutoSelectSingleServer: after CLoginMode::OnChangeState(6) (the server selection state, which loads the list
 //   and opens WID_SELECTSERVERWND), a list of exactly one server selects server 0, closes the window and sends
 //   LMM_SELECTSVR, as if the player had picked it.
+// - StartScreen: WinMain sets g_loginStartMode to LOGIN_STATE_WARNING (Korea and most others: the warning screen),
+//   LOGIN_STATE_LICENSE (Taiwan, Malaysia, Singapore, Indonesia, Brazil: the licence agreement) or
+//   LOGIN_STATE_SELECT_ACCOUNT, and CLoginMode::Initialize starts in that state. Before Initialize, Skip turns the
+//   warning or licence into LOGIN_STATE_SELECT_ACCOUNT (both screens lead there; WARP HideLicense) and License turns
+//   them into LOGIN_STATE_LICENSE (WARP ShowLicense). Other start states (back from a map, replays) are left alone.
 #include "RoPlugin.h"
 
 #include "Client/Application/ErrorDialog.h"
@@ -22,6 +27,7 @@
 #include "UI/Window/WindowId.h"
 
 #include <cstdint>
+#include <cstring>
 
 extern bool g_hideAccountList;
 
@@ -31,12 +37,14 @@ namespace {
   constexpr int kSelectServerState = 6;
 
   bool g_skip;
+  int g_startScreen;  // -1 game's, else the state to start in instead of the warning or licence screen
   const char* g_message;
 
   decltype(&InitializeServiceStrings) g_initializeServiceStrings;
   int (*g_showErrorDialog)(const char*, UINT);
   int (UILoginWnd::*g_sendMsg)(UIWindow*, int, std::intptr_t, std::intptr_t, std::intptr_t, std::intptr_t);
   void (CLoginMode::*g_onChangeState)(int);
+  void (CLoginMode::*g_initialize)(const char*);
 
   void InitializeServiceStringsDetour(char* protection) {
     g_initializeServiceStrings(protection);
@@ -59,6 +67,13 @@ namespace {
   };
 
   struct LoginModeHook : CLoginMode {
+    void InitializeDetour(const char* name) {
+      if (g_loginStartMode == LOGIN_STATE_WARNING || g_loginStartMode == LOGIN_STATE_LICENSE) {
+        g_loginStartMode = g_startScreen;
+      }
+      (this->*g_initialize)(name);
+    }
+
     void OnChangeStateDetour(int value) {
       (this->*g_onChangeState)(value);
       if (value == kSelectServerState && this->serverCount == 1) {
@@ -80,9 +95,12 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_message = message[0] != '\0' ? message : nullptr;
   const bool opening = host->SettingBool(kName, "OpeningToServiceSelect");
   const bool autoSelect = host->SettingBool(kName, "AutoSelectSingleServer");
+  const char* start = host->SettingString(kName, "StartScreen");
+  g_startScreen = std::strcmp(start, "Skip") == 0 ? LOGIN_STATE_SELECT_ACCOUNT : std::strcmp(start, "License") == 0 ? LOGIN_STATE_LICENSE : -1;
   return (!g_skip || ro::Hook(host, &InitializeServiceStrings, &InitializeServiceStringsDetour, g_initializeServiceStrings, kName)) &&
          (g_message == nullptr ||
           ro::Hook(host, static_cast<int (*)(const char*, UINT)>(&ShowErrorDialog), &ShowErrorDialogDetour, g_showErrorDialog, kName)) &&
          (!opening || ro::HookVirtual(host, "?SendMsg@UILoginWnd@@UAEHPAVUIWindow@@HHHHH@Z", &LoginWndHook::SendMsgDetour, g_sendMsg, kName)) &&
-         (!autoSelect || ro::HookVirtual(host, "?OnChangeState@CLoginMode@@UAEXH@Z", &LoginModeHook::OnChangeStateDetour, g_onChangeState, kName));
+         (!autoSelect || ro::HookVirtual(host, "?OnChangeState@CLoginMode@@UAEXH@Z", &LoginModeHook::OnChangeStateDetour, g_onChangeState, kName)) &&
+         (g_startScreen < 0 || ro::HookVirtual(host, "?Initialize@CLoginMode@@UAEXPBD@Z", &LoginModeHook::InitializeDetour, g_initialize, kName));
 }
