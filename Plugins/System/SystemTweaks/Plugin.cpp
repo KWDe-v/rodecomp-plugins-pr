@@ -11,6 +11,10 @@
 //   strstr(commandLine, "1rag1") with the decrypted name; "1rag1" is searched nowhere else. vcruntime140!strstr
 //   called by the exe with that needle answers as if the argument were there, so the whole chain is skipped, as
 //   WARP's jump over it did.
+// - IgnoreCheckThemida: WinMain exits at once when the command line holds "/check_themida" (inlined
+//   ExitForProtectionCheck, a strstr with the decrypted text). The strstr detour answers "not found" for that needle.
+//   (NEMO's RemoveWindowsVersionCheck, IgnoreAccountArgument and AlwaysLoadClientPlugins target code this client no
+//   longer has: no version gate, "/account:" is decrypted but never searched, no client-plugin loader.)
 // - ShortcutsInWine: UIWindowMgr::ProcessShortcutKey refuses every hotkey while g_session.m_options.Get(5) > 0, which
 //   CGameMode::InitializeState sets after sending CZ_NOTIFY_ACTORINIT and ReceiveDeferredReset / CConnection::Close
 //   clear. Under Wine it can stay set and no hotkey works (WARP AllowShortcutsInWine NOPs that jg). The detour runs the
@@ -87,9 +91,15 @@ namespace {
     return CalledByExe(_ReturnAddress()) ? FALSE : g_isDebuggerPresent();
   }
 
+  bool g_no1and1;
+  bool g_ignoreThemida;
+
   const char* __cdecl StrstrDetour(const char* text, const char* needle) {
+    if (g_ignoreThemida && needle != nullptr && std::strcmp(needle, "/check_themida") == 0 && CalledByExe(_ReturnAddress())) {
+      return nullptr;
+    }
     const char* found = g_strstr(text, needle);
-    if (found == nullptr && needle != nullptr && std::strcmp(needle, "1rag1") == 0 && CalledByExe(_ReturnAddress())) {
+    if (g_no1and1 && found == nullptr && needle != nullptr && std::strcmp(needle, "1rag1") == 0 && CalledByExe(_ReturnAddress())) {
       return text;
     }
     return found;
@@ -126,9 +136,10 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   }
   const bool hklmToHkcu = host->SettingBool(kName, "HKLMtoHKCU");
   const bool ignoreDebugger = host->SettingBool(kName, "IgnoreDebugger");
-  const bool no1and1Arg = host->SettingBool(kName, "No1and1Arg");
+  const bool no1and1Arg = g_no1and1 = host->SettingBool(kName, "No1and1Arg");
+  const bool themida = g_ignoreThemida = host->SettingBool(kName, "IgnoreCheckThemida");
   const bool wineShortcuts = host->SettingBool(kName, "ShortcutsInWine");
-  if (!hklmToHkcu && !ignoreDebugger && !no1and1Arg && !wineShortcuts) {
+  if (!hklmToHkcu && !ignoreDebugger && !no1and1Arg && !themida && !wineShortcuts) {
     host->Log("%s: every setting is off, nothing to do", kName);
     return true;
   }
@@ -136,7 +147,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
           (ro::HookSystem(host, "advapi32.dll", "RegOpenKeyExA", &RegOpenKeyExDetour, g_regOpenKeyEx, kName) &&
            ro::HookSystem(host, "advapi32.dll", "RegCreateKeyExA", &RegCreateKeyExDetour, g_regCreateKeyEx, kName))) &&
          (!ignoreDebugger || ro::HookSystem(host, "kernel32.dll", "IsDebuggerPresent", &IsDebuggerPresentDetour, g_isDebuggerPresent, kName)) &&
-         (!no1and1Arg || ro::HookSystem(host, "vcruntime140.dll", "strstr", &StrstrDetour, g_strstr, kName)) &&
+         (!(no1and1Arg || themida) || ro::HookSystem(host, "vcruntime140.dll", "strstr", &StrstrDetour, g_strstr, kName)) &&
          (!wineShortcuts ||
           ro::Hook(host, &UIWindowMgr::ProcessShortcutKey, &WindowMgrHook::ProcessShortcutKeyDetour, g_processShortcutKey, kName));
 }

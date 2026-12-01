@@ -1043,6 +1043,8 @@ SystemTweaks.No1and1Arg.label=Start without the launcher
 SystemTweaks.No1and1Arg.description=The game starts without the launcher's "1rag1" command-line argument instead of showing an empty Error box and quitting.
 SystemTweaks.ShortcutsInWine.label=Hotkeys under Wine
 SystemTweaks.ShortcutsInWine.description=Under Wine (Linux, macOS) the game can refuse every hotkey; this lets them work. Harmless on Windows.
+SystemTweaks.IgnoreCheckThemida.label=Ignore /check_themida
+SystemTweaks.IgnoreCheckThemida.description=The game starts even when its command line contains "/check_themida", which normally makes it exit right away.
 
 # LiveResolution
 LiveResolution.description=Settings > Graphics: a new resolution or full screen on/off applies right away, without restarting the game or logging out. Changing the graphics API or graphics card still restarts. On by default.
