@@ -400,15 +400,18 @@ def update_lock(tc, plugin: Plugin, ident: str, current: dict, exe_relsigs: dict
     """Compares the relsigs of the exe functions `plugin` uses (`current`) and of its own functions (`own`, compiled
     from sources hashing to `source`) with its relsig.lock, prints what changed, and rewrites the lock (under `strict`,
     not when that is a warning, so the failure repeats until reviewed). True when a function it locked changed or is
-    gone from the exe, or when its own code changed while its sources did not."""
+    gone from the exe, or when its own code changed while its sources did not.
+    A lock from another relsig-id (compiler or compile shapes changed) is still compared: a shape change can be
+    unrelated to the functions a plugin uses, and rewriting the lock unread would hide every change made with it."""
     path = plugin.directory / "relsig.lock"
     locked_id, locked, locked_source, locked_own = relsig.read_lock(path)
     warned = False
     if locked_id is None:
         print(f"{plugin.name}: relsig.lock created ({len(current)} exe functions)")
-    elif locked_id != ident:
-        print(f"{plugin.name}: relsig.lock is from another toolchain or flags ({locked_id}), rewritten for {ident}")
     else:
+        if locked_id != ident:
+            print(f"{plugin.name}: relsig.lock is from another toolchain or flags ({locked_id}, now {ident}); "
+                  "compared anyway: a change below may come from the compiler or flags")
         changed, gone, new = relsig.compare(locked, current)
         missing = [name for name in gone if name not in exe_relsigs]
         unused = [name for name in gone if name in exe_relsigs]

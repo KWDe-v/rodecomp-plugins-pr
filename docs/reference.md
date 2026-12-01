@@ -71,8 +71,10 @@ then rewrites the lock, so the change shows in `git diff` with the plugin. On a 
 change in rodecomp and check the plugin's hooks and assumptions (arguments, struct offsets, what it replaces) still
 hold. The third kind only fires when the plugin's sources hash as in the lock: its own code then changed because of a
 rodecomp header (a message ID, enum value, field offset or inline function moved), which no exe function shows;
-check what the named function takes from those headers. A lock from another toolchain or flags is rewritten without
-comparing. `--strict` exits non-zero on any of these warnings and leaves those locks as they were, so CI keeps
+check what the named function takes from those headers. A lock from another toolchain or flags (another `relsig-id`)
+is still compared, with a note saying so: a changed compiler or compile shape can change relsigs by itself, so a
+warning then may only reflect the new code generation, but a real change is never hidden. `--strict` exits non-zero
+on any of these warnings and leaves those locks as they were, so CI keeps
 failing until someone rebuilds without it.
 
 At run time, a plugin that imports an exe function the running exe does not export (built for another exe) is
