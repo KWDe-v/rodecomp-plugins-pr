@@ -84,10 +84,14 @@ pub fn run(client: Option<PathBuf>, exe: Option<PathBuf>, build: Option<PathBuf>
                     (client, exe)
                 }
             };
+            // Where the plugin files come from: --build, else the release's plugins-build next to this exe, else the
+            // build/ of the repo this exe was built in (so a manager run from a checkout always offers that checkout's
+            // build, never a folder stored from an older release), else the stored folder; a stored folder that is gone
+            // (a deleted or moved release) falls back to the defaults instead of failing.
             let release = paths::default_build().filter(|dir| dir.ends_with(paths::RELEASE_BUILD));
-            // A stored folder that is gone (a deleted or moved release) falls back to the defaults instead of failing.
+            let repo = paths::repo_root().map(|root| root.join("build")).filter(|dir| dir.is_dir());
             let stored_build = stored(KEY_BUILD).filter(|dir| dir.is_dir());
-            let build = absolute(build.or(release).or(stored_build).or_else(paths::default_build).unwrap_or_default());
+            let build = absolute(build.or(release).or(repo).or(stored_build).or_else(paths::default_build).unwrap_or_default());
             let text = |key| cc.storage.and_then(|s| s.get_string(key)).unwrap_or_default();
             // The language comes first, so the first texts (plugin statuses, toasts) are already in it: the user's
             // choice from an earlier run, else the system's language when supported, else English.

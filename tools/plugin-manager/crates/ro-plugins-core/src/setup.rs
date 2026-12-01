@@ -502,8 +502,13 @@ fn file_name(path: &Path) -> String {
 
 /// Why a plugin-build client should be updated from `set`, or None: its exe or host differs from the build output's
 /// (size or modification time; copies keep the build's time), or the last run refused a plugin as built for a
-/// different exe.
+/// different exe. Never an update when the build output is older: a plugin installed in a newer version than the
+/// build's (a stale release folder chosen earlier) means the build is behind, not ahead.
 pub fn update_reason(exe: &Path, set: &PluginSet, status: &Status) -> Option<String> {
+    let installed = exe.parent().unwrap_or(Path::new(".")).join("plugins");
+    if older_than_installed(set, &installed).is_some() {
+        return None;
+    }
     if let Some((name, _)) = status.plugins.iter().find(|(_, r)| r.built_for_other_exe()) {
         return Some(format!("{name} was built for a different exe"));
     }
@@ -515,6 +520,17 @@ pub fn update_reason(exe: &Path, set: &PluginSet, status: &Status) -> Option<Str
         return Some("the build output has a different plugin host".to_owned());
     }
     None
+}
+
+/// The first plugin (by name) whose build version is older than the one installed in `installed`, as
+/// (name, built, installed), or None when the build output is the same or newer everywhere.
+pub fn older_than_installed(set: &PluginSet, installed: &Path) -> Option<(String, String, String)> {
+    let (built, _) = manifest::manifests(&set.plugins);
+    let (present, _) = manifest::manifests(installed);
+    built.iter().find_map(|(name, manifest)| {
+        let current = present.get(name)?;
+        (manifest.version < current.version).then(|| (name.clone(), manifest.version.to_string(), current.version.to_string()))
+    })
 }
 
 #[cfg(test)]
@@ -670,5 +686,18 @@ mod tests {
         let Some((_dir, exe, set)) = fixture(false) else { return };
         let status = Status::parse("RoPluginHost\t1.0.0\nZoom\t1.0.0\tfailed-load\tbuilt for a different Ragexe.exe: missing ?x\n");
         assert_eq!(update_reason(&exe, &set, &status).as_deref(), Some("Zoom was built for a different exe"));
+    }
+
+    #[test]
+    fn an_older_build_output_is_never_an_update() {
+        let Some((dir, exe, set)) = fixture(false) else { return };
+        // A client updated from this build, then the build's Zoom is older than the installed one (a stale folder).
+        let processes = Processes::new();
+        assert_eq!(setup(&exe, &set, None, &processes, &mut Vec::new()), Ok(EXIT_OK));
+        dir.write("client/plugins/Zoom.toml", &plugin("Zoom", "").replace("1.0.0", "2.0.0"));
+        fs::write(&exe, "a different exe").unwrap();
+        let status = Status::parse("RoPluginHost\t1.0.0\n");
+        assert_eq!(older_than_installed(&set, &dir.path().join("client/plugins")), Some(("Zoom".into(), "1.0.0".into(), "2.0.0".into())));
+        assert_eq!(update_reason(&exe, &set, &status), None);
     }
 }
