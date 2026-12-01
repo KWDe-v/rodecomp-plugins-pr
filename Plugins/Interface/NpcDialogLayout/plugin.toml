@@ -1,16 +1,22 @@
 name = "NpcDialogLayout"
 category = "Interface"
-version = "1.0.0"
-description = "Centres the NPC dialog and keeps the NPC choice menu attached just below it, moving both together when either is dragged."
+version = "1.1.0"
+description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown."
 
 [settings.CenterDialog]
 type = "bool"
 label = "Centre the NPC dialog"
-description = "Each NPC message moves the dialog to the centre of the screen, 40 pixels above the middle."
+description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown."
 default = false
 
 [settings.AttachMenu]
 type = "bool"
 label = "Attach the choice menu to the dialog"
-description = "The NPC choice menu opens 4 pixels below the dialog, aligned on its left edge, and dragging either window moves the other with it."
+description = "Centres the NPC dialog, keeps the NPC choice menu attached just below it (moving both together when either is dragged) and lets the dialog text scroll while a choice menu is shown."
+default = false
+
+[settings.ScrollWithMenu]
+type = "bool"
+label = "Scroll the NPC text while choosing"
+description = "The mouse wheel and Page Up/Down scroll the NPC dialog text while its choice menu is shown, instead of doing nothing."
 default = false
