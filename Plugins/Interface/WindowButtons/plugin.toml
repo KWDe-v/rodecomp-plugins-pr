@@ -1,6 +1,6 @@
 name = "WindowButtons"
 category = "Interface"
-version = "1.1.2"
+version = "1.2.0"
 description = "Party, equipment and status window tweaks: party size shown, no Adventurer Agency, swap, title tab or attribute button in the equipment window, and a disabled or hidden trait status button."
 
 [dependencies]
@@ -49,3 +49,14 @@ default = "Default"
 Default = { label = "Works", description = "As the game does." }
 Disabled = { label = "Does nothing", description = "Shown, but clicking it does nothing." }
 Hidden = { label = "Hidden", description = "The status window has no such button." }
+
+[settings.EquipAttributeTabs]
+type = "enum"
+label = "Equipment Attribute tabs"
+values = ["Korean", "English", "Wide"]
+default = "Korean"
+
+[settings.EquipAttributeTabs.choices]
+Korean = { label = "Korean (game)", description = "Narrow vertical tabs with the game's Korean labels." }
+English = { label = "English abbreviations", description = "Same vertical tabs labelled Al, St, Ab, Bt, El, Rc, Sk and Sp." }
+Wide = { label = "Wide, from msgstringtable", description = "Horizontal 52-pixel tabs with the message-table names (translatable); the attribute list is narrower to make room." }
