@@ -41,6 +41,8 @@
 #include <windows.h>
 #include <timeapi.h>
 
+#include <algorithm>
+#include <iterator>
 #include <cstdint>
 #include <cstdio>
 #include <string>
