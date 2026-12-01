@@ -875,7 +875,6 @@ LuaOverrides.description=Carrega os ficheiros Lua de substituição do llchrisll
 LuaOverrides.Replace.label=Ficheiros substituídos
 LuaOverrides.Replace.description=Original=Substituto, ambos dentro de Lua Files\\ sem extensão: o substituto é carregado no lugar.
 LuaOverrides.LoadAfter.label=Ficheiros carregados depois
-LuaOverrides.LoadAfter.description=Original=Extra, ambos dentro de Lua Files\\ sem extensão: o ficheiro extra é carregado logo a seguir ao original.
 
 # ProcessPriority
 ProcessPriority.description=Executa o cliente com a prioridade de processo escolhida ao arrancar e sempre que a janela fica ativa e, opcionalmente, mantém a prioridade normal enquanto está em segundo plano.

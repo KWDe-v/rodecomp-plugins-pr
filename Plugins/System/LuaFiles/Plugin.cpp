@@ -1,5 +1,5 @@
-// Hooks LuaScript::Load: the name is swapped for its registered replacement, then the registered extra files are
-// loaded into the same LuaScript after it. Loads of the extra files go through the hook too, so they chain. A failed
+// Hooks LuaScript::Load: the registered "before" files are loaded into the same LuaScript first, the name is swapped
+// for its registered replacement, then the registered extra files are loaded after it. Loads of the extra files go through the hook too, so they chain. A failed
 // load of a name registered with LuaFiles_IgnoreFailure is logged with OutputDebugStringA and reported as success.
 #include "RoPlugin.h"
 #include "LuaFilesApi.h"
@@ -16,6 +16,7 @@ namespace {
 
   std::vector<std::pair<std::string, std::string>> g_replacements;
   std::vector<std::pair<std::string, std::string>> g_extras;
+  std::vector<std::pair<std::string, std::string>> g_befores;
   std::vector<std::string> g_ignored;
 
   bool (LuaScript::*g_original)(const char*, bool, bool);
@@ -26,6 +27,11 @@ namespace {
 
   struct LuaScriptHook : LuaScript {
     bool Load(const char* name, bool resourcePath, bool looseOnly) {
+      for (const auto& before : g_befores) {
+        if (Same(before.first, name)) {
+          this->Load(before.second.c_str(), resourcePath, looseOnly);
+        }
+      }
       const char* loaded = name;
       for (auto it = g_replacements.rbegin(); it != g_replacements.rend(); ++it) {
         if (Same(it->first, name)) {
@@ -59,6 +65,10 @@ LUAFILES_API void LuaFiles_Replace(const char* original, const char* replacement
 
 LUAFILES_API void LuaFiles_LoadAfter(const char* original, const char* extra) {
   g_extras.emplace_back(original, extra);
+}
+
+LUAFILES_API void LuaFiles_LoadBefore(const char* original, const char* extra) {
+  g_befores.emplace_back(original, extra);
 }
 
 LUAFILES_API void LuaFiles_IgnoreFailure(const char* name) {
