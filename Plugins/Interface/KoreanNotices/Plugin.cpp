@@ -5,24 +5,34 @@
 //   MM_PROCESS_TALK_TYPE(TT_EX_HELP) (the help lines in chat) and MM_BILLING_INFO(0) (CZ_REQ_REMAINTIME, whose reply
 //   prints the remaining play time). The detour marks InitializeState; the virtual CGameMode::SendMsg detour drops
 //   those two events while it runs, as WARP NoHelpMsg's jmp skips the block.
+// - PlayTimeNotice off: each pass of CGameMode::ProcessIncomingPackets posts "%d 시간이 경과했습니다" (hours since login,
+//   in Korean on every service type) once per new hour, when g_playTimeNoticeHours differs from the hours elapsed. The
+//   detour sets it to that count first, so the notice never shows (WARP NoHourly's PlayTime half).
 #include "RoPlugin.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMessage.h"
+#include "Client/Session/Session.h"
 #include "Render/Renderer.h"
 #include "UI/GameSettings/TalkType.h"
 
+#include <cstdint>
+#include <windows.h>
+
 extern char s_hourlyBannerState;
 extern int s_hourlyBannerAlpha;
+extern std::uint32_t g_playTimeNoticeHours;
 
 namespace {
   constexpr const char* kName = "KoreanNotices";
+  constexpr DWORD kMsPerHour = 60 * 60 * 1000;
 
   bool g_inInitializeState;
 
   void (CRenderer::*g_drawOverlays)();
   void (CGameMode::*g_initializeState)();
   int (CGameMode::*g_sendMsg)(int, int, int, int, int);
+  void (CGameMode::*g_processIncomingPackets)();
 
   struct RendererHook : CRenderer {
     void DrawOverlaysDetour() {
@@ -47,6 +57,11 @@ namespace {
       }
       return (this->*g_sendMsg)(event, argument1, argument2, argument3, argument4);
     }
+
+    void ProcessIncomingPacketsDetour() {
+      g_playTimeNoticeHours = (timeGetTime() - g_session.m_loginAcceptTime) / kMsPerHour;
+      (this->*g_processIncomingPackets)();
+    }
   };
 }
 
@@ -56,8 +71,11 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     return false;
   }
   const bool help = host->SettingBool(kName, "HelpMessage");
+  const bool playTime = host->SettingBool(kName, "PlayTimeNotice");
   void (CRenderer::*target)() = &CRenderer::DrawOverlays;
   return ro::Hook(host, target, &RendererHook::DrawOverlaysDetour, g_drawOverlays, kName) &&
          (help || (ro::Hook(host, &CGameMode::InitializeState, &GameModeHook::InitializeStateDetour, g_initializeState, kName) &&
-                   ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &GameModeHook::SendMsgDetour, g_sendMsg, kName)));
+                   ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &GameModeHook::SendMsgDetour, g_sendMsg, kName))) &&
+         (playTime || ro::Hook(host, &CGameMode::ProcessIncomingPackets, &GameModeHook::ProcessIncomingPacketsDetour,
+                               g_processIncomingPackets, kName));
 }
