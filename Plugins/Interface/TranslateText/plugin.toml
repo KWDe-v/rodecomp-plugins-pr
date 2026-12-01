@@ -1,0 +1,7 @@
+name = "TranslateText"
+category = "Interface"
+version = "1.0.0"
+description = "Shows in English the few Korean words built into the game itself: some window titles and buttons, the illegal-program report window, the hourly play-time notice and the character deletion date."
+
+[dependencies]
+TextDrawHooks = "^1.0.0"
