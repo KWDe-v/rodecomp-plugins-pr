@@ -22,13 +22,21 @@ Behind them:
 ## Trying it out
 
 You need Python 3, the two Microsoft compilers rodecomp uses (MSVC 14.29 and Visual C++ 2008; see
-[docs/reference.md](docs/reference.md#build)), and a Ragnarok Online client folder.
+[docs/reference.md](docs/reference.md#build)), and a Ragnarok Online client folder. The Visual C++ 2008 kit
+installs and configures itself with (PowerShell, no admin rights needed):
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/rodecomp/rodecomp-plugins/main/scripts/install-vc90.ps1 | iex"
+```
 
 ```sh
 git clone --recursive https://github.com/rodecomp/rodecomp-plugins.git
 cd rodecomp-plugins
 python scripts/build.py --toolchain <toolchain dir> --install C:/Games/Ragnarok
 ```
+
+After a `git pull`, run `git submodule update --init rodecomp` too, so `rodecomp/` matches what the plugins were
+built against.
 
 That builds the game, the host and every plugin, then installs them into your client.
 Add `--exe-name Ragexe.plugins.exe` if you'd rather keep your original `Ragexe.exe` untouched.
