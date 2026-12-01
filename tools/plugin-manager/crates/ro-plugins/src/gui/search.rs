@@ -10,14 +10,26 @@ pub const UNACCEPTED: &str = "Not accepted";
 const EXCERPT_CONTEXT: usize = 20;
 
 /// Where a search matched a plugin; `None` ranges mean the field did not match. Byte ranges into the original text.
-/// `setting` is the first setting whose label matched, as (index in `labels`, range in that label).
+/// `setting` is the first setting that matched, as (index in `settings`, field, range in that field's text).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Hit {
     pub name: Option<Range<usize>>,
     pub description: Option<Range<usize>>,
     pub category: bool,
-    pub setting: Option<(usize, Range<usize>)>,
+    pub setting: Option<(usize, SettingField, Range<usize>)>,
 }
+
+/// The searched texts of one setting, in match order: label, then key (e.g. `No1and1Arg`), then description.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingField {
+    Label,
+    Key,
+    Description,
+}
+
+/// A setting as searched: its shown label, its key and its shown description.
+pub type SettingText<'a> = [&'a str; 3];
+const SETTING_FIELDS: [SettingField; 3] = [SettingField::Label, SettingField::Key, SettingField::Description];
 
 /// One category of the tree: `None` is the group of refused DLLs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,15 +64,18 @@ pub fn find(haystack: &str, needle: &str) -> Option<Range<usize>> {
 }
 
 /// Matches a plugin against a search; `None` when nothing matches. An empty (or blank) needle matches everything
-/// without ranges.
-pub fn hit<'a>(needle: &str, name: &str, description: &str, category: &str, labels: impl IntoIterator<Item = &'a str>) -> Option<Hit> {
+/// without ranges. Settings are searched only when no plugin field matched; within a setting the label wins over the
+/// key, the key over the description.
+pub fn hit<'a>(needle: &str, name: &str, description: &str, category: &str, settings: impl IntoIterator<Item = SettingText<'a>>) -> Option<Hit> {
     let needle = needle.trim();
     if needle.is_empty() {
         return Some(Hit::default());
     }
     let mut hit = Hit { name: find(name, needle), description: find(description, needle), category: find(category, needle).is_some(), setting: None };
     if hit.name.is_none() && hit.description.is_none() && !hit.category {
-        hit.setting = labels.into_iter().enumerate().find_map(|(index, label)| find(label, needle).map(|range| (index, range)));
+        hit.setting = settings.into_iter().enumerate().find_map(|(index, texts)| {
+            SETTING_FIELDS.iter().zip(texts).find_map(|(field, text)| find(text, needle).map(|range| (index, *field, range)))
+        });
     }
     (hit.name.is_some() || hit.description.is_some() || hit.category || hit.setting.is_some()).then_some(hit)
 }
@@ -107,9 +122,9 @@ pub struct Listing {
 }
 
 impl Listing {
-    /// `manifest` gives a plugin's (category, description, setting labels); `None` for a refused DLL. `keep` filters
+    /// `manifest` gives a plugin's (category, description, settings); `None` for a refused DLL. `keep` filters
     /// further (the All / On / ★ view); a plugin that needs attention is always kept, so a problem never hides.
-    pub fn build<'a, L: IntoIterator<Item = &'a str>>(
+    pub fn build<'a, L: IntoIterator<Item = SettingText<'a>>>(
         needle: &str,
         names: &'a [String],
         needs_attention: impl Fn(&str) -> bool,
@@ -178,16 +193,26 @@ mod tests {
         let by_category = super::hit("clie", "X", "", "Client", []).unwrap();
         assert!(by_category.category && by_category.name.is_none());
         assert_eq!(super::hit("warp", "WARP_x", "", "", []).unwrap().name, Some(0..4));
-        assert_eq!(super::hit("zzz", "a", "b", "c", ["d"]), None);
+        assert_eq!(super::hit("zzz", "a", "b", "c", [["d", "e", "f"]]), None);
         assert_eq!(super::hit("  ", "a", "b", "c", []), Some(Hit::default()));
     }
 
     #[test]
-    fn hit_falls_back_to_setting_labels() {
-        let labels = ["RoDEx tax", "AltGr characters in chat"];
-        assert_eq!(super::hit("altgr", "UiTweaks", "Small UI rules", "Interface", labels).unwrap().setting, Some((1, 0..5)));
+    fn hit_falls_back_to_settings() {
+        let settings = [["RoDEx tax", "RodexTax", "Fee per item"], ["AltGr characters in chat", "ChatAltGr", "Types @ and €"]];
+        assert_eq!(super::hit("altgr", "UiTweaks", "Small UI rules", "Interface", settings).unwrap().setting, Some((1, SettingField::Label, 0..5)));
         // A plugin field that matches wins: no setting is reported.
-        assert_eq!(super::hit("tweaks", "UiTweaks", "", "", labels).unwrap().setting, None);
+        assert_eq!(super::hit("tweaks", "UiTweaks", "", "", settings).unwrap().setting, None);
+    }
+
+    #[test]
+    fn setting_keys_and_descriptions_match_after_labels() {
+        let settings = [["Start without the launcher", "No1and1Arg", "Without the launcher's \"1rag1\" argument"]];
+        let by_key = super::hit("no1and1", "SystemTweaks", "Registry and debugger", "System", settings).unwrap();
+        assert_eq!(by_key.setting, Some((0, SettingField::Key, 0..7)));
+        let by_description = super::hit("1rag1", "SystemTweaks", "Registry and debugger", "System", settings).unwrap();
+        assert_eq!(by_description.setting, Some((0, SettingField::Description, 24..29)));
+        assert_eq!(super::hit("launcher", "S", "", "", settings).unwrap().setting, Some((0, SettingField::Label, 18..26)));
     }
 
     #[test]
@@ -222,7 +247,7 @@ mod tests {
     fn listing_keeps_attention_out_of_the_tree_and_filters() {
         let names: Vec<String> = ["WARP_GrfsEmbedded", "broken", "Alpha", "refused"].map(str::to_owned).to_vec();
         let manifest = |name: &str| match name {
-            "WARP_GrfsEmbedded" => Some(("Data", "Mounts the GRFs of DATA.INI", vec!["Archives"])),
+            "WARP_GrfsEmbedded" => Some(("Data", "Mounts the GRFs of DATA.INI", vec![["Archives", "Archives", ""]])),
             "broken" => Some(("Data", "", vec![])),
             "Alpha" => Some(("Client", "", vec![])),
             _ => None,
@@ -241,7 +266,10 @@ mod tests {
         assert_eq!(found.hits["WARP_GrfsEmbedded"].description, Some(19..27));
         assert!(Listing::build("nothing", &names, |_| false, any, manifest).is_empty());
         assert_eq!(Listing::build("data", &names, |_| false, any, manifest).groups[0].names, vec!["broken", "WARP_GrfsEmbedded"]);
-        assert_eq!(Listing::build("archives", &names, |_| false, any, manifest).hits["WARP_GrfsEmbedded"].setting, Some((0, 0..8)));
+        assert_eq!(
+            Listing::build("archives", &names, |_| false, any, manifest).hits["WARP_GrfsEmbedded"].setting,
+            Some((0, SettingField::Label, 0..8))
+        );
 
         // A view that keeps only Alpha: the rest drops out, a plugin that needs attention stays whatever the view says.
         let enabled = Listing::build("", &names, |name| name == "broken", |name| name == "Alpha", manifest);

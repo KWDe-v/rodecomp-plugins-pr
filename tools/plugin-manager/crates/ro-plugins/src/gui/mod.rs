@@ -651,8 +651,18 @@ impl App {
             },
             |name| {
                 snapshot.found.get(name).map(|manifest| {
-                    let labels = manifest.settings.iter().map(|setting| setting.label.as_str());
-                    (manifest.category.as_str(), plugin_description(name, &manifest.description), labels)
+                    let settings: Vec<search::SettingText> = manifest
+                        .settings
+                        .iter()
+                        .map(|setting| {
+                            [
+                                setting_text(name, &setting.key, "label", &setting.label),
+                                setting.key.as_str(),
+                                setting_text(name, &setting.key, "description", &setting.description),
+                            ]
+                        })
+                        .collect();
+                    (manifest.category.as_str(), plugin_description(name, &manifest.description), settings)
                 })
             },
         )
@@ -2561,10 +2571,14 @@ fn plugin_row(ui: &mut Ui, snapshot: &Snapshot, name: &str, hit: &Hit, selected:
     let health = &snapshot.health[name];
     let excerpt = match (&hit.name, &hit.description, &hit.setting, snapshot.found.get(name)) {
         (None, Some(range), _, Some(manifest)) => Some(search::excerpt(plugin_description(name, &manifest.description), range.clone())),
-        (None, None, Some((index, range)), Some(manifest)) => manifest
-            .settings
-            .get(*index)
-            .map(|setting| search::excerpt(&setting.label, range.clone())),
+        (None, None, Some((index, field, range)), Some(manifest)) => manifest.settings.get(*index).map(|setting| {
+            let text = match field {
+                search::SettingField::Label => setting_text(name, &setting.key, "label", &setting.label),
+                search::SettingField::Key => setting.key.as_str(),
+                search::SettingField::Description => setting_text(name, &setting.key, "description", &setting.description),
+            };
+            search::excerpt(text, range.clone())
+        }),
         _ => None,
     };
     let height = if excerpt.is_some() { 58.0 } else { 40.0 };
