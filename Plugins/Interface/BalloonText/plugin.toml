@@ -1,0 +1,149 @@
+name = "BalloonText"
+category = "Interface"
+version = "1.0.0"
+description = "Changes the default look of the game's text balloons: text, shadow and border colours, font size and colour codes for tooltips and the character select info box, and the size, weight, width and icon of names over characters."
+
+[settings.TextColor]
+type = "string"
+label = "Balloon text colour"
+description = "Text colour of every balloon; the game uses FFFFFF (white). RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.ShadowColor]
+type = "string"
+label = "Balloon shadow colour"
+description = "Shadow colour of every balloon's text; the game uses 000000 (black). RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.FontSize]
+type = "int"
+label = "Balloon font size"
+description = "Font size of every balloon; the game uses 12. 0 keeps the game's."
+default = 0
+min = 0
+max = 64
+
+[settings.TooltipTextColor]
+type = "string"
+label = "Tooltip text colour"
+description = "Text colour of framed balloons (tooltips, achievements, character info); the game uses FFFFFF. RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.TooltipShadowColor]
+type = "string"
+label = "Tooltip shadow colour"
+description = "Shadow colour of framed balloons' text; the game uses 000000. RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.TooltipBorderColor]
+type = "string"
+label = "Tooltip border colour"
+description = "Frame colour of framed balloons; the game uses 5C5C5C (grey). RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.TooltipFontSize]
+type = "int"
+label = "Tooltip font size"
+description = "Font size of framed balloons; the game uses 12. 0 keeps the game's."
+default = 0
+min = 0
+max = 64
+
+[settings.TooltipColorCodes]
+type = "enum"
+label = "Colour codes in tooltips"
+description = "Whether ^RRGGBB colour codes are read in framed balloons; the game reads them only where it asks to."
+values = ["Game", "On", "Off"]
+default = "Game"
+
+[settings.TooltipColorCodes.choices]
+Game = { label = "As the game does" }
+On = { label = "On", description = "^RRGGBB codes in the text change its colour." }
+Off = { label = "Off", description = "The text is drawn as written, codes included." }
+
+[settings.CharInfoTextColor]
+type = "string"
+label = "Character info text colour"
+description = "Text colour of the info box on the character select screen; the game uses FFFFFF. RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.CharInfoShadowColor]
+type = "string"
+label = "Character info shadow colour"
+description = "Shadow colour of the character select info box's text; the game uses 000000. RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.CharInfoBorderColor]
+type = "string"
+label = "Character info border colour"
+description = "Frame colour of the character select info box; the game uses 5C5C5C. RRGGBB, e.g. FFFF00; empty keeps the game's."
+default = ""
+
+[settings.CharInfoFontSize]
+type = "int"
+label = "Character info font size"
+description = "Font size of the character select info box; the game uses 12. 0 keeps the game's."
+default = 0
+min = 0
+max = 64
+
+[settings.CharInfoColorCodes]
+type = "enum"
+label = "Colour codes in character info"
+description = "Whether ^RRGGBB colour codes are read in the character select info box."
+values = ["Game", "On", "Off"]
+default = "Game"
+
+[settings.CharInfoColorCodes.choices]
+Game = { label = "As the game does" }
+On = { label = "On", description = "^RRGGBB codes in the text change its colour." }
+Off = { label = "Off", description = "The text is drawn as written, codes included." }
+
+[settings.NameFontSize]
+type = "int"
+label = "Name font size"
+description = "Font size of names over characters; the game uses 13 on Korea and Indonesia, 12 elsewhere. 0 keeps the game's."
+default = 0
+min = 0
+max = 64
+
+[settings.NameFontWeight]
+type = "enum"
+label = "Name font weight"
+description = "Weight of names over characters; the game draws them bold on Korea and Indonesia only."
+values = ["Game", "Normal", "Bold"]
+default = "Game"
+
+[settings.NameFontWeight.choices]
+Game = { label = "As the game does" }
+Normal = { label = "Normal", description = "Names are never bold." }
+Bold = { label = "Bold", description = "Names are always bold." }
+
+[settings.NameWidth]
+type = "int"
+label = "Name box minimum width"
+description = "Minimum width of the box behind names over characters, in pixels; 0 keeps the game's (fitted to the name)."
+default = 0
+min = 0
+max = 1000
+
+[settings.VerticalNameWidth]
+type = "int"
+label = "Vertical name box minimum width"
+description = "Minimum width of the vertical name box, in pixels; 0 keeps the game's."
+default = 0
+min = 0
+max = 1000
+
+[settings.NameIcon]
+type = "enum"
+label = "Default name icon"
+description = "The icon a name shows until the game sets one; the game starts with none."
+values = ["Game", "None", "Boss", "Mvp"]
+default = "Game"
+
+[settings.NameIcon.choices]
+Game = { label = "As the game does" }
+None = { label = "None" }
+Boss = { label = "Boss", description = "The boss monster icon." }
+Mvp = { label = "MVP", description = "The MVP icon." }

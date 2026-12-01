@@ -422,6 +422,66 @@ SkillAttackAnimation.ArrowVulcan.description=Restore Arrow Vulcan's attacker ani
 # ApBarAllJobs
 ApBarAllJobs.description=Shows the AP bar in the basic info window and the player gauge for every job, not only 4th jobs.
 
+# BalloonText
+BalloonText.description=Changes the default look of the game's text balloons: text, shadow and border colours, font size and colour codes for tooltips and the character select info box, and the size, weight, width and icon of names over characters.
+BalloonText.TextColor.label=Balloon text colour
+BalloonText.TextColor.description=Text colour of every balloon; the game uses FFFFFF (white). RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.ShadowColor.label=Balloon shadow colour
+BalloonText.ShadowColor.description=Shadow colour of every balloon's text; the game uses 000000 (black). RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.FontSize.label=Balloon font size
+BalloonText.FontSize.description=Font size of every balloon; the game uses 12. 0 keeps the game's.
+BalloonText.TooltipTextColor.label=Tooltip text colour
+BalloonText.TooltipTextColor.description=Text colour of framed balloons (tooltips, achievements, character info); the game uses FFFFFF. RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.TooltipShadowColor.label=Tooltip shadow colour
+BalloonText.TooltipShadowColor.description=Shadow colour of framed balloons' text; the game uses 000000. RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.TooltipBorderColor.label=Tooltip border colour
+BalloonText.TooltipBorderColor.description=Frame colour of framed balloons; the game uses 5C5C5C (grey). RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.TooltipFontSize.label=Tooltip font size
+BalloonText.TooltipFontSize.description=Font size of framed balloons; the game uses 12. 0 keeps the game's.
+BalloonText.TooltipColorCodes.label=Colour codes in tooltips
+BalloonText.TooltipColorCodes.description=Whether ^RRGGBB colour codes are read in framed balloons; the game reads them only where it asks to.
+BalloonText.TooltipColorCodes.Game.label=As the game does
+BalloonText.TooltipColorCodes.On.label=On
+BalloonText.TooltipColorCodes.On.description=^RRGGBB codes in the text change its colour.
+BalloonText.TooltipColorCodes.Off.label=Off
+BalloonText.TooltipColorCodes.Off.description=The text is drawn as written, codes included.
+BalloonText.CharInfoTextColor.label=Character info text colour
+BalloonText.CharInfoTextColor.description=Text colour of the info box on the character select screen; the game uses FFFFFF. RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.CharInfoShadowColor.label=Character info shadow colour
+BalloonText.CharInfoShadowColor.description=Shadow colour of the character select info box's text; the game uses 000000. RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.CharInfoBorderColor.label=Character info border colour
+BalloonText.CharInfoBorderColor.description=Frame colour of the character select info box; the game uses 5C5C5C. RRGGBB, e.g. FFFF00; empty keeps the game's.
+BalloonText.CharInfoFontSize.label=Character info font size
+BalloonText.CharInfoFontSize.description=Font size of the character select info box; the game uses 12. 0 keeps the game's.
+BalloonText.CharInfoColorCodes.label=Colour codes in character info
+BalloonText.CharInfoColorCodes.description=Whether ^RRGGBB colour codes are read in the character select info box.
+BalloonText.CharInfoColorCodes.Game.label=As the game does
+BalloonText.CharInfoColorCodes.On.label=On
+BalloonText.CharInfoColorCodes.On.description=^RRGGBB codes in the text change its colour.
+BalloonText.CharInfoColorCodes.Off.label=Off
+BalloonText.CharInfoColorCodes.Off.description=The text is drawn as written, codes included.
+BalloonText.NameFontSize.label=Name font size
+BalloonText.NameFontSize.description=Font size of names over characters; the game uses 13 on Korea and Indonesia, 12 elsewhere. 0 keeps the game's.
+BalloonText.NameFontWeight.label=Name font weight
+BalloonText.NameFontWeight.description=Weight of names over characters; the game draws them bold on Korea and Indonesia only.
+BalloonText.NameFontWeight.Game.label=As the game does
+BalloonText.NameFontWeight.Normal.label=Normal
+BalloonText.NameFontWeight.Normal.description=Names are never bold.
+BalloonText.NameFontWeight.Bold.label=Bold
+BalloonText.NameFontWeight.Bold.description=Names are always bold.
+BalloonText.NameWidth.label=Name box minimum width
+BalloonText.NameWidth.description=Minimum width of the box behind names over characters, in pixels; 0 keeps the game's (fitted to the name).
+BalloonText.VerticalNameWidth.label=Vertical name box minimum width
+BalloonText.VerticalNameWidth.description=Minimum width of the vertical name box, in pixels; 0 keeps the game's.
+BalloonText.NameIcon.label=Default name icon
+BalloonText.NameIcon.description=The icon a name shows until the game sets one; the game starts with none.
+BalloonText.NameIcon.Game.label=As the game does
+BalloonText.NameIcon.None.label=None
+BalloonText.NameIcon.Boss.label=Boss
+BalloonText.NameIcon.Boss.description=The boss monster icon.
+BalloonText.NameIcon.Mvp.label=MVP
+BalloonText.NameIcon.Mvp.description=The MVP icon.
+
 # BerserkChat
 BerserkChat.description=Lets you chat on every channel while Berserk is active; only the client-side block is removed, the server may still drop the message.
 
