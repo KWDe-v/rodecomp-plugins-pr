@@ -6,11 +6,22 @@
 // - HasJobShieldSprite: for the custom types (5 .. Max_Shield - 1), ValidateShieldID(type, job);
 // - GetRobeName: for the custom types, ReqShieldName(type).
 // Built-in types (1 .. 4) and per-item sprites (ids above 2000) keep the game's rules.
+// ShieldOnTop: SpriteLayerRenderer::QueueQuad keys each layer's quad in `quads` (by insertion order, or by the Lua
+// GetLayerPriority) and DrawQueuedLayers draws them in key order, the last on top. After the original queues the
+// shield layer's quad, the detour moves that entry to a key range above every other, so the shield is drawn last
+// (NEMO MoveShieldToTop, which nudged its depth instead). The Lua table loading above runs whatever this setting is.
 #include "RoPlugin.h"
 #include "LuaFilesApi.h"
 
 #include "Client/Session/Session.h"
 #include "Script/LuaScript.h"
+#include "Contents/Sprites/SpriteLayerDrawing.h"
+#include "Contents/Sprites/SpriteLayerOrder.h"
+
+#include <climits>
+#include <cstdint>
+#include <cstring>
+#include <map>
 
 #include <string>
 
@@ -57,7 +68,47 @@ namespace {
   };
 }
 
+namespace {
+  constexpr int kShieldKeys = INT_MAX - 1024;
+  void (SpriteLayerRenderer::*g_queueQuad)(int, const SpriteQuad*, const std::uint32_t*, int);
+
+  struct LayerHook : SpriteLayerRenderer {
+    void QueueQuadDetour(int layer, const SpriteQuad* quad, const std::uint32_t* palette, int blend) {
+      if (layer != SPRITE_LAYER_SHIELD) {
+        (this->*g_queueQuad)(layer, quad, palette, blend);
+        return;
+      }
+      std::map<int, SpriteLayerQuad>& quads = this->quads;
+      const std::size_t before = quads.size();
+      (this->*g_queueQuad)(layer, quad, palette, blend);
+      if (quads.size() == before) {
+        return;
+      }
+      // Keys are unique and the original inserted one entry: it is the one whose quad bytes, palette and blend are
+      // what was passed (memcpy_s of the whole SpriteQuad).
+      for (auto it = quads.begin(); it != quads.end(); ++it) {
+        if (it->second.palette == palette && it->second.blend == blend && std::memcmp(&it->second.quad, quad, sizeof(SpriteQuad)) == 0) {
+          const SpriteLayerQuad entry = it->second;
+          quads.erase(it);
+          // Other layers get keys size() + 1 or a small Lua priority, so shield entries go to a range of their own at
+          // the top, in the order they came (the shield and its outline).
+          int key = kShieldKeys;
+          while (quads.count(key) != 0) {
+            ++key;
+          }
+          quads.emplace(key, entry);
+          return;
+        }
+      }
+    }
+  };
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
+  if (host->version >= 6 && host->SettingBool(kName, "ShieldOnTop") &&
+      !ro::Hook(host, &SpriteLayerRenderer::QueueQuad, &LayerHook::QueueQuadDetour, g_queueQuad, kName)) {
+    return false;
+  }
   LuaFiles_LoadAfter("Lua Files\\DataInfo\\jobName_F", "Lua Files\\DataInfo\\ShieldTable");
   LuaFiles_LoadAfter("Lua Files\\DataInfo\\jobName_F", "Lua Files\\DataInfo\\ShieldTable_F");
   return ro::Hook(host, &CSession::GetItemDescription40, &SessionHook::GetItemDescription40, g_getItemDescription40, kName) &&

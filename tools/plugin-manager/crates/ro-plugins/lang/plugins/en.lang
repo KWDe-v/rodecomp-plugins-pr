@@ -148,6 +148,8 @@ CustomHomunculi.MaxId.description=Last id read from ReqJobName and accepted as a
 
 # CustomShields
 CustomShields.description=Shield sprite types come from Lua (Lua Files\\DataInfo\\ShieldTable and ShieldTable_F, which define ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) instead of the four built-in types.
+CustomShields.ShieldOnTop.label=Shield drawn on top
+CustomShields.ShieldOnTop.description=Draws the shield in front of the character's other sprites (body, hair, headgear, garment).
 
 # AllianceChatKey
 AllianceChatKey.description=Changes or turns off the symbols that send a chat line to Party (%), Guild ($) or Alliance (#) chat.

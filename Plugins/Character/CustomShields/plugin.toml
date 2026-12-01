@@ -1,7 +1,13 @@
 name = "CustomShields"
 category = "Character"
-version = "1.0.0"
+version = "1.1.0"
 description = "Shield sprite types come from Lua (Lua Files\\DataInfo\\ShieldTable and ShieldTable_F, which define ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) instead of the four built-in types."
 
 [dependencies]
 LuaFiles = "^1.0.0"
+
+[settings.ShieldOnTop]
+type = "bool"
+label = "Shield drawn on top"
+description = "Draws the shield in front of the character's other sprites (body, hair, headgear, garment)."
+default = false
