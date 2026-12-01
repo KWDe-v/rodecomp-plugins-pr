@@ -1,6 +1,6 @@
 name = "DisableEffects"
 category = "Graphics"
-version = "2.1.0"
+version = "2.2.0"
 description = "Disables the Frost Joke and Scream chat lines and caster animations, screen shaking and the Deep Blind darkening, and restores the Bard/Dancer song ground effects, one switch each."
 
 [settings.FrostJoke]
@@ -24,7 +24,7 @@ default = false
 [settings.Blindness]
 type = "bool"
 label = "No blindness"
-description = "Removes the Deep Blind screen darkening and blind effect on your own character."
+description = "Removes the Blind and Deep Blind screen darkening and blind effect on your own character."
 default = false
 
 [settings.RestoreSongs]
