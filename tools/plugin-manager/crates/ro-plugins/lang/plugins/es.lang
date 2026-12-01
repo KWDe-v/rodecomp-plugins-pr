@@ -141,7 +141,19 @@ CustomHomunculi.MaxId.description=Último id leído de ReqJobName y aceptado com
 CustomShields.description=Los tipos de sprite de escudo vienen de Lua (Lua Files\\DataInfo\\ShieldTable y ShieldTable_F, que definen ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) en lugar de los cuatro tipos integrados.
 
 # AllianceChatKey
+AllianceChatKey.description=Cambia o desactiva los símbolos que envían una línea al chat de grupo (%), de clan ($) o de alianza (#).
+AllianceChatKey.PartySymbol.label=Prefijo del chat de grupo
+AllianceChatKey.PartySymbol.description=Empieza una línea con este símbolo para enviarla al chat de grupo; el juego usa %.
+AllianceChatKey.PartySymbol.Off.label=Desactivado
+AllianceChatKey.PartySymbol.Off.description=Sin prefijo: una línea que empieza por % se envía tal cual.
+AllianceChatKey.GuildSymbol.label=Prefijo del chat de clan
+AllianceChatKey.GuildSymbol.description=Empieza una línea con este símbolo para enviarla al chat de clan; el juego usa $.
+AllianceChatKey.GuildSymbol.Off.label=Desactivado
+AllianceChatKey.GuildSymbol.Off.description=Sin prefijo: una línea que empieza por $ se envía tal cual.
 AllianceChatKey.Symbol.label=Prefijo del chat de alianza
+AllianceChatKey.Symbol.description=Empieza una línea con este símbolo para enviarla al chat de alianza; el juego usa #. Si dos prefijos son el mismo símbolo, gana el de grupo y luego el de clan.
+AllianceChatKey.Symbol.Off.label=Desactivado
+AllianceChatKey.Symbol.Off.description=Sin prefijo: una línea que empieza por # se envía tal cual.
 
 # ChatBoxLimits
 ChatBoxLimits.description=Sube el límite de 70 caracteres de los cuadros de texto del chat, de las salas de chat y de los susurros, y el límite de 2052 bytes del texto de los diálogos de NPC. 70 y 2052 mantienen los límites del juego.
@@ -711,7 +723,6 @@ ScreenFade.DelayMs.label=Duración del fundido (ms)
 ScreenFade.DelayMs.description=0 hace las transiciones instantáneas; el del juego es 255.
 
 # ShortcutWindow
-ShortcutWindow.description=Ajustes de la barra de atajos: restaurar la barra guardada tras cargar, aceptar todo tipo de objetos y ocultar los botones para abrir/cerrar la barra de objetos.
 ShortcutWindow.RestoreAfterLoad.label=Restaurar la barra de atajos tras cargar
 ShortcutWindow.RestoreAfterLoad.description=Tras iniciar sesión o cambiar de mapa, la barra de atajos recupera su posición, tamaño, visibilidad y estado de casillas guardados en lugar de reiniciarse.
 ShortcutWindow.AllItems.label=Cualquier objeto en la barra de atajos
@@ -744,7 +755,6 @@ UiTweaks.HideZeroLastLogin.description=La lista de miembros del clan deja vacía
 UiTweaks.CloseCutinOnEsc.label=Esc cierra la imagen de NPC
 UiTweaks.CloseCutinOnEsc.description=Esc cierra primero una imagen de NPC abierta antes de cerrar ventanas o abrir el menú de opciones.
 UiTweaks.ChatAltGr.label=Caracteres AltGr en el chat
-UiTweaks.ChatAltGr.description=Los caracteres escritos con AltGr (Ctrl+Alt), como @ en muchas distribuciones de teclado, llegan al chat en lugar de quedarse atrapados por un atajo.
 UiTweaks.VendingLimit.label=Límite de precio de venta
 UiTweaks.VendingLimit.description=Precio más alto que acepta una tienda de venta sin recortarlo (el juego recorta a 1.000.000.000). Como mucho 2.147.483.647; el servidor también debe permitirlo.
 UiTweaks.PlainNameBrackets.label=Corchetes simples en las etiquetas de nombre

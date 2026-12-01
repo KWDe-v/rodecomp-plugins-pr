@@ -41,8 +41,13 @@
 //   the actor). While that case runs, the virtual CGameActor::SendMsg detour rewrites an AM_CHAT text ending in " !!"
 //   to end in the setting instead (NEMO MonsterCastSkillSuffix). NEMO ChangeMaxFriendsValue is not offered: 40 is the
 //   size of UIMessengerGroupWnd's gauge and icon arrays, not just a displayed number.
+// - EmoteCoin: CCashEmotionMgr::Initialize creates g_cashEmotionMgr, whose purchaseItemId (ITEMID_NYANGVINE_FRUIT,
+//   6909) is the item an emote pack costs: UICashEmotionWnd checks the inventory count of it and sends it in
+//   CZ_REQ_BUY_EMOTION_EXPANSION. After Initialize the detour sets it to the setting (NEMO ChangeEmoteCoin).
 #include "RoPlugin.h"
 #include "Contents/Actors/GameActor.h"
+#include "Contents/CashEmotion/CashEmotionMgr.h"
+#include "Contents/Items/ItemId.h"
 
 #include "Client/Mode/CGameMode.h"
 #include "Client/Mode/ModeMessage.h"
@@ -495,6 +500,19 @@ namespace {
   };
 }
 
+namespace {
+  int g_emoteCoin;
+  bool (*g_initializeEmotions)();
+
+  bool InitializeEmotionsDetour() {
+    const bool created = g_initializeEmotions();
+    if (g_cashEmotionMgr != nullptr) {
+      g_cashEmotionMgr->purchaseItemId = g_emoteCoin;
+    }
+    return created;
+  }
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
@@ -516,6 +534,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const char* suffix = host->SettingString(kName, "SkillShoutSuffix");
   g_skillSuffix = suffix != nullptr ? suffix : " !!";
   const bool skillShout = g_skillSuffix != " !!";
+  g_emoteCoin = static_cast<int>(host->SettingInt(kName, "EmoteCoin"));
+  const bool emoteCoin = g_emoteCoin > 0 && g_emoteCoin != ITEMID_NYANGVINE_FRUIT;
 
   return (g_rodexTax == kClientRodexTax ||
           ro::HookVirtual<void (UIRodexComposeWnd::*)()>(host, "?Paint@UIRodexComposeWnd@@UAEXXZ", &RodexHook::PaintDetour, g_rodexPaint, kName)) &&
@@ -545,5 +565,6 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
          (!skillShout ||
           (ro::HookVirtual(host, "?SendMsg@CGameMode@@UAEHHHHHH@Z", &SkillShoutModeHook::SendMsgDetour, g_modeSendMsg, kName) &&
            ro::HookVirtual(host, "?SendMsg@CGameActor@@UAEXPAVCGameObject@@_J111111@Z", &SkillShoutActorHook::SendMsgDetour,
-                           g_actorSendMsg, kName)));
+                           g_actorSendMsg, kName))) &&
+         (!emoteCoin || ro::Hook(host, &CCashEmotionMgr::Initialize, &InitializeEmotionsDetour, g_initializeEmotions, kName));
 }

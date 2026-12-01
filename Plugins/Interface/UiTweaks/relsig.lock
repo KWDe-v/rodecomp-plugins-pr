@@ -12,6 +12,7 @@
 ?FormatOwnedString@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PBDZZ 1d16c390ae70b467
 ?GetGameMode@CModeMgr@@QAEPAVCGameMode@@XZ bc7a35d21756db8c
 ?HasModalWindow@UIWindowMgr@@QAE_NXZ f9614d1a3b73453c
+?Initialize@CCashEmotionMgr@@SA_NXZ 54d86b4438f576b3
 ?Instance@ResourceMgr@@SAAAV1@XZ 5590d0e9fb60c3ec
 ?InvalidateChildren@UIWindow@@QAEXXZ b189a59121d1aa96
 ?IsHoverOnWindow01C8Button@UIWindowMgr@@QAE_NXZ e1b0c9247dbf9140
@@ -41,7 +42,7 @@
 ?StringFormat@@YAHPADIIPBDZZ 6625f176c01e5647
 ?Text@UIEditCtrl@@QAEPBDXZ 732e8d2572078e9d
 ?TextColor@UIEditCtrl@@QAEXHHHI@Z 57eb64d8a1d14ecb
-# source f90eb6d483b52e65
+# source c051051600791cbd
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0ABH$$Z$$V@?$pair@$$CBHUGuildPositionEntry@@@std@@QAE@Upiecewise_construct_t@1@V?$tuple@ABH@1@V?$tuple@$$V@1@@Z d725b9fc1095ce7e
 @ ??$?0ABH$0A@@?$tuple@ABH@std@@QAE@ABH@Z e8f6a3b3591e8dbb
@@ -57,6 +58,7 @@
 @ ??$?HDU?$char_traits@D@std@@V?$allocator@D@1@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@$$QAV10@ABV10@@Z ce61d907fdd1a160
 @ ??$?RABHABH@?$less@X@std@@QBE_NABH0@Z dd51f0b13ec12c82
 @ ??$Address@P6APBDH@Z@ro@@YAPAXP6APBDH@Z@Z 93e56a5b52f24625
+@ ??$Address@P6A_NXZ@ro@@YAPAXP6A_NXZ@Z 93e56a5b52f24625
 @ ??$Address@P8CGameActor@@AEXPAVCGameObject@@_J111111@Z@ro@@YAPAXP8CGameActor@@AEXPAVCGameObject@@_J111111@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CGameMode@@AEHHHHHH@Z@ro@@YAPAXP8CGameMode@@AEHHHHHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8ITEM_INFO@@BE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@Z@ro@@YAPAXP8ITEM_INFO@@BE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@Z@Z 93e56a5b52f24625
@@ -75,6 +77,7 @@
 @ ??$Address@P8UIWindowMgr@@AE_NHH@Z@ro@@YAPAXP8UIWindowMgr@@AE_NHH@Z@Z 93e56a5b52f24625
 @ ??$Address@P8UIWindowMgr@@AE_NHHH@Z@ro@@YAPAXP8UIWindowMgr@@AE_NHHH@Z@Z 93e56a5b52f24625
 @ ??$Hook@P6APBDH@ZP6APBDH@Z@ro@@YA_NPBURoHostApi@@P6APBDH@Z1AAP6APBDH@ZPBD@Z bf1e15ab2fb76d08
+@ ??$Hook@P6A_NXZP6A_NXZ@ro@@YA_NPBURoHostApi@@P6A_NXZ1AAP6A_NXZPBD@Z bf1e15ab2fb76d08
 @ ??$_Allocate@$07U_Default_allocate_traits@std@@$0A@@std@@YAPAXI@Z 792ccef319c22ac1
 @ ??$_Allocate_manually_vector_aligned@U_Default_allocate_traits@std@@@std@@YAPAXI@Z bdedce37a59133e9
 @ ??$_Construct_in_place@PADAAPAD@std@@YAXAAPAD0@Z 074ae1766f7197f8
@@ -324,7 +327,7 @@
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _RoPlugin_Init cba8982437a7d7ca
+@ _RoPlugin_Init cfc61b1dd986b9c7
 @ _wmemcpy 5bcc5c06d718b520
 @ static:??$Hook@P8ITEM_INFO@@BE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@ZP8ItemInfoHook@?A@@BE?AV23@E@Z@ro@@YA_NPBURoHostApi@@P8ITEM_INFO@@BE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@ZP8ItemInfoHook@?A@@BE?AV34@E@ZAAP82@BE?AV34@E@ZPBD@Z bf1e15ab2fb76d08
 @ static:??$Hook@P8UIGuildMemberManageWnd@@AE_NAAUMember@GuildInfo@@AAHH@ZP8GuildMemberHook@?A@@AE_N01H@Z@ro@@YA_NPBURoHostApi@@P8UIGuildMemberManageWnd@@AE_NAAUMember@GuildInfo@@AAHH@ZP8GuildMemberHook@?A@@AE_N12H@ZAAP82@AE_N12H@ZPBD@Z bf1e15ab2fb76d08
@@ -355,6 +358,7 @@
 @ static:?DisplayNameDetour@ItemInfoHook@?A@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@Z 18cdb8861bfb78e0
 @ static:?DrawMemberDetour@GuildMemberHook@?A@@QAE_NAAUMember@GuildInfo@@AAHH@Z 01b31d488b893168
 @ static:?EscHandledEarlier@WindowMgrHook@?A@@QAE_NXZ 48b40130e7362c49
+@ static:?InitializeEmotionsDetour@?A@@YA_NXZ 3b1003392f835a8d
 @ static:?LookupMessageDetour@?A@@YAPBDH@Z 4cea7fd22e1c2191
 @ static:?MaximumLevel@?A@@YAHXZ 1110fd1431e4a5bc
 @ static:?MinimumLevel@?A@@YAHXZ ffadf610fc949c68

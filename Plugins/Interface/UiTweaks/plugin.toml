@@ -1,6 +1,6 @@
 name = "UiTweaks"
 category = "Interface"
-version = "1.5.0"
+version = "1.6.0"
 description = "Adjusts small UI rules: RoDEx tax per item, guild exp donation limit, adventurer agency level range, English hotkey arrows and identified MVP drop names, a blank guild last login for members never seen, Esc closing the NPC cutin, AltGr characters in chat and a higher vending price limit."
 libs = ["user32.lib"]
 
@@ -62,8 +62,8 @@ default = false
 [settings.ChatAltGr]
 type = "bool"
 label = "AltGr characters in chat"
-description = "Characters typed with AltGr (Ctrl+Alt), such as @ on many keyboard layouts, reach the chat box instead of being swallowed by a hotkey."
-default = false
+description = "Characters typed with AltGr (Ctrl+Alt), such as @ on many keyboard layouts, reach the chat box instead of being swallowed by a hotkey. On by default."
+default = true
 
 [settings.VendingLimit]
 type = "int"
@@ -84,3 +84,11 @@ type = "string"
 label = "Skill shout ending"
 description = "What a monster or player says after a skill name when casting it; the game uses \" !!\" (with a leading space)."
 default = " !!"
+
+[settings.EmoteCoin]
+type = "int"
+label = "Emote pack currency item"
+description = "Item ID paid to buy an emote pack; the game uses 6909 (Nyangvine Fruit). The server must charge the same item."
+default = 6909
+min = 1
+max = 2147483647
