@@ -94,6 +94,9 @@ python scripts/build.py --no-exe --install <client> --exe-name Ragexe.exe --tool
   Interface, Login, Network, System, Window. A category with one plugin is a sign the plugin is the category.
 - **Players read `description`, `label` and setting descriptions** in the manager: plain English, what it does, the
   game's own value. No patch names (WARP, kit), no implementation details. Code comments may name origins.
+- **The manager translates those texts** (es, pt-BR, pt-PT). After changing one, run `python scripts/plugin_texts.py`
+  and translate the lines it reports in `tools/plugin-manager/crates/ro-plugins/lang/plugins/<code>.lang`; until then
+  the build warns and players see the English.
 - **Defaults keep the game's behaviour**, unless the change is what nearly everyone wants (a setting that's "on" by
   default must say so in its description).
 - **Enums explain each choice in `[settings.<Key>.choices]`**: `<value> = { label = "…", description = "…" }`, a

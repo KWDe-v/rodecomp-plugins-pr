@@ -12,7 +12,8 @@ plugin's current English equals the snapshot's, so a changed text shows in Engli
 
     python scripts/plugin_texts.py          rewrite en.lang from the plugin.toml files and drop the translations
                                             whose English changed or whose text is gone (they are reported)
-    python scripts/plugin_texts.py --check  exit 1 when en.lang is out of date (nothing is written)
+    python scripts/plugin_texts.py --check  exit 1 when en.lang is out of date or a language lacks a text (nothing
+                                            is written); build.py prints the same as a warning
 """
 import re
 import sys
@@ -89,18 +90,34 @@ def render(entries: list[tuple[str, str, str]], texts: dict[str, str], header: s
     return "\n".join(lines) + "\n"
 
 
+def problems() -> list[str]:
+    """What is out of step, one line each: an outdated snapshot, a language missing texts. Empty when all is current."""
+    entries = english()
+    new = {key: text for _, key, text in entries}
+    snapshot = render(entries, new, HEADER.format(what="in English", how="the snapshot the translations follow."))
+    if (ENGLISH.read_text(encoding="utf-8") if ENGLISH.is_file() else "") != snapshot:
+        return [f"{ENGLISH.relative_to(ROOT)} is out of date: run python scripts/plugin_texts.py"]
+    found = []
+    for path in sorted(LANG.glob("*.lang")):
+        if path != ENGLISH:
+            missing = [key for key in new if key not in read(path)]
+            if missing:
+                found.append(f"{path.name}: {len(missing)} plugin text(s) to translate, e.g. {', '.join(missing[:3])}")
+    return found
+
+
 def main() -> int:
+    if "--check" in sys.argv:
+        found = problems()
+        for line in found:
+            print(line)
+        if not found:
+            print("plugin texts: up to date")
+        return 1 if found else 0
     entries = english()
     new = {key: text for _, key, text in entries}
     old = read(ENGLISH)
     snapshot = render(entries, new, HEADER.format(what="in English", how="the snapshot the translations follow."))
-    if "--check" in sys.argv:
-        current = ENGLISH.read_text(encoding="utf-8") if ENGLISH.is_file() else ""
-        if current != snapshot:
-            print(f"{ENGLISH.relative_to(ROOT)} is out of date: run python scripts/plugin_texts.py")
-            return 1
-        print("plugin texts: up to date")
-        return 0
     ENGLISH.write_text(snapshot, encoding="utf-8", newline="\n")
     for path in sorted(LANG.glob("*.lang")):
         if path == ENGLISH:

@@ -37,6 +37,9 @@ compiles with a hash of its sources. Each build prints a warning per exe functio
 its sources are unchanged, i.e. a rodecomp header changed under it. Then it rewrites the lock, so git shows the change.
 --strict exits non-zero after the build if any plugin had such a warning.
 
+Plugin texts: the plugin manager shows the plugins' own texts translated (scripts/plugin_texts.py). Each build warns
+when that translation table is out of step with the plugin.toml files; it never fails the build.
+
     python scripts/build.py                       # everything into build/
     python scripts/build.py --no-exe              # reuse rodecomp/build/exe/Ragexe.exe
     python scripts/build.py --install DIR         # also copy exe, host and plugins into DIR
@@ -60,6 +63,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import plugin_exe
+import plugin_texts
 import plugin_toml
 import relsig
 import semver
@@ -623,8 +627,10 @@ def main():
         print(f"installed into {target}")
     if warned:
         print(f"warning: exe functions or compiled plugin code changed for {', '.join(warned)}: review them")
-        if args.strict:
-            sys.exit(f"--strict: {len(warned)} plugin(s) changed under rodecomp; their relsig.lock is kept")
+    for line in plugin_texts.problems():
+        print(f"warning: plugin texts: {line}")
+    if warned and args.strict:
+        sys.exit(f"--strict: {len(warned)} plugin(s) changed under rodecomp; their relsig.lock is kept")
 
 
 if __name__ == "__main__":
