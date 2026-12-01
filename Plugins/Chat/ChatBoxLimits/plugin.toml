@@ -1,6 +1,6 @@
 name = "ChatBoxLimits"
 category = "Chat"
-version = "1.0.0"
+version = "1.1.0"
 description = "Raises the 70-character limit of the chat, chat room and whisper input boxes, and the 2052-byte limit of NPC dialog text. 70 and 2052 keep the game's limits."
 
 [settings.ChatBox]
@@ -26,6 +26,14 @@ description = "Maximum characters in a whisper window's input box; the game uses
 default = 70
 min = 1
 max = 255
+
+[settings.NpcInputBox]
+type = "int"
+label = "NPC input box length"
+description = "Maximum characters in the box NPCs open to ask for text (megaphones, names); the game uses 70."
+default = 70
+min = 1
+max = 361
 
 [settings.NpcDialog]
 type = "int"

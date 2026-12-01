@@ -170,6 +170,8 @@ ChatBoxLimits.ChatRoomBox.label=Chat room box length
 ChatBoxLimits.ChatRoomBox.description=Maximum characters in the chat room input box; the game uses 70.
 ChatBoxLimits.WhisperBox.label=Whisper box length
 ChatBoxLimits.WhisperBox.description=Maximum characters in a whisper window's input box; the game uses 70.
+ChatBoxLimits.NpcInputBox.label=NPC input box length
+ChatBoxLimits.NpcInputBox.description=Maximum characters in the box NPCs open to ask for text (megaphones, names); the game uses 70.
 ChatBoxLimits.NpcDialog.label=NPC dialog text size
 ChatBoxLimits.NpcDialog.description=Largest NPC dialog text (ZC_SAY_DIALOG / ZC_SAY_DIALOG2) shown, in bytes; the game's buffer holds 2052 and longer text overflows it.
 

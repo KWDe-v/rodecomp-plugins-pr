@@ -2,6 +2,9 @@
 // - ChatBox / ChatRoomBox / WhisperBox: the virtual OnCreate of UINewChatWnd, UIChatRoomWnd and UIWhisperWnd runs, then
 //   sets the created input edit's maximum (the game sets 70). The 255 cap fits the 256-byte buffers the chat room and
 //   whisper windows copy the line into.
+// - NpcInputBox: UINpcTextEditDialogWnd::OnCreate (the NPC text input: megaphones, input() scripts) sets 70 the same
+//   way and is handled the same way. CGameMode::SendNpcInputText copies the text into a 0x16A-byte buffer, hence the
+//   361 cap (NEMO ExtendNpcTextEditBox).
 // - NpcDialog: CGameMode::ProcessIncomingPackets copies ZC_SAY_DIALOG / ZC_SAY_DIALOG2 text into a 0x803-byte stack
 //   buffer, inlined in its packet switch. CConnection::ReadPacket(output, bytes, lengths), which only that loop calls,
 //   runs; for a say-dialog packet whose text does not fit the game's buffer (and fits NpcDialog) the detour does that
@@ -19,6 +22,7 @@
 #include "UI/Chat/UIChatRoomWnd.h"
 #include "UI/Chat/UINewChatWnd.h"
 #include "UI/Chat/UIWhisperWnd.h"
+#include "UI/Dialogs/UINpcEditDialogWnd.h"
 #include "UI/Edit/UIEditCtrl.h"
 #include "UI/Window/UIEnums.h"
 #include "UI/Window/UIWindowMgr.h"
@@ -59,6 +63,18 @@ namespace {
       (this->*g_chatRoomOnCreate)(width, height);
       if (this->edit) {
         this->edit->maximum = g_chatRoomBox;
+      }
+    }
+  };
+
+  int g_npcInputBox = kGameBox;
+  void (UINpcTextEditDialogWnd::*g_npcInputOnCreate)(int, int);
+
+  struct NpcInputHook : UINpcTextEditDialogWnd {
+    void OnCreateDetour(int width, int height) {
+      (this->*g_npcInputOnCreate)(width, height);
+      if (this->edit) {
+        this->edit->maximum = g_npcInputBox;
       }
     }
   };
@@ -144,6 +160,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_chatBox = static_cast<int>(host->SettingInt(kName, "ChatBox"));
   g_chatRoomBox = static_cast<int>(host->SettingInt(kName, "ChatRoomBox"));
   g_whisperBox = static_cast<int>(host->SettingInt(kName, "WhisperBox"));
+  g_npcInputBox = static_cast<int>(host->SettingInt(kName, "NpcInputBox"));
+  const bool npcInput = g_npcInputBox != kGameBox;
   // NpcDialog is WARP's stack size: 2052 is the game's 0x803-byte buffer (terminator included) plus one.
   g_dialog = static_cast<unsigned>(host->SettingInt(kName, "NpcDialog")) - 1;
   if (g_dialog < kGameDialog) {
@@ -153,7 +171,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool chatRoom = g_chatRoomBox != kGameBox;
   const bool whisper = g_whisperBox != kGameBox;
   const bool dialog = g_dialog != kGameDialog;
-  if (!chat && !chatRoom && !whisper && !dialog) {
+  if (!chat && !chatRoom && !whisper && !npcInput && !dialog) {
     host->Log("%s: every limit is the game's, nothing to do", kName);
     return true;
   }
@@ -163,6 +181,8 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
                                        g_chatRoomOnCreate, kName)) &&
          (!whisper || ro::HookVirtual(host, "?OnCreate@UIWhisperWnd@@UAEXHH@Z", &WhisperHook::OnCreateDetour,
                                       g_whisperOnCreate, kName)) &&
+         (!npcInput || ro::HookVirtual(host, "?OnCreate@UINpcTextEditDialogWnd@@UAEXHH@Z", &NpcInputHook::OnCreateDetour,
+                                       g_npcInputOnCreate, kName)) &&
          (!dialog || ro::Hook(host, static_cast<bool (CConnection::*)(void*, unsigned short*, const PacketLengths&)>(
                                         &CConnection::ReadPacket),
                               &ConnectionHook::ReadPacketDetour, g_readPacket, kName));
