@@ -1,6 +1,6 @@
 name = "InventoryWindow"
 category = "Interface"
-version = "1.0.1"
+version = "1.0.2"
 description = "Raises the inventory window's resize limit and the accepted inventory expansion."
 
 [settings.MaxWidth]
@@ -22,7 +22,7 @@ max = 2048
 [settings.ExpandLimit]
 type = "int"
 label = "Inventory expansion limit"
-description = "Largest extra-slot count accepted from the server (ZC_EXTEND_BODYITEM_SIZE in game); the game's is 100."
+description = "Largest extra-slot count accepted from the server (ZC_EXTEND_BODYITEM_SIZE, in game and at character select); the game's is 100."
 default = 100
 min = 100
 max = 32767
