@@ -145,6 +145,8 @@ CompanionSkills.PlayerSkills.description=IsSupportSkill, the client's list of sk
 CustomHomunculi.description=Homunculus ids from 6001 up to MaxId get their sprite names from the jobName Lua's ReqJobName, like monsters, and count as homunculi/mercenaries, and load their sprites from the homun folder, so custom homunculus types work.
 CustomHomunculi.MaxId.label=Highest homunculus id
 CustomHomunculi.MaxId.description=Last id read from ReqJobName and accepted as a homunculus.
+
+# CustomJobs
 CustomJobs.description=Lets a server add its own player jobs, defined in Lua files (Lua Files\\JobInfo: PCIds, PCPaths, PCPals, PCHands, PCImfs, PCNames, PCFuncs): their names, body, shield and weapon sprites, head positions, dye palettes and baby size. The same files can also rename official jobs.
 CustomJobs.Enabled.label=Custom jobs
 CustomJobs.Enabled.description=Reads the job files and applies them. Off: only the game's own jobs.
@@ -155,6 +157,8 @@ CustomJobs.HideLoadFailures.description=Stops the "Resource File Loading fail" l
 CustomShields.description=Shield sprite types come from Lua (Lua Files\\DataInfo\\ShieldTable and ShieldTable_F, which define ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) instead of the four built-in types.
 CustomShields.ShieldOnTop.label=Shield drawn on top
 CustomShields.ShieldOnTop.description=Draws the shield in front of the character's other sprites (body, hair, headgear, garment).
+
+# NameColors
 NameColors.description=Colours player text by the font value (1 to 9) the server gives each character with the @font command: the name shown under the character, the chat bubble over its head, or both. Font 0 keeps the game's colours.
 NameColors.Scope.label=Coloured text
 NameColors.Scope.Off.label=Off
