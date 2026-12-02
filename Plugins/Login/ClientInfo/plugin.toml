@@ -1,6 +1,6 @@
 name = "ClientInfo"
 category = "Login"
-version = "1.3.1"
+version = "1.4.0"
 description = "Reads clientinfo.xml at start-up instead of Gravity's built-in kRO configuration: server address and port, langtype as the service type, GM (admin and yellow) lists, loading screens, and a list of up to 8 servers to pick from; plus the login tweaks that go with it. The file is opened like any client file, so Data/CustomPaths' ClientInfo setting renames it."
 libs = ["ws2_32.lib"]
 
@@ -9,6 +9,18 @@ type = "bool"
 label = "Server list on Cancel"
 description = "With two or more <connection> entries, Cancel in the login window opens a list of them (display name, ^RRGGBB colours, <balloon> tooltip); picking one loads that entry (address, port, langtype, GM lists, loading screens) and returns to the login window. A char-server list of 0 or more than 8 servers is replaced by this list too."
 default = true
+
+[settings.ServerListFirst]
+type = "bool"
+label = "Server list before login"
+description = "With two or more <connection> entries, the list of servers opens before the ID/password window the first time it would appear, and logging in uses the address and port of the server you picked. Skipped when clientinfo.xml has <hideaccountlist> or the launcher passed the login on the command line."
+default = false
+
+[settings.LoginCancelButton]
+type = "bool"
+label = "Cancel button in the login window"
+description = "With two or more <connection> entries, the login window gets a Cancel button next to \"Make account\" that goes back to the list of servers. It reuses the look of the \"Make account\" button."
+default = false
 
 [settings.QuitPrompt]
 type = "bool"
@@ -27,6 +39,12 @@ type = "bool"
 label = "Always send the login packet"
 description = "Langtypes 0, 12 and 18 send the normal account login packet instead of Gravity's single-sign-on packet; without it login fails on those langtypes."
 default = true
+
+[settings.SsoLogin]
+type = "bool"
+label = "Always send the single-sign-on login packet"
+description = "Every langtype logs in with the single-sign-on packet (0x825) instead of the normal account login packet, for servers that expect it. This is the opposite of \"Always send the login packet\" and wins over it when both are on. With \"Send the login password as the SSO token\" the typed password is sent as the token when the server gave none."
+default = false
 
 [settings.SsoTokenPassword]
 type = "bool"

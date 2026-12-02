@@ -1,7 +1,7 @@
 name = "ExpBars"
 category = "Interface"
-version = "1.0.0"
-description = "Basic Info window experience bars: per-job max levels deciding when a bar is hidden, and the experience numbers drawn on the bars."
+version = "1.1.0"
+description = "Experience bars: per-job max levels deciding when a Basic Info bar is hidden, the experience numbers drawn on those bars, and an optional full-width bar at the bottom of the screen."
 
 [settings.Limits]
 type = "list"
@@ -21,5 +21,43 @@ type = "int"
 label = "Number colour"
 description = "Colour of the numbers as 0xBBGGRR; 255 is red."
 default = 255
+min = 0
+max = 16777215
+
+[settings.BottomBar]
+type = "bool"
+label = "Bottom experience bar"
+description = "Draws a full-width base and job experience bar along the bottom of the screen: base fills leftwards and job rightwards from the middle, with the experience and percentage (or MAX) above each half. Hidden when both levels are maxed."
+default = false
+
+[settings.BottomBarHeight]
+type = "int"
+label = "Bottom bar height"
+description = "Height of the bottom bar in pixels."
+default = 10
+min = 3
+max = 40
+
+[settings.BottomBarBaseColor]
+type = "int"
+label = "Base fill colour"
+description = "Colour of the base experience fill as 0xBBGGRR; the default is orange."
+default = 44543
+min = 0
+max = 16777215
+
+[settings.BottomBarJobColor]
+type = "int"
+label = "Job fill colour"
+description = "Colour of the job experience fill as 0xBBGGRR; the default is blue."
+default = 16759635
+min = 0
+max = 16777215
+
+[settings.BottomBarTrackColor]
+type = "int"
+label = "Track colour"
+description = "Colour of the empty part of the bottom bar as 0xBBGGRR; the default is dark blue-grey."
+default = 5453619
 min = 0
 max = 16777215

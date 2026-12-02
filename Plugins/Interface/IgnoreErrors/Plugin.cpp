@@ -15,6 +15,11 @@
 //   CFile::OpenWrite and ImportWorldGround, which nothing calls in this source.
 // - Palette: ShowErrorDialog(const char*, UINT), the overload CPaletteRes::Load calls when a palette file is missing:
 //   that one message is logged and 0 returned, with no render system preparation.
+// - EntryQueue: CTableMng::ReadEntryQueueXls / ReadEntryQueueBinary (inlined, no exported symbol) show
+//   "Data\Table\EntryQueue.xls Load Fail" / "Data\Table\EntryQueue.bex" with the caption "Load Failed" through
+//   MessageBoxA. As AGENTS.md allows for inlined sites, user32!MessageBoxA is hooked: a call from the exe whose caption
+//   is "Load Failed" and whose text names EntryQueue is logged and answered IDOK; every other call passes through
+//   (WARP IgnoreEntryQueueErr).
 // Overlap: Palette and Resource share one ShowErrorDialog(const char*, UINT) detour, installed when either is on.
 // Resource on suppresses every text; else Palette suppresses the "CPaletteRes :: Cannot find File : " texts; any other
 // text reaches the original. The std::string overload is hooked only when Resource is on.
@@ -44,6 +49,8 @@ extern "C" {
 #include <cstring>
 #include <string>
 #include <windows.h>
+
+#include <intrin.h>
 
 namespace {
   constexpr const char* kName = "IgnoreErrors";
@@ -266,6 +273,26 @@ namespace {
   }
 }
 
+namespace {
+  decltype(&::MessageBoxA) g_messageBox;
+
+  bool CalledByExe(const void* returnAddress) {
+    HMODULE module = nullptr;
+    return GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                              static_cast<const char*>(returnAddress), &module) &&
+           module == GetModuleHandleA(nullptr);
+  }
+
+  int WINAPI EntryQueueMessageBox(HWND window, LPCSTR text, LPCSTR caption, UINT type) {
+    if (caption != nullptr && text != nullptr && std::strcmp(caption, "Load Failed") == 0 &&
+        std::strstr(text, "EntryQueue") != nullptr && CalledByExe(_ReturnAddress())) {
+      OutputDebugStringA((std::string("IgnoreErrors: ") + text + " (Load Failed), ignored").c_str());
+      return IDOK;
+    }
+    return g_messageBox(window, text, caption, type);
+  }
+}
+
 RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (host->version < 6) {
     host->Log("%s: needs RoPluginHost API 6 for settings, found %u", kName, host->version);
@@ -275,10 +302,12 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   const bool quest = host->SettingBool(kName, "Quest");
   const bool palette = host->SettingBool(kName, "Palette");
   g_resource = host->SettingBool(kName, "Resource");
-  if (!lua && !quest && !palette && !g_resource) {
-    host->Log("%s: Lua, Palette, Quest and Resource are all off, nothing to do", kName);
+  const bool entryQueue = host->SettingBool(kName, "EntryQueue");
+  if (!lua && !quest && !palette && !g_resource && !entryQueue) {
+    host->Log("%s: every setting is off, nothing to do", kName);
     return true;
   }
   // The text detour runs with Resource off only when Palette is on, so it needs no Palette flag.
-  return (!lua || HookLua(host)) && (!quest || HookQuest(host)) && (!(palette || g_resource) || HookErrorDialog(host));
+  return (!lua || HookLua(host)) && (!quest || HookQuest(host)) && (!(palette || g_resource) || HookErrorDialog(host)) &&
+         (!entryQueue || ro::HookSystem(host, "user32.dll", "MessageBoxA", &EntryQueueMessageBox, g_messageBox, kName));
 }

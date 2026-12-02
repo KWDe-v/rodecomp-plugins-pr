@@ -14,9 +14,18 @@
 // - C (ServerList): with two or more <connection> entries, CLoginMode::SendMsg turns LMM_GOTOSELECTACCOUNT (the login
 //   window's Cancel; argument2 201 still quits) into state 6 with the clientinfo list; CLoginMode::OnChangeState(6)
 //   fills serverList from up to 8 <connection> entries (name from <display> else <address>, ^RRGGBB stripped) when
-//   that list was asked for or the char-server list has no 1..8 entries, as the kit did, then sets each <balloon> on
-//   the list box after the original. LMM_SELECTSVR on that list applies the chosen connection and returns to the
-//   login window (state 3). While OnChangeState(4) runs, CConnection::Connect gets the clientinfo address, domain and
+//   that list was asked for or (ServerList only) the char-server list has no 1..8 entries, as the kit did, then sets
+//   each <balloon> on the list box after the original. LMM_SELECTSVR on that list applies the chosen connection and
+//   returns to the login window (state 3).
+// - ServerListFirst (WARP RestoreServiceSelect): the first OnChangeState(3) of the session, with two or more
+//   connections, no <hideaccountlist> and no launcher password on the command line, becomes state 6 with that list,
+//   so the server is picked before the ID/password window; picking one then opens the login window as above.
+// - LoginCancelButton (WARP ShowCancelBtn): after UILoginWnd::OnCreate, with two or more connections, adds an
+//   ID_CANCEL button under the Login button. WARP moved the exe's own btn_intro_b Cancel button; this client's login
+//   window has none and never loads btn_intro_b, so it reuses the window's bt_join_normal/over/press bitmaps (those of
+//   "Make account") with MSI_CANCEL as text. UILoginWnd::SendMsg turns ID_CANCEL into LMM_GOTOSELECTACCOUNT, which
+//   opens the clientinfo list as in C.
+// - While OnChangeState(4) runs, CConnection::Connect gets the clientinfo address, domain and
 //   port instead of kRO's. Connect only resolves a host name in overrideAddress, and only as "host:port" (otherwise it
 //   passes the text to inet_addr), so the detour always writes "<domain or address>:<port>" there: a host name in
 //   <address> or a <domain> without a port then connects too (WARP AllowHostnameAddress).
@@ -27,8 +36,12 @@
 //   0xC0E and the ban notice), so it is set to 0x80000000 instead of the langtype.
 // - Y (AlwaysSendLogin): OnChangeState(4) skips the 0x64 packet for service types 0, 12 and 18 right after
 //   SendExecutableDigest. That detour hides the type (g_serviceType = -1 takes the plain-password path) until
-//   CConnection::Send of the 0x64 packet, which gets the client type of the real service type; the type is restored
-//   there or when OnChangeState returns.
+//   CConnection::Send of the 0x64 packet, whose client type GetClientType then recomputes with the real service
+//   type; the type is restored there or when OnChangeState returns.
+// - SsoLogin (WARP UseSSOLogin): the reverse of Y, and it wins over it when both are on: the same detour shows every
+//   other service type as 0 so OnChangeState(4) sends the SSO packet 0x825 (the launcher-password 0xC0E path is
+//   left alone), and CConnection::Send fixes that packet's client type. With SsoTokenPassword and no token from the
+//   server, m_loginErrorText (the token 0x825 sends) holds the typed password for that one packet.
 // - SsoTokenPassword: rAthena's TC_RESULT supplies the literal "token" as the SSO token (TC_RESULT unknown2, error 0),
 //   but logclif_parse_reqauth_sso compares that token to the account password, so login fails with "invalid password".
 //   The LOGIN_ERROR_CONNECT_ACCOUNT_SERVER case of ReceiveLoginErrorDetail/ReceiveLoginError copies the token into
@@ -56,7 +69,9 @@
 #include "Network/Packets/PacketId.h"
 #include "Resource/MSGSTRINGID.h"
 #include "Resource/Xml/XmlNode.h"
+#include "UI/Buttons/UIBmpTextButton.h"
 #include "UI/Buttons/UIButton.h"
+#include "UI/Login/UILoginWnd.h"
 #include "UI/Lists/UIListBox.h"
 #include "UI/Login/UISelectServerWnd.h"
 #include "UI/StylingShop/UIStylingShopWnd.h"
@@ -105,8 +120,12 @@ namespace {
 
   const RoHostApi* g_host;
   bool g_serverList;
+  bool g_serverListFirst;
+  bool g_cancelButton;
   bool g_versionFlag;
   bool g_ssoTokenPassword;
+  bool g_alwaysSendLogin;
+  bool g_ssoLogin;
 
   XmlDocument* g_document;
   XmlNode* g_root;
@@ -120,6 +139,8 @@ namespace {
   bool g_listRequested;
   bool g_listShown;
   bool g_accountLogin;
+  bool g_listOffered;
+  bool g_tokenFilled;
   int g_hiddenServiceType = kNoServiceType;
 
   decltype(&InitializeServiceStrings) g_initializeServiceStrings;
@@ -357,23 +378,7 @@ namespace {
     return count;
   }
 
-  // GetClientType for service types 0, 12 and 18, which OnChangeState(4) asks while g_serviceType is hidden.
-  int ClientType(int serviceType) {
-    if (g_serviceMode == ServerSakray) {
-      return serviceType == ServiceBrazil ? 22 : 2;
-    }
-    if (g_serviceMode == ServerPk) {
-      return 0;
-    }
-    switch (serviceType) {
-    case ServiceBrazil:
-      return 22;
-    case ServiceFrance:
-      return 31;
-    default:
-      return 0;
-    }
-  }
+  void (UILoginWnd::*g_loginWndOnCreate)(int, int);
 
   void RestoreServiceType() {
     if (g_hiddenServiceType != kNoServiceType) {
@@ -387,7 +392,7 @@ namespace {
       if (event == LMM_SET_STATE_GET_EMAIL_ADDRESS && argument1 == LOGIN_STATE_CONNECT_AGENCY && g_hasAddress) {
         argument1 = LOGIN_STATE_CONNECT_ACCOUNT_SERVER;
       }
-      if (g_serverList) {
+      if (g_serverList || g_serverListFirst || g_cancelButton) {
         if (event == LMM_GOTOSELECTACCOUNT && argument2 != 201 && ConnectionCount() >= 2) {
           g_listRequested = true;
           this->pendingCursorType = kSelectServerState;
@@ -408,14 +413,25 @@ namespace {
     }
 
     void OnChangeStateDetour(int value) {
-      g_listShown = value == kSelectServerState && g_serverList &&
-                    (g_listRequested || this->serverCount < 1 || this->serverCount > kMaxServers) &&
+      if (value == kLoginWindowState && g_serverListFirst && !g_listOffered && !g_hideAccountList &&
+          !g_session.m_launchPassCommandLine && ConnectionCount() >= 2) {
+        g_listOffered = true;
+        g_listRequested = true;
+        value = kSelectServerState;
+        this->cursorType = value;
+      }
+      g_listShown = value == kSelectServerState &&
+                    (g_listRequested || (g_serverList && (this->serverCount < 1 || this->serverCount > kMaxServers))) &&
                     FillServerList(this) != 0;
       g_listRequested = false;
       g_accountLogin = value == kAccountLoginState;
       (this->*g_onChangeState)(value);
       g_accountLogin = false;
       RestoreServiceType();
+      if (g_tokenFilled) {
+        g_tokenFilled = false;
+        std::memset(g_session.m_loginErrorText, 0, sizeof(g_session.m_loginErrorText));
+      }
       if (!g_listShown) {
         return;
       }
@@ -425,11 +441,32 @@ namespace {
       }
     }
 
+    // AlwaysSendLogin hides service types 0, 12 and 18 (-1 takes the 0x64 branch); SsoLogin shows every other type as
+    // 0 (the 0x825 branch unless the launcher passed a password). SendDetour restores the type.
     void SendExecutableDigestDetour() {
       (this->*g_sendExecutableDigest)();
-      if (g_accountLogin && (g_serviceType == ServiceKorea || g_serviceType == ServiceBrazil || g_serviceType == ServiceFrance)) {
+      if (!g_accountLogin) {
+        return;
+      }
+      const bool ssoType = g_serviceType == ServiceKorea || g_serviceType == ServiceBrazil || g_serviceType == ServiceFrance;
+      if (!g_ssoLogin) {
+        if (ssoType) {
+          g_hiddenServiceType = g_serviceType;
+          g_serviceType = kNoServiceType;
+        }
+        return;
+      }
+      if (g_session.m_launchPassCommandLine) {
+        return;
+      }
+      if (!ssoType) {
         g_hiddenServiceType = g_serviceType;
-        g_serviceType = kNoServiceType;
+        g_serviceType = ServiceKorea;
+      }
+      // 0x825 sends m_loginErrorText as the token; without one from the server, the typed password stands in for it.
+      if (g_ssoTokenPassword && g_session.m_loginErrorText[0] == '\0') {
+        std::strncpy(g_session.m_loginErrorText, this->m_password, sizeof(g_session.m_loginErrorText) - 1);
+        g_tokenFilled = true;
       }
     }
 
@@ -476,15 +513,44 @@ namespace {
       return (this->*g_connect)(redirected);
     }
 
+    // The hidden login packet (0x64 or 0x825) gets the client type of the real service type.
     bool SendDetour(int bytes, const void* data) {
-      if (g_hiddenServiceType == kNoServiceType || bytes < 0x37 || *static_cast<const std::int16_t*>(data) != ID_CA_LOGIN) {
+      if (g_hiddenServiceType == kNoServiceType || bytes < 2) {
         return (this->*g_send)(bytes, data);
       }
-      unsigned char packet[0x37];
-      std::memcpy(packet, data, sizeof(packet));
-      packet[0x36] = static_cast<unsigned char>(ClientType(g_hiddenServiceType));
+      const std::int16_t id = *static_cast<const std::int16_t*>(data);
+      const int offset = id == ID_CA_LOGIN ? 0x36 : id == ID_CA_SSO_LOGIN_REQ ? 8 : 0;
+      unsigned char packet[0x5C + 500];
+      if (offset == 0 || bytes <= offset || bytes > static_cast<int>(sizeof(packet))) {
+        return (this->*g_send)(bytes, data);
+      }
+      std::memcpy(packet, data, bytes);
       RestoreServiceType();
-      return (this->*g_send)(sizeof(packet), packet);
+      packet[offset] = static_cast<unsigned char>(GetClientType());
+      return (this->*g_send)(bytes, packet);
+    }
+  };
+
+  // LoginCancelButton: a Cancel button (ID_CANCEL, sent to UILoginWnd::SendMsg as UM_COMMAND) third in the bottom row,
+  // after "Opening" (13, 104) and "Make account" (87, 104), drawn with the Make account bitmaps.
+  struct LoginWndHook : UILoginWnd {
+    void OnCreateDetour(int width, int height) {
+      (this->*g_loginWndOnCreate)(width, height);
+      if (ConnectionCount() < 2) {
+        return;
+      }
+      UIBmpTextButton* button = new UIBmpTextButton();
+      button->SetBitmap("유저인터페이스\\login_interface\\bt_join_normal.bmp", 0, 0);
+      button->SetBitmap("유저인터페이스\\login_interface\\bt_join_over.bmp", 1, 0);
+      button->SetBitmap("유저인터페이스\\login_interface\\bt_join_press.bmp", 2, 0);
+      button->SetSize(button->BitmapWidth(), button->BitmapHeight() + 2);
+      button->Move(161, 104);
+      button->SetId(ID_CANCEL);
+      button->SetText(LookupMessage(MSI_CANCEL));
+      for (int state = 0; state < 3; ++state) {
+        button->AddTextStyle(state, 12, 0x313131, 1, 1, -1000, -1000);
+      }
+      this->AddChild(button);
     }
   };
 
@@ -542,8 +608,12 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     return false;
   }
   g_serverList = host->SettingBool(kName, "ServerList");
+  g_serverListFirst = host->SettingBool(kName, "ServerListFirst");
+  g_cancelButton = host->SettingBool(kName, "LoginCancelButton");
   g_versionFlag = host->SettingBool(kName, "LoginVersionFlag");
-  const bool alwaysSendLogin = host->SettingBool(kName, "AlwaysSendLogin");
+  g_ssoLogin = host->SettingBool(kName, "SsoLogin");
+  // SsoLogin is the reverse of AlwaysSendLogin and wins when both are on.
+  const bool alwaysSendLogin = host->SettingBool(kName, "AlwaysSendLogin") && !g_ssoLogin;
   g_ssoTokenPassword = host->SettingBool(kName, "SsoTokenPassword");
   const bool quitPrompt = host->SettingBool(kName, "QuitPrompt");
 
@@ -553,7 +623,7 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
       !ro::HookVirtual(host, "?Connect@CConnection@@UAE_NABUConnectionEndpoint@@@Z", &ConnectionHook::ConnectDetour, g_connect, kName)) {
     return false;
   }
-  if (alwaysSendLogin &&
+  if ((alwaysSendLogin || g_ssoLogin) &&
       (!ro::Hook(host, &CLoginMode::SendExecutableDigest, &LoginModeHook::SendExecutableDigestDetour, g_sendExecutableDigest, kName) ||
        !ro::Hook(host, &CConnection::Send, &ConnectionHook::SendDetour, g_send, kName))) {
     return false;
@@ -561,6 +631,10 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   if (g_ssoTokenPassword &&
       (!ro::Hook(host, &CLoginMode::ReceiveLoginError, &LoginModeHook::ReceiveLoginErrorDetour, g_receiveLoginError, kName) ||
        !ro::Hook(host, &CLoginMode::ReceiveLoginErrorDetail, &LoginModeHook::ReceiveLoginErrorDetailDetour, g_receiveLoginErrorDetail, kName))) {
+    return false;
+  }
+  if (g_cancelButton &&
+      !ro::HookVirtual(host, "?OnCreate@UILoginWnd@@UAEXHH@Z", &LoginWndHook::OnCreateDetour, g_loginWndOnCreate, kName)) {
     return false;
   }
   if (quitPrompt) {

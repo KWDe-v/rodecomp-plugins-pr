@@ -145,11 +145,44 @@ CompanionSkills.PlayerSkills.description=IsSupportSkill, the client's list of sk
 CustomHomunculi.description=Homunculus ids from 6001 up to MaxId get their sprite names from the jobName Lua's ReqJobName, like monsters, and count as homunculi/mercenaries, and load their sprites from the homun folder, so custom homunculus types work.
 CustomHomunculi.MaxId.label=Highest homunculus id
 CustomHomunculi.MaxId.description=Last id read from ReqJobName and accepted as a homunculus.
+CustomJobs.description=Lets a server add its own player jobs, defined in Lua files (Lua Files\\JobInfo: PCIds, PCPaths, PCPals, PCHands, PCImfs, PCNames, PCFuncs): their names, body, shield and weapon sprites, head positions, dye palettes and baby size. The same files can also rename official jobs.
+CustomJobs.Enabled.label=Custom jobs
+CustomJobs.Enabled.description=Reads the job files and applies them. Off: only the game's own jobs.
+CustomJobs.HideLoadFailures.label=Hide missing-file messages
+CustomJobs.HideLoadFailures.description=Stops the "Resource File Loading fail" lines in chat when a sprite, head position or palette file is missing (for example for a custom job without its own files).
 
 # CustomShields
 CustomShields.description=Shield sprite types come from Lua (Lua Files\\DataInfo\\ShieldTable and ShieldTable_F, which define ShieldNameTable, ShieldMapTable, Max_Shield, ReqShieldName / GetShieldID / ValidateShieldID) instead of the four built-in types.
 CustomShields.ShieldOnTop.label=Shield drawn on top
 CustomShields.ShieldOnTop.description=Draws the shield in front of the character's other sprites (body, hair, headgear, garment).
+NameColors.description=Colours player text by the font value (1 to 9) the server gives each character with the @font command: the name shown under the character, the chat bubble over its head, or both. Font 0 keeps the game's colours.
+NameColors.Scope.label=Coloured text
+NameColors.Scope.Off.label=Off
+NameColors.Scope.Off.description=The game's own colours and chat fonts.
+NameColors.Scope.Both.label=Chat bubble and name
+NameColors.Scope.Both.description=Colours both the chat bubble over the head and the name under the character.
+NameColors.Scope.OverHead.label=Chat bubble only
+NameColors.Scope.OverHead.description=Colours the chat bubble over the head, in the normal font instead of the @font typeface.
+NameColors.Scope.Foot.label=Name only
+NameColors.Scope.Foot.description=Colours the name shown under (or above) the character when you point at it.
+NameColors.Font1.label=Font 1 colour
+NameColors.Font1.description=RRGGBB colour for characters with font 1.
+NameColors.Font2.label=Font 2 colour
+NameColors.Font2.description=RRGGBB colour for characters with font 2.
+NameColors.Font3.label=Font 3 colour
+NameColors.Font3.description=RRGGBB colour for characters with font 3.
+NameColors.Font4.label=Font 4 colour
+NameColors.Font4.description=RRGGBB colour for characters with font 4.
+NameColors.Font5.label=Font 5 colour
+NameColors.Font5.description=RRGGBB colour for characters with font 5.
+NameColors.Font6.label=Font 6 colour
+NameColors.Font6.description=RRGGBB colour for characters with font 6.
+NameColors.Font7.label=Font 7 colour
+NameColors.Font7.description=RRGGBB colour for characters with font 7.
+NameColors.Font8.label=Font 8 colour
+NameColors.Font8.description=RRGGBB colour for characters with font 8.
+NameColors.Font9.label=Font 9 colour
+NameColors.Font9.description=RRGGBB colour for characters with font 9.
 
 # AllianceChatKey
 AllianceChatKey.description=Changes or turns off the symbols that send a chat line to Party (%), Guild ($) or Alliance (#) chat.
@@ -551,13 +584,23 @@ ClickArea.Shift.description=Divides the minimum by 2^Shift: 0 = unchanged, 1 = h
 DisableDoram.description=Disables the Doram race on the character creation screen, as if the server's ExternalSettings MakeableRace.Doram were false.
 
 # ExpBars
-ExpBars.description=Basic Info window experience bars: per-job max levels deciding when a bar is hidden, and the experience numbers drawn on the bars.
+ExpBars.description=Experience bars: per-job max levels deciding when a Basic Info bar is hidden, the experience numbers drawn on those bars, and an optional full-width bar at the bottom of the screen.
 ExpBars.Limits.label=Max levels
 ExpBars.Limits.description=Entries firstJob-lastJob=maxBase,maxJob (or job=maxBase,maxJob): for those job ids the base/job bar is hidden at that level instead of the server's MaxLevelTable value; first match wins.
 ExpBars.ShowNumbers.label=Show experience numbers
 ExpBars.ShowNumbers.description=Draws current / required base and job experience over the bars in the expanded Basic Info window.
 ExpBars.NumberColor.label=Number colour
 ExpBars.NumberColor.description=Colour of the numbers as 0xBBGGRR; 255 is red.
+ExpBars.BottomBar.label=Bottom experience bar
+ExpBars.BottomBar.description=Draws a full-width base and job experience bar along the bottom of the screen: base fills leftwards and job rightwards from the middle, with the experience and percentage (or MAX) above each half. Hidden when both levels are maxed.
+ExpBars.BottomBarHeight.label=Bottom bar height
+ExpBars.BottomBarHeight.description=Height of the bottom bar in pixels.
+ExpBars.BottomBarBaseColor.label=Base fill colour
+ExpBars.BottomBarBaseColor.description=Colour of the base experience fill as 0xBBGGRR; the default is orange.
+ExpBars.BottomBarJobColor.label=Job fill colour
+ExpBars.BottomBarJobColor.description=Colour of the job experience fill as 0xBBGGRR; the default is blue.
+ExpBars.BottomBarTrackColor.label=Track colour
+ExpBars.BottomBarTrackColor.description=Colour of the empty part of the bottom bar as 0xBBGGRR; the default is dark blue-grey.
 
 # FixSkillWindowFps
 FixSkillWindowFps.description=Loads the skill window's upbar/botbar middle bitmaps once per paint instead of once per tile, reducing FPS drops while the skill window is open.
@@ -696,6 +739,8 @@ IgnoreErrors.Quest.label=Ignore quest errors
 IgnoreErrors.Quest.description=The 'Not found Quest Info' popups of the quest windows go to the debug output.
 IgnoreErrors.Resource.label=Ignore resource errors
 IgnoreErrors.Resource.description=Every generic resource error message box (ShowErrorDialog) goes to the debug output.
+IgnoreErrors.EntryQueue.label=Ignore Entry Queue errors
+IgnoreErrors.EntryQueue.description=No "Load Failed" popup when the battleground entry queue table (Data\\Table\\EntryQueue) is missing or broken.
 
 # InputLimits
 InputLimits.description=Relaxes input checks: account ID and password minimum lengths on login, the 4-character minimum for character names, the no-space rule for guild names and the ASCII-only rule for names.
@@ -930,12 +975,18 @@ CharCreation.SecondHairLimit.description=Hair styles selectable for the second r
 ClientInfo.description=Reads clientinfo.xml at start-up instead of Gravity's built-in kRO configuration: server address and port, langtype as the service type, GM (admin and yellow) lists, loading screens, and a list of up to 8 servers to pick from; plus the login tweaks that go with it. The file is opened like any client file, so Data/CustomPaths' ClientInfo setting renames it.
 ClientInfo.ServerList.label=Server list on Cancel
 ClientInfo.ServerList.description=With two or more <connection> entries, Cancel in the login window opens a list of them (display name, ^RRGGBB colours, <balloon> tooltip); picking one loads that entry (address, port, langtype, GM lists, loading screens) and returns to the login window. A char-server list of 0 or more than 8 servers is replaced by this list too.
+ClientInfo.ServerListFirst.label=Server list before login
+ClientInfo.ServerListFirst.description=With two or more <connection> entries, the list of servers opens before the ID/password window the first time it would appear, and logging in uses the address and port of the server you picked. Skipped when clientinfo.xml has <hideaccountlist> or the launcher passed the login on the command line.
+ClientInfo.LoginCancelButton.label=Cancel button in the login window
+ClientInfo.LoginCancelButton.description=With two or more <connection> entries, the login window gets a Cancel button next to "Make account" that goes back to the list of servers. It reuses the look of the "Make account" button.
 ClientInfo.QuitPrompt.label=Ask before quitting on Cancel
 ClientInfo.QuitPrompt.description=In login state 2 a Cancel button asks "Do you really want to quit?" and quits on Yes instead of passing Cancel to its window.
 ClientInfo.LoginVersionFlag.label=Login version flag 0x80000000
 ClientInfo.LoginVersionFlag.description=The login packets carry version 0x80000000 instead of the langtype, the value rAthena expects from patched clients.
 ClientInfo.AlwaysSendLogin.label=Always send the login packet
 ClientInfo.AlwaysSendLogin.description=Langtypes 0, 12 and 18 send the normal account login packet instead of Gravity's single-sign-on packet; without it login fails on those langtypes.
+ClientInfo.SsoLogin.label=Always send the single-sign-on login packet
+ClientInfo.SsoLogin.description=Every langtype logs in with the single-sign-on packet (0x825) instead of the normal account login packet, for servers that expect it. This is the opposite of "Always send the login packet" and wins over it when both are on. With "Send the login password as the SSO token" the typed password is sent as the token when the server gave none.
 ClientInfo.SsoTokenPassword.label=Send the login password as the SSO token
 ClientInfo.SsoTokenPassword.description=rAthena's TC_RESULT supplies the literal "token" as the single-sign-on token, but the SSO handler compares that token to the account password, so login fails. When this is enabled, after the client receives the account-server SSO token request it substitutes the password you typed in the login window for the token. Disable only if your server issues real SSO tokens and expects them to match the account password exactly as in Gravity's original flow.
 

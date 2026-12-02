@@ -1,0 +1,79 @@
+name = "NameColors"
+category = "Character"
+version = "1.0.0"
+description = "Colours player text by the font value (1 to 9) the server gives each character with the @font command: the name shown under the character, the chat bubble over its head, or both. Font 0 keeps the game's colours."
+
+[settings.Scope]
+type = "enum"
+label = "Coloured text"
+values = ["Off", "Both", "OverHead", "Foot"]
+default = "Off"
+
+[settings.Scope.choices]
+Off = { label = "Off", description = "The game's own colours and chat fonts." }
+Both = { label = "Chat bubble and name", description = "Colours both the chat bubble over the head and the name under the character." }
+OverHead = { label = "Chat bubble only", description = "Colours the chat bubble over the head, in the normal font instead of the @font typeface." }
+Foot = { label = "Name only", description = "Colours the name shown under (or above) the character when you point at it." }
+
+[settings.Font1]
+type = "string"
+label = "Font 1 colour"
+description = "RRGGBB colour for characters with font 1."
+default = "FF99FF"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font2]
+type = "string"
+label = "Font 2 colour"
+description = "RRGGBB colour for characters with font 2."
+default = "99FFFF"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font3]
+type = "string"
+label = "Font 3 colour"
+description = "RRGGBB colour for characters with font 3."
+default = "FFFF99"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font4]
+type = "string"
+label = "Font 4 colour"
+description = "RRGGBB colour for characters with font 4."
+default = "99FF99"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font5]
+type = "string"
+label = "Font 5 colour"
+description = "RRGGBB colour for characters with font 5."
+default = "FFCC66"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font6]
+type = "string"
+label = "Font 6 colour"
+description = "RRGGBB colour for characters with font 6."
+default = "99CCFF"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font7]
+type = "string"
+label = "Font 7 colour"
+description = "RRGGBB colour for characters with font 7."
+default = "FFFFFF"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font8]
+type = "string"
+label = "Font 8 colour"
+description = "RRGGBB colour for characters with font 8."
+default = "FF6666"
+when = { Scope = ["Both", "OverHead", "Foot"] }
+
+[settings.Font9]
+type = "string"
+label = "Font 9 colour"
+description = "RRGGBB colour for characters with font 9."
+default = "CC99FF"
+when = { Scope = ["Both", "OverHead", "Foot"] }

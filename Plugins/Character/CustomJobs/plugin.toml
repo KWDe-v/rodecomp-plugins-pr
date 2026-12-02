@@ -1,0 +1,19 @@
+name = "CustomJobs"
+category = "Character"
+version = "1.0.0"
+description = "Lets a server add its own player jobs, defined in Lua files (Lua Files\\JobInfo: PCIds, PCPaths, PCPals, PCHands, PCImfs, PCNames, PCFuncs): their names, body, shield and weapon sprites, head positions, dye palettes and baby size. The same files can also rename official jobs."
+
+[dependencies]
+LuaFiles = "^1.2.0"
+
+[settings.Enabled]
+type = "bool"
+label = "Custom jobs"
+description = "Reads the job files and applies them. Off: only the game's own jobs."
+default = false
+
+[settings.HideLoadFailures]
+type = "bool"
+label = "Hide missing-file messages"
+description = "Stops the \"Resource File Loading fail\" lines in chat when a sprite, head position or palette file is missing (for example for a custom job without its own files)."
+default = false

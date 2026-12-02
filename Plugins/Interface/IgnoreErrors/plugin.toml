@@ -1,6 +1,6 @@
 name = "IgnoreErrors"
 category = "Interface"
-version = "2.1.1"
+version = "2.2.0"
 description = "Suppresses the client's Lua, palette, quest and resource error message boxes, sending the text to the debug output instead."
 
 [dependencies]
@@ -29,3 +29,9 @@ type = "bool"
 label = "Ignore resource errors"
 description = "Every generic resource error message box (ShowErrorDialog) goes to the debug output."
 default = true
+
+[settings.EntryQueue]
+type = "bool"
+label = "Ignore Entry Queue errors"
+description = "No \"Load Failed\" popup when the battleground entry queue table (Data\\Table\\EntryQueue) is missing or broken."
+default = false
