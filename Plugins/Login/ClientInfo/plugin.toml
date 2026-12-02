@@ -1,6 +1,6 @@
 name = "ClientInfo"
 category = "Login"
-version = "1.4.0"
+version = "1.5.0"
 description = "Reads clientinfo.xml at start-up instead of Gravity's built-in kRO configuration: server address and port, langtype as the service type, GM (admin and yellow) lists, loading screens, and a list of up to 8 servers to pick from; plus the login tweaks that go with it. The file is opened like any client file, so Data/CustomPaths' ClientInfo setting renames it."
 libs = ["ws2_32.lib"]
 
@@ -51,3 +51,22 @@ type = "bool"
 label = "Send the login password as the SSO token"
 description = "rAthena's TC_RESULT supplies the literal \"token\" as the single-sign-on token, but the SSO handler compares that token to the account password, so login fails. When this is enabled, after the client receives the account-server SSO token request it substitutes the password you typed in the login window for the token. Disable only if your server issues real SSO tokens and expects them to match the account password exactly as in Gravity's original flow."
 default = true
+
+[settings.VersionCashShopBits]
+type = "enum"
+label = "Cash shop bits in the login version"
+description = "Extra bits added to the login version flag, telling servers that read them which extended cash shop packet layout the client expects. Match what your server documents; only with the login version flag on."
+values = ["None", "Extended", "OldExtended", "Both"]
+default = "None"
+
+[settings.VersionCashShopBits.choices]
+None = { label = "None", description = "The flag is 0x80000000, as before." }
+Extended = { label = "Extended cash shop (bit 1)", description = "Sends 0x80000001." }
+OldExtended = { label = "Old extended cash shop (bit 2)", description = "Sends 0x80000002." }
+Both = { label = "Both", description = "Sends 0x80000003." }
+
+[settings.FixedServer]
+type = "string"
+label = "Fixed server"
+description = "host:port every connection goes to (login, character and map servers alike), whatever clientinfo.xml or the server says. Empty, as the game does: no fixed server."
+default = ""

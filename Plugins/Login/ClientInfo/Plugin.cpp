@@ -33,7 +33,11 @@
 //   window's OK on service type 0: Gravity's original sends 0x2735 with 38, which connects to kro-agency) asks for
 //   LOGIN_STATE_CONNECT_ACCOUNT_SERVER instead, so the account login above goes to the clientinfo server.
 // - 0007 (LoginVersionFlag): Gravity only reads g_serviceFlag07 as the version of the login packets (0x64, 0x825,
-//   0xC0E and the ban notice), so it is set to 0x80000000 instead of the langtype.
+//   0xC0E and the ban notice), so it is set to 0x80000000 instead of the langtype. VersionCashShopBits ORs in 1 (NEMO
+//   ExtendCashShop) and/or 2 (ExtendOldCashShop), the flags NEMO SendClientFlags sends when those patches are on.
+// - FixedServer (NEMO SetHardcodedServerIp): every CConnection::Connect (account, character and map server alike)
+//   goes to this "host:port", whatever clientinfo.xml or the server's redirects say. Connect resolves a host name
+//   only as "host:port" in overrideAddress, which the detour always fills.
 // - Y (AlwaysSendLogin): OnChangeState(4) skips the 0x64 packet for service types 0, 12 and 18 right after
 //   SendExecutableDigest. That detour hides the type (g_serviceType = -1 takes the plain-password path) until
 //   CConnection::Send of the 0x64 packet, whose client type GetClientType then recomputes with the real service
@@ -117,6 +121,8 @@ namespace {
   constexpr int kQuitPromptState = 2;
   constexpr int kNoServiceType = -1;
   constexpr std::uint32_t kVersionFlag = 0x80000000u;
+  std::uint32_t g_versionBits;
+  std::string g_fixedServer;
 
   const RoHostApi* g_host;
   bool g_serverList;
@@ -277,7 +283,7 @@ namespace {
       g_loadingScreens.push_back(std::string("유저인터페이스\\loading00.jpg"));
     }
     if (g_versionFlag) {
-      g_serviceFlag07 = static_cast<int>(kVersionFlag);
+      g_serviceFlag07 = static_cast<int>(kVersionFlag | g_versionBits);
     } else if (const std::string* langtype = ChildText(connection, "langtype")) {
       g_serviceFlag07 = std::atoi(langtype->c_str());
     }
@@ -310,7 +316,7 @@ namespace {
     if (connection != nullptr) {
       ApplyConnection(connection);
     } else if (g_versionFlag) {
-      g_serviceFlag07 = static_cast<int>(kVersionFlag);
+      g_serviceFlag07 = static_cast<int>(kVersionFlag | g_versionBits);
     }
     g_host->Log("%s: %s, langtype %d, address %s:%s, %u admin account(s), %u yellow-list account(s)", kName,
                 g_root == nullptr ? "no clientinfo.xml" : "clientinfo.xml read", g_serviceType,
@@ -496,6 +502,17 @@ namespace {
 
   struct ConnectionHook : CConnection {
     bool ConnectDetour(const ConnectionEndpoint& endpoint) {
+      if (!g_fixedServer.empty()) {
+        ConnectionEndpoint fixed = endpoint;
+        const std::size_t colon = g_fixedServer.rfind(':');
+        const std::string hostName = g_fixedServer.substr(0, colon);
+        std::strncpy(fixed.address, hostName.c_str(), sizeof(fixed.address) - 1);
+        fixed.address[sizeof(fixed.address) - 1] = '\0';
+        fixed.port = std::atoi(g_fixedServer.c_str() + colon + 1);
+        std::strncpy(fixed.overrideAddress, g_fixedServer.c_str(), sizeof(fixed.overrideAddress) - 1);
+        fixed.overrideAddress[sizeof(fixed.overrideAddress) - 1] = '\0';
+        return (this->*g_connect)(fixed);
+      }
       if (!g_accountLogin || !g_hasAddress) {
         return (this->*g_connect)(endpoint);
       }
@@ -611,6 +628,19 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
   g_serverListFirst = host->SettingBool(kName, "ServerListFirst");
   g_cancelButton = host->SettingBool(kName, "LoginCancelButton");
   g_versionFlag = host->SettingBool(kName, "LoginVersionFlag");
+  {
+    const std::string bits = host->SettingString(kName, "VersionCashShopBits");
+    g_versionBits = bits == "Extended" ? 1u : bits == "OldExtended" ? 2u : bits == "Both" ? 3u : 0u;
+  }
+  if (const char* fixed = host->SettingString(kName, "FixedServer"); fixed != nullptr && fixed[0] != '\0') {
+    const char* colon = std::strrchr(fixed, ':');
+    if (colon == nullptr || colon == fixed || std::atoi(colon + 1) <= 0 || std::atoi(colon + 1) > 65535) {
+      host->Log("%s: FixedServer \"%s\" is not host:port, ignored", kName, fixed);
+    } else {
+      g_fixedServer = fixed;
+      host->Log("%s: every connection goes to %s", kName, fixed);
+    }
+  }
   g_ssoLogin = host->SettingBool(kName, "SsoLogin");
   // SsoLogin is the reverse of AlwaysSendLogin and wins when both are on.
   const bool alwaysSendLogin = host->SettingBool(kName, "AlwaysSendLogin") && !g_ssoLogin;

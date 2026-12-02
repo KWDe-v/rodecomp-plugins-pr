@@ -8,6 +8,10 @@
 //   CEntryQueueMgr, one past its end; this uses `ready` at +38h.) CEntryQueueMgr::SendRankingRequest lost its only
 //   caller (that same check, gone from the decompiled UIMenuIconWnd::SendMsg) and is no longer linked into the exe,
 //   so SendRankingRequest below sends its CZ_REQ_ENTRY_QUEUE_RANKING packet as it does.
+// - Booking: OnCreate skips the party booking button (ID_SELECT_PARTY_LISTING, bt_booking.bmp) too; it is added the
+//   same way. Gravity's SendMsg has no case for it; the detour toggles the party booking window (WID_SEEKPARTYWND,
+//   UISeekPartyWnd, the CZ_PARTY_BOOKING_* register/search window that GameMode reopens from seekWindowOpen) when
+//   the replay does not block the event.
 // - Hide: each listed button (and its notification badge) is removed from the window and its button maps.
 // - Custom: each iconName=behavesLike entry adds a UIBitmapButton with bt_<iconName>.bmp / bt_<iconName>_press.bmp and
 //   the id kCustomBase + index; the UIMenuIconWnd::SendMsg detour turns UM_COMMAND for that id into the behavesLike
@@ -39,12 +43,13 @@ namespace {
     const char* name;
     int id;
   };
-  // UIMenuIconWnd::OnCreate's list, in its order, minus booking (never created).
+  // UIMenuIconWnd::OnCreate's list, in its order.
   constexpr Button kButtons[] = {
     {"status", ID_STATUS},
     {"equip", ID_EQUIP},
     {"item", ID_ITEMS},
     {"skill", ID_SKILL},
+    {"booking", ID_SELECT_PARTY_LISTING},
     {"party", ID_FRIEND},
     {"guild", MENUICON_GUILD},
     {"battle", MENUICON_BATTLE},
@@ -72,6 +77,7 @@ namespace {
   };
 
   bool g_battle;
+  bool g_booking;
   std::vector<int> g_hidden;
   std::vector<Custom> g_custom;
 
@@ -133,16 +139,27 @@ namespace {
       }
     }
 
+    // Adds a button Gravity's OnCreate skips, with a stock icon's vtable for the hover tooltip.
+    void AddSkipped(const char* icon, int id) {
+      if (Hidden(id) || this->menuButtons.find(id) != this->menuButtons.end()) {
+        return;
+      }
+      UIBitmapButton* button = NewButton(icon, id);
+      const auto stock = this->menuButtons.find(ID_STATUS);
+      if (stock != this->menuButtons.end()) {
+        *reinterpret_cast<void**>(button) = *reinterpret_cast<void**>(stock->second);
+      }
+      this->AddChild(button);
+      this->menuButtons[id] = button;
+    }
+
     void OnCreateDetour(int width, int height) {
       (this->*g_onCreate)(width, height);
-      if (g_battle && !Hidden(MENUICON_BATTLE) && this->menuButtons.find(MENUICON_BATTLE) == this->menuButtons.end()) {
-        UIBitmapButton* button = NewButton("battle", MENUICON_BATTLE);
-        const auto stock = this->menuButtons.find(ID_STATUS);
-        if (stock != this->menuButtons.end()) {
-          *reinterpret_cast<void**>(button) = *reinterpret_cast<void**>(stock->second);
-        }
-        this->AddChild(button);
-        this->menuButtons[MENUICON_BATTLE] = button;
+      if (g_battle) {
+        this->AddSkipped("battle", MENUICON_BATTLE);
+      }
+      if (g_booking) {
+        this->AddSkipped("booking", ID_SELECT_PARTY_LISTING);
       }
       for (int id : g_hidden) {
         this->Remove(this->menuButtons, id);
@@ -186,6 +203,9 @@ namespace {
         }
         this->ToggleWindow(WID_JOINTO_BATTLEFIELDWND);
       }
+      if (message == UM_COMMAND && a == ID_SELECT_PARTY_LISTING && !Replay::Instance().AllowsEvent(static_cast<int>(a))) {
+        this->ToggleWindow(WID_SEEKPARTYWND);
+      }
       return (this->*g_sendMsg)(sender, message, a, b, c, d);
     }
   };
@@ -216,12 +236,13 @@ RO_PLUGIN_EXPORT bool RoPlugin_Init(const RoHostApi* host) {
     g_custom.push_back({icon, target});
   }
   g_battle = host->SettingBool(kName, "Battleground");
-  if (!g_battle && g_hidden.empty() && g_custom.empty()) {
-    host->Log("%s: Battleground is off and Hide and Custom are empty, nothing to do", kName);
+  g_booking = host->SettingBool(kName, "Booking");
+  if (!g_battle && !g_booking && g_hidden.empty() && g_custom.empty()) {
+    host->Log("%s: Battleground and Booking are off and Hide and Custom are empty, nothing to do", kName);
     return true;
   }
   return ro::HookVirtual(host, "?OnCreate@UIMenuIconWnd@@UAEXHH@Z", &MenuHook::OnCreateDetour, g_onCreate, kName) &&
-         ((!g_battle && g_custom.empty()) ||
+         ((!g_battle && !g_booking && g_custom.empty()) ||
           ro::HookVirtual(host, "?SendMsg@UIMenuIconWnd@@UAEHPAVUIWindow@@HHHHH@Z", &MenuHook::SendMsgDetour, g_sendMsg,
                           kName));
 }

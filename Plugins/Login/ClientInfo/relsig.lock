@@ -31,7 +31,7 @@
 ?SetSize@UIWindow@@QAEXHH@Z 70127c9b5401140a
 ?Text@XmlNode@@QAEABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ 1eb17f7416c3cec1
 ?WindowPolicy@UIWindowMgr@@QBEHHH@Z 6afe42e9458bbd1b
-# source 4a5a95164fab3075
+# source 5888656becfc32c4
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0AAV?$allocator@D@std@@$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_One_then_variadic_args_t@1@AAV?$allocator@D@1@@Z 489ac091883789ae
 @ ??$?0ABV?$allocator@D@std@@$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_One_then_variadic_args_t@1@ABV?$allocator@D@1@@Z 489ac091883789ae
@@ -102,6 +102,7 @@
 @ ??$_To_address@PAH@std@@YA?A_PABQAH@Z 0333a9b25eda7a65
 @ ??$_Traits_equal@U?$char_traits@D@std@@@std@@YA_NQBDI0I@Z 335145336950486f
 @ ??$_Traits_find_ch@U?$char_traits@D@std@@@std@@YAIQBDIID@Z c612f0b28178ed7d
+@ ??$_Traits_rfind_ch@U?$char_traits@D@std@@@std@@YAIQBDIID@Z fc7059c7953d1831
 @ ??$_UIntegral_to_buff@DI@std@@YAPADPADI@Z 3aebc945798e0b1e
 @ ??$_Ucopy@PAH@?$vector@HV?$allocator@H@std@@@std@@AAEPAHPAH00@Z 13f81335d974ead2
 @ ??$_Ucopy@PAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AAEPAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@PAV21@00@Z f68ec9273c057036
@@ -176,6 +177,7 @@
 @ ??0?$allocator@D@std@@QAE@XZ 03ca90960a9ca28f
 @ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@$$QAV01@@Z afeb687bf82fe23b
 @ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@ABV01@@Z d7d5d854324be136
+@ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@ABV01@IIABV?$allocator@D@1@@Z 30a775e712d72635
 @ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@QBD@Z 1c31e5629375f555
 @ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@U_String_constructor_concat_tag@1@AAV01@1@Z c65ebf9769071af7
 @ ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@U_String_constructor_concat_tag@1@ABV01@QBDI2I@Z 49d3f77fa8aaa09b
@@ -208,6 +210,7 @@
 @ ??1exception@std@@UAE@XZ e397ffeb5ce3ad89
 @ ??2@YAPAXIPAX@Z 6df3a864d1e4c451
 @ ??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@ABV01@@Z 0f06c5f8dd5b8442
+@ ??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@QBD@Z 78d77a8551b15433
 @ ??8error_category@std@@QBE_NABV01@@Z 086f96e3d09afec1
 @ ??8std@@YA_NABVerror_condition@0@0@Z 6787011dd4c1eb9c
 @ ??A?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEABDI@Z 5be1f5466622cb3c
@@ -238,6 +241,8 @@
 @ ?_Calculate_growth@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@ABEII@Z 913ff8535943a0ac
 @ ?_Change_array@?$vector@HV?$allocator@H@std@@@std@@AAEXQAHII@Z 4a58cdfcde16142f
 @ ?_Change_array@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AAEXQAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@II@Z 7584ffd0cb291abb
+@ ?_Check_offset@?$_String_val@U?$_Simple_types@D@std@@@std@@QBEXI@Z abf0b192eb68d43a
+@ ?_Clamp_suffix_size@?$_String_val@U?$_Simple_types@D@std@@@std@@QBEIII@Z 2c50839c88f4709c
 @ ?_Clear_and_reserve_geometric@?$vector@HV?$allocator@H@std@@@std@@AAEXI@Z 7cf65c5eacec11f7
 @ ?_Clear_and_reserve_geometric@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AAEXI@Z e32a9d106e59cb90
 @ ?_Construct@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEXQAD0Urandom_access_iterator_tag@2@@Z 23ebb8d893e33825
@@ -289,6 +294,7 @@
 @ ?_Xlen_string@std@@YAXXZ d4f96b6931b0c976
 @ ?_Xlength@?$vector@HV?$allocator@H@std@@@std@@CAXXZ c78d1c8577f87c55
 @ ?_Xlength@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@CAXXZ c78d1c8577f87c55
+@ ?_Xran@?$_String_val@U?$_Simple_types@D@std@@@std@@SAXXZ e07a5cdc5c5ce49a
 @ ?__empty_global_delete@@YAXPAX@Z a1e928dac7d269cb
 @ ?__empty_global_delete@@YAXPAXI@Z a1e928dac7d269cb
 @ ?__empty_global_delete@@YAXPAXIW4align_val_t@std@@@Z a1e928dac7d269cb
@@ -301,6 +307,7 @@
 @ ?assign@?$_Char_traits@DH@std@@SAPADQADID@Z 14b43a81757f21ae
 @ ?assign@?$_Narrow_char_traits@DH@std@@SAPADQADID@Z c815801afa8e6ea5
 @ ?assign@?$_Narrow_char_traits@DH@std@@SAXAADABD@Z 43497c97a4a07aa1
+@ ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z 027f2623b5877408
 @ ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@QBD@Z 78d77a8551b15433
 @ ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@QBDI@Z 2e815ad7a550973e
 @ ?begin@?$vector@HV?$allocator@H@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@H@std@@@std@@@2@XZ 787c5b0f5a5f8401
@@ -324,10 +331,12 @@
 @ ?empty@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QBE_NXZ f646931cca4daa52
 @ ?end@?$vector@HV?$allocator@H@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@H@std@@@std@@@2@XZ 06a1f5823d73868f
 @ ?end@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@@std@@@2@XZ 06a1f5823d73868f
+@ ?eq@?$_Narrow_char_traits@DH@std@@SA_NABD0@Z 32d0ff8ce1c1753c
 @ ?equivalent@error_category@std@@UBE_NABVerror_code@2@H@Z 05cad28c7b0594e0
 @ ?equivalent@error_category@std@@UBE_NHABVerror_condition@2@@Z e1928fc54a02df56
 @ ?find@?$_Narrow_char_traits@DH@std@@SAPBDQBDIABD@Z 7ab4332a664b3f72
 @ ?find@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEIDI@Z d51b23b72c397a15
+@ ?get_allocator@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBE?AV?$allocator@D@2@XZ 02b04160c7b80a08
 @ ?is_constant_evaluated@std@@YA_NXZ bbc58e31feeae2a8
 @ ?length@?$_Narrow_char_traits@DH@std@@SAIQBD@Z 472fd83cba9106dc
 @ ?max@?$numeric_limits@H@std@@SAHXZ da5042faa9950089
@@ -343,15 +352,17 @@
 @ ?push_back@?$vector@HV?$allocator@H@std@@@std@@QAEX$$QAH@Z 8a83e5f1cbedd66c
 @ ?push_back@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAEX$$QAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@@Z 0f5e2741aebc72f8
 @ ?push_back@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@@Z fd6c63a11a6627c9
+@ ?rfind@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEIDI@Z 11e1ae10cedcbed6
 @ ?select_on_container_copy_construction@?$_Default_allocator_traits@V?$allocator@D@std@@@std@@SA?AV?$allocator@D@2@ABV32@@Z 93e56a5b52f24625
 @ ?size@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEIXZ 0ebf5f24c0ac3096
 @ ?size@?$vector@HV?$allocator@H@std@@@std@@QBEIXZ 1703624a7b190f16
+@ ?substr@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBE?AV12@II@Z 2818dccef1a048e8
 @ ?to_string@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@H@Z 1d51c2c2cdbfe03c
 @ ?value@error_code@std@@QBEHXZ afd9af5832996bc9
 @ ?value@error_condition@std@@QBEHXZ afd9af5832996bc9
 @ ?what@exception@std@@UBEPBDXZ 38bb0eff8d2a3fc6
-@ _ClientInfo_LoginServer bf6057aeba453d58
-@ _RoPlugin_Init cf4bf4fabf44646b
+@ _ClientInfo_LoginServer cc75f61537aa1492
+@ _RoPlugin_Init 7dc97a89d047ffd1
 @ ___local_stdio_printf_options a431d737766799e3
 @ __vsprintf_s_l 862b47106529c4bd
 @ _sprintf_s d0ed2abd08f7642b
@@ -369,21 +380,23 @@
 @ static:??__Eg_address@?A@@YAXXZ 86dff6108c88c04f
 @ static:??__Eg_bound@?A@@YAXXZ 5bec7a7193b1c4b0
 @ static:??__Eg_domain@?A@@YAXXZ 86dff6108c88c04f
+@ static:??__Eg_fixedServer@?A@@YAXXZ 86dff6108c88c04f
 @ static:??__Eg_port@?A@@YAXXZ 86dff6108c88c04f
-@ static:??__Fg_address@?A@@YAXXZ fca3ea6e0f946ff5
+@ static:??__Fg_address@?A@@YAXXZ b7148a3e836f202d
 @ static:??__Fg_balloons@?A@@YAXXZ e7833d1bbff6ab23
 @ static:??__Fg_domain@?A@@YAXXZ 44a3f93731820cfc
+@ static:??__Fg_fixedServer@?A@@YAXXZ fca3ea6e0f946ff5
 @ static:??__Fg_port@?A@@YAXXZ 2986bacb8447dbb6
-@ static:?ApplyConnection@?A@@YAXPAUXmlNode@@@Z 70ddb3e5899bba85
+@ static:?ApplyConnection@?A@@YAXPAUXmlNode@@@Z 44ce4339f8b57b1b
 @ static:?ApplyServiceType@?A@@YAXPAUXmlNode@@@Z 3df587ca436c95bb
 @ static:?ChildText@?A@@YAPBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAUXmlNode@@PBD@Z ab56d7946cdce428
-@ static:?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z 9a99d9898563c562
+@ static:?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z 489d9ebd1d23d032
 @ static:?Connection@?A@@YAPAUXmlNode@@H@Z 14fe5e3663c17154
 @ static:?ConnectionCount@?A@@YAHXZ 45d2227627d1e1eb
 @ static:?CopyWithoutColors@?A@@YAXABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PADI@Z cea7da1631222ae7
 @ static:?FillServerList@?A@@YAHPAVCLoginMode@@@Z ab1e2108cf1e0915
 @ static:?FixSsoTokenIfLoginState@LoginModeHook@?A@@QAEXHH@Z e8ad821ab4234f01
-@ static:?InitializeServiceStringsDetour@?A@@YAXPAD@Z 7fe984f66d9ce9b4
+@ static:?InitializeServiceStringsDetour@?A@@YAXPAD@Z 7f9d91bd18e3c291
 @ static:?LoadDocument@?A@@YAXXZ f830bfd02b07e6bb
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
 @ static:?OnChangeStateDetour@LoginModeHook@?A@@QAEXH@Z e25a250786466d33
@@ -400,7 +413,7 @@
 @ static:?RestoreServiceType@?A@@YAXXZ 8761ecb7b2fa95ba
 @ static:?SendDetour@ConnectionHook@?A@@QAE_NHPBX@Z f63bf68931dffe13
 @ static:?SendExecutableDigestDetour@LoginModeHook@?A@@QAEXXZ 2c9c012cbc615981
-@ static:?SendMsgDetour@LoginModeHook@?A@@QAEHHHHHH@Z c58961f33b8269b8
+@ static:?SendMsgDetour@LoginModeHook@?A@@QAEHHHHHH@Z 94ead817252769b9
 @ static:__catch$??$_Emplace_reallocate@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAEPAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@QAV21@ABV21@@Z$0 c9e2da2a6889f3af
 @ static:__catch$??$_Emplace_reallocate@H@?$vector@HV?$allocator@H@std@@@std@@QAEPAHQAH$$QAH@Z$0 3df5df0dc5297855
 @ static:__catch$??$_Emplace_reallocate@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAEPAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@QAV21@$$QAV21@@Z$0 c5dc12774b271564
@@ -437,7 +450,7 @@
 @ static:__ehhandler$??_Gbad_array_new_length@std@@UAEPAXI@Z 07e7236f23239636
 @ static:__ehhandler$??_Gexception@std@@UAEPAXI@Z 2a69b55f23d4da86
 @ static:__ehhandler$?ApplyConnection@?A@@YAXPAUXmlNode@@@Z c75e3c62c3c9f733
-@ static:__ehhandler$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z 42253f14c4c34504
+@ static:__ehhandler$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z 2ef895e6972f793e
 @ static:__ehhandler$?FillServerList@?A@@YAHPAVCLoginMode@@@Z 9d8f8064fdb730d3
 @ static:__ehhandler$?InitializeServiceStringsDetour@?A@@YAXPAD@Z a1fe668420efc6d8
 @ static:__ehhandler$?LoadDocument@?A@@YAXXZ f4fb69235b8e89b0
@@ -450,7 +463,9 @@
 @ static:__ehhandler$?_Tidy_init@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ 181c3af07ec6dfac
 @ static:__ehhandler$?conv_error_category@jsoncons@@YAABVerror_category@std@@XZ 7c89924b3103d654
 @ static:__ehhandler$?message@conv_error_category_impl@detail@jsoncons@@UBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z 32bae3fe61cd8606
+@ static:__ehhandler$?substr@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBE?AV12@II@Z 5266eeabeb365501
 @ static:__ehhandler$?to_string@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@H@Z 5807da4207b911ff
+@ static:__ehhandler$_RoPlugin_Init a6d2ef6c0273c88e
 @ static:__unwindfunclet$??$?HDU?$char_traits@D@std@@V?$allocator@D@1@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@$$QAV10@0@Z$0 ce3e0f0b4a7c4092
 @ static:__unwindfunclet$??$?HDU?$char_traits@D@std@@V?$allocator@D@1@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@$$QAV10@ABV10@@Z$0 ce3e0f0b4a7c4092
 @ static:__unwindfunclet$??$?HDU?$char_traits@D@std@@V?$allocator@D@1@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@ABV10@QBD@Z$0 5266eeabeb365501
@@ -479,11 +494,12 @@
 @ static:__unwindfunclet$?ApplyConnection@?A@@YAXPAUXmlNode@@@Z$0 c75e3c62c3c9f733
 @ static:__unwindfunclet$?ApplyConnection@?A@@YAXPAUXmlNode@@@Z$2 c75e3c62c3c9f733
 @ static:__unwindfunclet$?ApplyConnection@?A@@YAXPAUXmlNode@@@Z$3 c75e3c62c3c9f733
-@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$0 42253f14c4c34504
-@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$1 42253f14c4c34504
-@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$2 42253f14c4c34504
-@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$3 42253f14c4c34504
-@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$4 42253f14c4c34504
+@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$0 2ef895e6972f793e
+@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$1 2ef895e6972f793e
+@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$2 2ef895e6972f793e
+@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$3 2ef895e6972f793e
+@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$4 2ef895e6972f793e
+@ static:__unwindfunclet$?ConnectDetour@ConnectionHook@?A@@QAE_NABUConnectionEndpoint@@@Z$5 2ef895e6972f793e
 @ static:__unwindfunclet$?FillServerList@?A@@YAHPAVCLoginMode@@@Z$0 9d8f8064fdb730d3
 @ static:__unwindfunclet$?FillServerList@?A@@YAHPAVCLoginMode@@@Z$1 9d8f8064fdb730d3
 @ static:__unwindfunclet$?InitializeServiceStringsDetour@?A@@YAXPAD@Z$0 a1fe668420efc6d8
@@ -503,5 +519,7 @@
 @ static:__unwindfunclet$?SetText@UIBmpTextButton@@QAEXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z$0 9606a3bd96d287a8
 @ static:__unwindfunclet$?conv_error_category@jsoncons@@YAABVerror_category@std@@XZ$0 7c89924b3103d654
 @ static:__unwindfunclet$?message@conv_error_category_impl@detail@jsoncons@@UBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z$0 32bae3fe61cd8606
+@ static:__unwindfunclet$?substr@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBE?AV12@II@Z$0 5266eeabeb365501
 @ static:__unwindfunclet$?to_string@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@H@Z$0 5807da4207b911ff
 @ static:__unwindfunclet$?to_string@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@H@Z$1 5807da4207b911ff
+@ static:__unwindfunclet$_RoPlugin_Init$0 a6d2ef6c0273c88e

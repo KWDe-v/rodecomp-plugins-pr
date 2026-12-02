@@ -786,11 +786,13 @@ KoreanNotices.PlayTimeNotice.description=Cada hora completa tras iniciar sesión
 KoreanText.description=Dibuja el cartel con el nombre del mapa al entrar (nombre del mapa y línea de región de mapInfo_true.lub) con una fuente y página de códigos coreanas cuando su texto está en coreano, así los tipos de servicio no coreanos muestran Hangul en lugar de caracteres latinos ilegibles.
 
 # MenuButtons
-MenuButtons.description=Muestra el botón Battleground, oculta los botones elegidos del menú bajo las barras de HP/SP y añade botones propios.
+MenuButtons.description=Muestra los botones de Campo de batalla y de reclutamiento de grupo, oculta los botones elegidos del menú bajo las barras de HP/SP y añade botones propios.
 MenuButtons.Battleground.label=Botón Battleground
 MenuButtons.Battleground.description=El menú muestra el botón Battleground, que abre la ventana de campo de batalla (cola de entrada) y pide al servidor la clasificación de la cola. El juego no lo crea.
+MenuButtons.Booking.label=Botón de reclutamiento de grupo
+MenuButtons.Booking.description=El menú muestra el botón de reclutamiento de grupo, que abre o cierra la ventana de reclutamiento (registrar la búsqueda de miembros de tu grupo o buscar grupos). El juego no lo crea.
 MenuButtons.Hide.label=Botones ocultos
-MenuButtons.Hide.description=Botones que no se crean, por nombre de icono: status, equip, item, skill, party, guild, battle, quest, map, navigation, option, bank, rec, mail, achievement, tip, shop, keyboard, attendance, adventurerAgency, repute, adventureguide, probability.
+MenuButtons.Hide.description=Botones que no se crean, por nombre de icono: status, equip, item, skill, booking, party, guild, battle, quest, map, navigation, option, bank, rec, mail, achievement, tip, shop, keyboard, attendance, adventurerAgency, repute, adventureguide, probability.
 MenuButtons.Custom.label=Botones extra
 MenuButtons.Custom.description=Uno por entrada, iconName=behavesLike: añade un botón dibujado con menu_icon\\bt_<iconName>.bmp y bt_<iconName>_press.bmp (32x34, magenta transparente) que hace lo mismo que el botón original behavesLike (uno de los nombres de Botones ocultos).
 
@@ -993,6 +995,18 @@ ClientInfo.SsoLogin.label=Enviar siempre el paquete de inicio de sesión único
 ClientInfo.SsoLogin.description=Todos los langtypes inician sesión con el paquete de inicio de sesión único (0x825) en lugar del paquete normal de inicio de sesión de cuenta, para los servidores que lo esperan. Es lo contrario de "Enviar siempre el paquete de inicio de sesión" y tiene prioridad sobre él cuando ambos están activados. Con "Enviar la contraseña de inicio de sesión como token SSO", la contraseña escrita se envía como token cuando el servidor no dio ninguno.
 ClientInfo.SsoTokenPassword.label=Enviar la contraseña de inicio de sesión como token SSO
 ClientInfo.SsoTokenPassword.description=El TC_RESULT de rAthena envía la palabra literal "token" como token de inicio de sesión único (SSO), pero el manejo del SSO compara ese token con la contraseña de la cuenta, y el inicio de sesión falla. Con esto activado, cuando el cliente recibe la petición de token SSO del servidor de cuentas, usa en lugar del token la contraseña que escribiste en la ventana de inicio de sesión. Desactívalo solo si tu servidor emite tokens SSO reales y espera que coincidan con la contraseña de la cuenta exactamente como en el flujo original de Gravity.
+ClientInfo.VersionCashShopBits.label=Bits de tienda de cash en la versión de inicio de sesión
+ClientInfo.VersionCashShopBits.description=Bits extra añadidos al indicador de versión de inicio de sesión, que indican a los servidores que los leen qué formato de paquetes de la tienda de cash extendida espera el cliente. Usa lo que documente tu servidor; solo con el indicador de versión activado.
+ClientInfo.VersionCashShopBits.None.label=Ninguno
+ClientInfo.VersionCashShopBits.None.description=El indicador es 0x80000000, como antes.
+ClientInfo.VersionCashShopBits.Extended.label=Tienda de cash extendida (bit 1)
+ClientInfo.VersionCashShopBits.Extended.description=Envía 0x80000001.
+ClientInfo.VersionCashShopBits.OldExtended.label=Tienda de cash extendida antigua (bit 2)
+ClientInfo.VersionCashShopBits.OldExtended.description=Envía 0x80000002.
+ClientInfo.VersionCashShopBits.Both.label=Ambos
+ClientInfo.VersionCashShopBits.Both.description=Envía 0x80000003.
+ClientInfo.FixedServer.label=Servidor fijo
+ClientInfo.FixedServer.description=host:puerto al que va toda conexión (servidores de inicio de sesión, de personajes y de mapas), diga lo que diga clientinfo.xml o el servidor. Vacío, como el juego: sin servidor fijo.
 
 # LoginBackground
 LoginBackground.description=Dibuja la capa oficial de la pantalla de inicio de sesión (paneles del logo y disposición del fondo) en todos los tipos de servicio.

@@ -786,11 +786,13 @@ KoreanNotices.PlayTimeNotice.description=A cada hora cheia após o login, o jogo
 KoreanText.description=Desenha a faixa com o nome do mapa mostrada ao entrar no mapa (nome do mapa e linha da região do mapInfo_true.lub) com uma fonte e página de código coreanas quando o texto é coreano, para que tipos de serviço não coreanos mostrem Hangul em vez de letras latinas embaralhadas.
 
 # MenuButtons
-MenuButtons.description=Mostra o botão Battleground, esconde botões escolhidos do menu abaixo das barras de HP/SP e adiciona botões seus.
+MenuButtons.description=Mostra os botões de Campo de Batalha e de recrutamento de grupo, esconde os botões escolhidos do menu abaixo das barras de HP/SP e adiciona botões próprios.
 MenuButtons.Battleground.label=Botão Battleground
 MenuButtons.Battleground.description=O menu mostra o botão Battleground, que abre a janela de campo de batalha (fila de entrada) e pede ao servidor o ranking da fila. O jogo não o cria.
+MenuButtons.Booking.label=Botão de recrutamento de grupo
+MenuButtons.Booking.description=O menu mostra o botão de recrutamento de grupo, que abre ou fecha a janela de recrutamento (registrar a procura de membros do seu grupo ou buscar grupos). O jogo não o cria.
 MenuButtons.Hide.label=Botões escondidos
-MenuButtons.Hide.description=Botões não criados, pelo nome do ícone: status, equip, item, skill, party, guild, battle, quest, map, navigation, option, bank, rec, mail, achievement, tip, shop, keyboard, attendance, adventurerAgency, repute, adventureguide, probability.
+MenuButtons.Hide.description=Botões que não são criados, pelo nome do ícone: status, equip, item, skill, booking, party, guild, battle, quest, map, navigation, option, bank, rec, mail, achievement, tip, shop, keyboard, attendance, adventurerAgency, repute, adventureguide, probability.
 MenuButtons.Custom.label=Botões extras
 MenuButtons.Custom.description=Um por entrada, iconName=behavesLike: adiciona um botão desenhado a partir de menu_icon\\bt_<iconName>.bmp e bt_<iconName>_press.bmp (32x34, magenta transparente) que faz o que o botão original behavesLike (um dos nomes de Botões escondidos) faz.
 
@@ -993,6 +995,18 @@ ClientInfo.SsoLogin.label=Sempre enviar o pacote de login único (SSO)
 ClientInfo.SsoLogin.description=Todo langtype faz login com o pacote de login único (0x825) em vez do pacote normal de login da conta, para servidores que esperam isso. É o oposto de "Sempre enviar o pacote de login" e prevalece sobre ele quando os dois estão ligados. Com "Enviar a senha de login como token SSO", a senha digitada é enviada como token quando o servidor não deu nenhum.
 ClientInfo.SsoTokenPassword.label=Enviar a senha de login como token SSO
 ClientInfo.SsoTokenPassword.description=O TC_RESULT do rAthena manda a palavra literal "token" como token de login único (SSO), mas o tratamento do SSO compara esse token com a senha da conta, e o login falha. Com isto ligado, quando o cliente recebe o pedido de token SSO do servidor de contas, ele usa no lugar do token a senha que você digitou na janela de login. Desligue só se o seu servidor emite tokens SSO de verdade e espera que eles batam com a senha da conta exatamente como no fluxo original da Gravity.
+ClientInfo.VersionCashShopBits.label=Bits da Loja de Cash na versão de login
+ClientInfo.VersionCashShopBits.description=Bits extras adicionados à flag de versão do login, que dizem aos servidores que os leem qual formato de pacotes da Loja de Cash estendida o cliente espera. Use o que o seu servidor documenta; só com a flag de versão do login ligada.
+ClientInfo.VersionCashShopBits.None.label=Nenhum
+ClientInfo.VersionCashShopBits.None.description=A flag é 0x80000000, como antes.
+ClientInfo.VersionCashShopBits.Extended.label=Loja de Cash estendida (bit 1)
+ClientInfo.VersionCashShopBits.Extended.description=Envia 0x80000001.
+ClientInfo.VersionCashShopBits.OldExtended.label=Loja de Cash estendida antiga (bit 2)
+ClientInfo.VersionCashShopBits.OldExtended.description=Envia 0x80000002.
+ClientInfo.VersionCashShopBits.Both.label=Ambos
+ClientInfo.VersionCashShopBits.Both.description=Envia 0x80000003.
+ClientInfo.FixedServer.label=Servidor fixo
+ClientInfo.FixedServer.description=host:porta para onde vai toda conexão (servidores de login, de personagens e de mapas), independentemente do que diga o clientinfo.xml ou o servidor. Vazio, como o jogo: sem servidor fixo.
 
 # LoginBackground
 LoginBackground.description=Desenha a camada oficial da tela de login (painéis do logo e layout do fundo) em todo tipo de serviço.

@@ -1,7 +1,7 @@
 name = "MenuButtons"
 category = "Interface"
-version = "1.1.0"
-description = "Shows the Battleground button, hides chosen buttons of the menu below the HP/SP bars and adds buttons of your own."
+version = "1.2.0"
+description = "Shows the Battleground and party booking buttons, hides chosen buttons of the menu below the HP/SP bars and adds buttons of your own."
 
 [settings.Battleground]
 type = "bool"
@@ -9,11 +9,17 @@ label = "Battleground button"
 description = "The menu shows the Battleground button, which opens the battleground (entry queue) window and asks the server for the queue ranking. The game does not create it."
 default = false
 
+[settings.Booking]
+type = "bool"
+label = "Party booking button"
+description = "The menu shows the party booking button, which opens or closes the party booking window (register your party's recruitment or search for parties). The game does not create it."
+default = false
+
 [settings.Hide]
 type = "list"
 of = "string"
 label = "Hidden buttons"
-description = "Buttons not created, by icon name: status, equip, item, skill, party, guild, battle, quest, map, navigation, option, bank, rec, mail, achievement, tip, shop, keyboard, attendance, adventurerAgency, repute, adventureguide, probability."
+description = "Buttons not created, by icon name: status, equip, item, skill, booking, party, guild, battle, quest, map, navigation, option, bank, rec, mail, achievement, tip, shop, keyboard, attendance, adventurerAgency, repute, adventureguide, probability."
 default = []
 
 [settings.Custom]
