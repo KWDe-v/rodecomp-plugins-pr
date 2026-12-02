@@ -1093,6 +1093,28 @@ void DeviceDX12::DrawRaw(D3D_PRIMITIVE_TOPOLOGY topology, UINT count, const void
   }
 }
 
+void DeviceDX12::RunWorldCallbacks() {
+  if (!HasWorldCallbacksDX12()) {
+    return;
+  }
+  // The scene is the target: the world was drawn on it, and the interface follows.
+  SetRenderTarget(nullptr);
+  Transition(m_scene, D3D12_RESOURCE_STATE_RENDER_TARGET);
+  D3D12_CPU_DESCRIPTOR_HANDLE rtv = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+  rtv.ptr += SIZE_T(m_scene.rtv) * m_rtvSize;
+  const RendererDX12WorldContext context = {m_device.Get(), m_list.Get(), m_scene.resource.Get(), rtv, width, height, colorFormat, m_frame, FrameCount};
+  RunWorldCallbacksDX12(context);
+
+  // Callbacks may have bound anything: the next draw binds the device's own heaps, root signature, pipeline, table
+  // and target again.
+  ID3D12DescriptorHeap* heaps[] = {m_gpuSrvHeap.Get()};
+  m_list->SetDescriptorHeaps(1, heaps);
+  m_list->SetGraphicsRootSignature(m_rootSignature.Get());
+  m_pipeline = nullptr;
+  m_tableTextures[0] = m_tableTextures[1] = nullptr;
+  m_targetBound = false;
+}
+
 void DeviceDX12::Blit(GpuResource& source, const RECT& from, const RECT& to) {
   struct Vertex {
     float x, y, z, rhw;

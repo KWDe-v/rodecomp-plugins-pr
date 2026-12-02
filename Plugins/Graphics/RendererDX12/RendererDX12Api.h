@@ -29,10 +29,19 @@ RENDERERDX12_API void RendererDX12_RemoveFrameCallback(RendererDX12FrameCallback
 class CRenderSystemBase;
 RENDERERDX12_API long RendererDX12_Resize(CRenderSystemBase* renderSystem, unsigned width, unsigned height, bool fullscreen);
 
+// World-stage callbacks (RendererDX12World.h): run before the interface is drawn, in registration order. C exports,
+// so a plugin that does not depend on RendererDX12 finds them with GetProcAddress.
+#include "RendererDX12World.h"
+extern "C" RENDERERDX12_API bool RendererDX12_AddWorldCallback(RendererDX12WorldCallback callback, void* user);
+extern "C" RENDERERDX12_API void RendererDX12_RemoveWorldCallback(RendererDX12WorldCallback callback, void* user);
+
 #ifdef RENDERERDX12_EXPORTS
-// RendererDX12 internals: RenderSystemDX12 publishes its device, DeviceDX12::Present runs the callbacks.
+// RendererDX12 internals: RenderSystemDX12 publishes its device, DeviceDX12::Present runs the frame callbacks,
+// CRendererDX12::DrawQueues the world callbacks (DeviceDX12::RunWorldCallbacks).
 void SetActiveDeviceDX12(DeviceDX12* device);
 void RunFrameCallbacksDX12(DeviceDX12& device);
+bool HasWorldCallbacksDX12();
+void RunWorldCallbacksDX12(const RendererDX12WorldContext& context);
 #endif
 
 // DeviceDX12.h includes this header first for the macro; included here, it completes the API.

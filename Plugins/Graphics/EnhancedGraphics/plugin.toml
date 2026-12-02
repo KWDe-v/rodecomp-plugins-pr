@@ -1,0 +1,154 @@
+name = "EnhancedGraphics"
+category = "Graphics"
+version = "3.1.0"
+description = "Modern rendering for the DirectX 9 and DirectX 12 renderers: colour grading, weather and time-of-day looks, sharpening, light diffusion (bloom), camera motion blur, a tilt-shift lens, a grey screen when dead, real-time shadows of the ground, buildings, trees and characters, water with depth, reflections and shore foam, and smoother map and monster animations. The interface is never affected. A balanced look is on by default; type /graphics in the chat to change every setting while playing."
+libs = ["d3d9.lib", "d3d12.lib", "d3dcompiler.lib", "winmm.lib"]
+
+[settings.Sharpen]
+type = "float"
+label = "Sharpening"
+description = "Brings out texture and sprite detail without halos; scaled to the screen resolution. 0 is the game's image, 0.4 is a good start."
+default = 0.4
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.LightDiffusion]
+type = "float"
+label = "Light diffusion"
+description = "Bright areas (sun, spell effects, lamps) glow softly into their surroundings. 0 is off, 0.35 is subtle."
+default = 0.35
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.MotionBlur]
+type = "float"
+label = "Motion blur"
+description = "Blurs the world along the camera's movement while you walk, turn or zoom, like a film camera; the image stays sharp when the camera is still. 0 is off, 0.5 is natural."
+default = 0.3
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.Vignette]
+type = "float"
+label = "Vignette"
+description = "Darkens the corners of the 3D view, like a camera lens. 0 is off."
+default = 0.2
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.TiltShift]
+type = "float"
+label = "Tilt-shift"
+description = "A lens focused on the row of ground your character stands in: what is further up or down the map goes out of focus, so the world looks like a miniature. Trees and buildings beside you stay sharp from foot to top. 0 is off. DirectX 12 places everything by the ground under it."
+default = 0.0
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.Grade]
+type = "enum"
+label = "Colour grade"
+values = ["Off", "Cinematic", "Vivid", "Warm", "Cold", "Noir", "Vintage"]
+default = "Cinematic"
+
+[settings.Grade.choices]
+Off = { label = "Off", description = "The game's own colours." }
+Cinematic = { label = "Cinematic", description = "Teal shadows, warm highlights and a gentle contrast curve, as in films." }
+Vivid = { label = "Vivid", description = "Richer colours and more contrast." }
+Warm = { label = "Warm", description = "A golden, late-afternoon tint." }
+Cold = { label = "Cold", description = "A cool, bluish tint." }
+Noir = { label = "Noir", description = "High-contrast black and white." }
+Vintage = { label = "Vintage", description = "Faded colours, lifted blacks and a warm cast, like old film." }
+
+[settings.GradeStrength]
+type = "float"
+label = "Colour grade strength"
+description = "How much of the colour grade is applied: 1 is the full look."
+when = { Grade = ["Cinematic", "Vivid", "Warm", "Cold", "Noir", "Vintage"] }
+default = 0.8
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.Weather]
+type = "enum"
+label = "Weather and time of day"
+description = "An atmosphere applied to every map, on top of the map's own lighting."
+values = ["Off", "Sunny", "Sunrise", "Sunset", "Overcast", "Fog", "Rain", "Snow", "Night", "Moonlight"]
+default = "Off"
+
+[settings.Weather.choices]
+Off = { label = "Off", description = "Each map as the game draws it." }
+Sunny = { label = "Sunshine", description = "Bright warm light, deeper colours, glow on bright areas and soft sun rays." }
+Sunrise = { label = "Sunrise", description = "Low pink-gold morning light with long sun rays and a cool blue haze in the distance." }
+Sunset = { label = "Sunset", description = "Deep orange evening light, long sun rays and warm haze." }
+Overcast = { label = "Overcast", description = "Soft, grey daylight with a light haze in the distance." }
+Fog = { label = "Fog", description = "Drifting layered fog that thickens with distance and washes out colours." }
+Rain = { label = "Rain", description = "Cool, damp light with several layers of falling rain at different depths and distant haze." }
+Snow = { label = "Snow", description = "Cold light with drifting snowflakes at several depths and a white haze." }
+Night = { label = "Night", description = "Dark blue night with dim colours." }
+Moonlight = { label = "Moonlight", description = "Cold, silvery moonlight: darker than day, brighter than night." }
+
+[settings.WeatherStrength]
+type = "float"
+label = "Weather strength"
+description = "How strong the weather and time-of-day look is: 1 is the full effect."
+when = { Weather = ["Sunny", "Sunrise", "Sunset", "Overcast", "Fog", "Rain", "Snow", "Night", "Moonlight"] }
+default = 0.8
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.Gray]
+type = "enum"
+label = "Grey screen"
+values = ["Off", "Always", "WhenDead"]
+default = "WhenDead"
+
+[settings.Gray.choices]
+Off = { label = "Off", description = "Colours as usual." }
+Always = { label = "Always", description = "The 3D view is always in shades of grey; the interface keeps its colours." }
+WhenDead = { label = "When dead", description = "The 3D view fades to grey while your character is dead, and back to colour when revived." }
+
+[settings.Shadows]
+type = "float"
+label = "Shadows"
+description = "The ground (hills and cliffs), buildings, trees, characters and monsters cast real shadows from the map's sun onto the ground, the buildings and the characters: sharp where they touch the ground, softer further away. They replace the game's own shadows: the round one under characters, and those painted on the ground (from the next map loaded). The game's Shadow Display setting turns them on and off. The value is how dark the shadows are; 0 keeps the game's picture. DirectX 9 only."
+default = 0.75
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.ShadowSoftness]
+type = "float"
+label = "Shadow softness"
+description = "How quickly the edge of a shadow blurs with distance from what casts it: 0 is hard-edged, 1 is natural."
+default = 0.3
+min = 0.0
+max = 2.0
+step = 0.1
+
+[settings.Water]
+type = "float"
+label = "Water"
+description = "Water that looks like water, using each map's own water texture: clear in the shallows and coloured in the deep, the bottom seen through it and bent by the waves, the sky and the sun reflected, foam lapping at the shore, and waves that move continuously instead of in steps. The value is how strong the waves, reflections and foam are; 0 is the game's water. DirectX 12 gets the continuous waves and drifting ripples only."
+default = 0.8
+min = 0.0
+max = 1.0
+step = 0.05
+
+[settings.SmoothAnimations]
+type = "bool"
+label = "Smooth map animations"
+description = "Animated map objects (windmills, flags, water wheels) move smoothly at your frame rate instead of in small steps. Older map objects keep the game's animation."
+default = true
+
+[settings.SmoothSprites]
+type = "bool"
+label = "Smooth monster animations"
+description = "Monsters and NPCs move through extra in-between images generated from their own animation frames, so their animations look several times smoother; the drawn frames are untouched and the in-betweens use only the sprite's own colours. Animations whose frames are too different to connect, and player characters, keep the game's animation. On by default."
+default = true

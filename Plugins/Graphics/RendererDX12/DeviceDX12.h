@@ -87,6 +87,8 @@ public:
   // DrawPrimitiveUP / DrawIndexedPrimitiveUP with the current state.
   RENDERERDX12_API void Draw(D3DPRIMITIVETYPE type, UINT primitiveCount, const void* vertices, UINT vertexCount, UINT stride,
                              const std::uint16_t* indices, UINT indexCount, bool lightmapped);
+  // Runs the world-stage callbacks (RendererDX12World.h) on the scene, then binds the device's own state again.
+  void RunWorldCallbacks();
   // StretchRect onto the scene: no blending, depth, fog or alpha test.
   void Blit(GpuResource& source, const RECT& from, const RECT& to);
 

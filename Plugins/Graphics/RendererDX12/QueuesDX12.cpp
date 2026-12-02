@@ -373,6 +373,9 @@ void CRendererDX12::DrawQueues() {
     }
   }
 
+  // The world is finished; what follows has no depth test (the interface, the cursor, screen-space effects).
+  this->device->RunWorldCallbacks();
+
   this->device->state.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
 
   {

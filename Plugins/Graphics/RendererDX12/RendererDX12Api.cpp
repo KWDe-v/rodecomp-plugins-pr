@@ -9,6 +9,7 @@
 namespace {
   DeviceDX12* g_device;
   std::vector<std::pair<RendererDX12FrameCallback, void*>> g_frameCallbacks;
+  std::vector<std::pair<RendererDX12WorldCallback, void*>> g_worldCallbacks;
 }
 
 DeviceDX12* RendererDX12_Device() {
@@ -28,6 +29,22 @@ void RendererDX12_RemoveFrameCallback(RendererDX12FrameCallback callback, void* 
   const auto found = std::find(g_frameCallbacks.begin(), g_frameCallbacks.end(), std::make_pair(callback, user));
   if (found != g_frameCallbacks.end()) {
     g_frameCallbacks.erase(found);
+  }
+}
+
+bool RendererDX12_AddWorldCallback(RendererDX12WorldCallback callback, void* user) {
+  const std::pair<RendererDX12WorldCallback, void*> entry(callback, user);
+  if (!callback || std::find(g_worldCallbacks.begin(), g_worldCallbacks.end(), entry) != g_worldCallbacks.end()) {
+    return false;
+  }
+  g_worldCallbacks.push_back(entry);
+  return true;
+}
+
+void RendererDX12_RemoveWorldCallback(RendererDX12WorldCallback callback, void* user) {
+  const auto found = std::find(g_worldCallbacks.begin(), g_worldCallbacks.end(), std::make_pair(callback, user));
+  if (found != g_worldCallbacks.end()) {
+    g_worldCallbacks.erase(found);
   }
 }
 
@@ -53,5 +70,15 @@ void RunFrameCallbacksDX12(DeviceDX12& device) {
     g_frameCallbacks[i].first(device, device.state, g_frameCallbacks[i].second);
     device.state.textures[0] = textures[0];
     device.state.textures[1] = textures[1];
+  }
+}
+
+bool HasWorldCallbacksDX12() {
+  return !g_worldCallbacks.empty();
+}
+
+void RunWorldCallbacksDX12(const RendererDX12WorldContext& context) {
+  for (std::size_t i = 0; i < g_worldCallbacks.size(); ++i) {
+    g_worldCallbacks[i].first(context, g_worldCallbacks[i].second);
   }
 }
