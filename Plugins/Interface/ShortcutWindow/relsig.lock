@@ -2,7 +2,7 @@
 # relsig-id v1-msvc14.29.30133-2bdb3db7d732
 ??AValue@Json@@QBEABV01@PBD@Z d2c35cfd9b480f39
 ?DragAndDrop@UIQuickSlotWnd@@UAEXHHH@Z 585c54e04ac7befb
-?DragAndDrop@UIShortCutWnd@@UAEXHHH@Z c1cfa86ab219a185
+?DragAndDrop@UIShortCutWnd@@UAEXHHH@Z 174a6fdcd9f95da0
 ?GetGameMode@CModeMgr@@QAEPAVCGameMode@@XZ bc7a35d21756db8c
 ?LoadNormalItemSlots@CCharacterLinkedUserDataMgr@@QAEXAAVValue@Json@@@Z 39a7cd86c752051f
 ?LookupClientItemByIdentity@CSession@@QBE?AUITEM_INFO@@I@Z 5c13956d85432f38
@@ -17,7 +17,7 @@
 ?ShowWindowById@UIWindowMgr@@QAE_NHH@Z 221552517928da69
 ?TranslateHotkey@UIWindowMgr@@QAEHHH@Z 863e3e736d5d8dbf
 ?isNull@Value@Json@@QBE_NXZ 4e9c5e4ec17eae03
-# source 15b1543a4246d01a
+# source 7165f3cd11cb0d35
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$Address@P8CCharacterLinkedUserDataMgr@@AEXAAVValue@Json@@@Z@ro@@YAPAXP8CCharacterLinkedUserDataMgr@@AEXAAVValue@Json@@@Z@Z 93e56a5b52f24625
 @ ??$Address@P8CSession@@BE?AUITEM_INFO@@I@Z@ro@@YAPAXP8CSession@@BE?AUITEM_INFO@@I@Z@Z 93e56a5b52f24625

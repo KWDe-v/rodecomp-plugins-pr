@@ -2,13 +2,13 @@
 # relsig-id v1-msvc14.29.30133-2bdb3db7d732
 ?Call@LuaScript@@QAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PBDZZ b40230800cb69eb7
 ?GetJobName@CSession@@QAEPBDIH@Z 410010dcb34d5bac
-?GetNpcLocationRadius@CSession@@QAEMH_N@Z 145496402ce276a3
+?GetNpcLocationRadius@CSession@@QAEMHE@Z 145496402ce276a3
 ?InitJobNameTable@CSession@@QAEXXZ a9a066c118182e66
 ?IsCompanionJob@CSession@@QBEHI@Z e6dd99ab3cd4105a
 ?SetActionName@CRenderObject@@QAEXPBD@Z ff8b51dc3f184cd5
-?SetSprJob@CNpc@@UAEXH@Z 7205c0394d2bcac0
+?SetSprJob@CNpc@@UAEXH@Z 938c860c00365870
 ?SetSpriteName@CRenderObject@@QAEXPBD@Z a55d457983ff6707
-# source dde4befe051732f8
+# source 98c14282bbaa4741
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@D@std@@V?$_String_val@U?$_Simple_types@D@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 27115b73df51de7c
 @ ??$?0$$V@?$_Compressed_pair@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@V?$_Deque_val@U?$_Deque_simple_types@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@@2@$00@std@@QAE@U_Zero_then_variadic_args_t@1@@Z 113e28e0f932cf34
 @ ??$?0V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@?$allocator@PAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@QAE@ABV?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@1@@Z 6af8cd187de10a5b
@@ -228,7 +228,7 @@
 @ static:?InitJobNameTable@SessionHook@?A@@QAEXXZ ca1301004628471c
 @ static:?IsCompanionJob@SessionHook@?A@@QBEHI@Z 7141996fdd1d0c11
 @ static:?Notify@?A@@YGP6GHXZIPAUDelayLoadInfo@@@Z f31d600602b3b2d7
-@ static:?SetSprJobDetour@NpcHook@?A@@QAEXH@Z 3262ecfe3994c042
+@ static:?SetSprJobDetour@NpcHook@?A@@QAEXH@Z d7e695afbad6f2fd
 @ static:__ehhandler$??$_Deallocate@$07$0A@@std@@YAXPAXI@Z 181c3af07ec6dfac
 @ static:__ehhandler$??$_Deallocate_plain@V?$allocator@U_Container_proxy@std@@@std@@@std@@YAXAAV?$allocator@U_Container_proxy@std@@@0@QAU_Container_proxy@0@@Z 181c3af07ec6dfac
 @ static:__ehhandler$??$_Delete_plain_internal@V?$allocator@U_Container_proxy@std@@@std@@@std@@YAXAAV?$allocator@U_Container_proxy@std@@@0@QAU_Container_proxy@0@@Z 181c3af07ec6dfac
